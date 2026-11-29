@@ -192,8 +192,14 @@ def main() -> None:
 {STEPS}
 <section class="card" id="landing-extra"><h2>Compartir, redes, Obtainium, apoyo y ADB</h2><p><a href="https://api.whatsapp.com/send?text=https%3A%2F%2Fclicktvdigital.github.io%2FAlerta-EC%2F">WhatsApp</a> · <a href="https://t.me/share/url?url=https%3A%2F%2Fclicktvdigital.github.io%2FAlerta-EC%2F">Telegram</a> · <a href="obtainium://add/https://github.com/clicktvdigital/Alerta-EC">Obtainium</a> · <a href="https://github.com/sponsors/clicktvdigital">Sponsors</a> · <a href="https://paypal.me/clicktvdigital">PayPal</a> · <a href="iphone/">Web App iPhone</a></p><p><strong>Cuentas bancarias:</strong> Agrega banco, tipo, numero y titular aqui.</p><pre><code>adb connect 192.168.100.11:5555
 adb -s 192.168.100.11:5555 install -r alertaec-tv-fhd-armeabi-v7a.apk</code></pre></section>
-<section class="card" id="extra-landing"><h2>Compartir, redes, Obtainium, apoyo y ADB</h2><p><a href="https://api.whatsapp.com/send?text=https%3A%2F%2Fclicktvdigital.github.io%2FAlerta-EC%2F">Compartir WhatsApp</a> | <a href="https://t.me/share/url?url=https%3A%2F%2Fclicktvdigital.github.io%2FAlerta-EC%2F">Compartir Telegram</a> | <a href="obtainium://add/https://github.com/clicktvdigital/Alerta-EC">Obtainium</a> | <a href="https://github.com/sponsors/clicktvdigital">Sponsors</a> | <a href="https://paypal.me/clicktvdigital">PayPal</a> | <a href="iphone/">Web App iPhone</a></p><p><b>Cuentas bancarias:</b> Configura banco, tipo, numero y titular aqui.</p><pre>adb connect 192.168.100.11:5555
-adb -s 192.168.100.11:5555 install -r alertaec-tv-fhd-armeabi-v7a.apk</pre></section>
+<section class="card" id="extra-landing">
+<h2>Compartir, redes, Obtainium, apoyo y ADB</h2>
+<p><a href="https://api.whatsapp.com/send?text=https%3A%2F%2Fclicktvdigital.github.io%2FAlerta-EC%2F" target="_blank" rel="noopener">WhatsApp</a> | <a href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fclicktvdigital.github.io%2FAlerta-EC%2F" target="_blank" rel="noopener">Facebook</a> | <a href="https://t.me/share/url?url=https%3A%2F%2Fclicktvdigital.github.io%2FAlerta-EC%2F" target="_blank" rel="noopener">Telegram</a> | <a href="https://twitter.com/intent/tweet?url=https%3A%2F%2Fclicktvdigital.github.io%2FAlerta-EC%2F" target="_blank" rel="noopener">X</a> | <a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fclicktvdigital.github.io%2FAlerta-EC%2F" target="_blank" rel="noopener">LinkedIn</a></p>
+<p><a href="obtainium://add/https://github.com/clicktvdigital/Alerta-EC">Obtainium</a> | <a href="https://github.com/sponsors/clicktvdigital" target="_blank" rel="noopener noreferrer">GitHub Sponsors</a> | <a href="https://www.paypal.com/ncp/payment/9XTVG6H4YU6JY" target="_blank" rel="noopener noreferrer">PayPal — Aporte en línea</a> | <a href="iphone/">Web App iPhone</a></p>
+<p><b>Cuentas:</b> Banco Pichincha — Cobro por Deuna | Cuenta independiente de Banco Pichincha.</p>
+<pre>adb connect 192.168.100.11:5555
+adb -s 192.168.100.11:5555 install -r alertaec-tv-fhd-armeabi-v7a.apk</pre>
+</section>
 <p><small>Firmado con la clave oficial de ALERTA EC · commit {html.escape(commit)} ·
 <a href="apk/SHA256SUMS.txt">SHA256SUMS.txt</a></small></p>
 </main></body></html>
