@@ -115,7 +115,7 @@ def head(title: str, description: str, url: str, extra: str = "") -> str:
 <meta property="og:locale" content="es_EC">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="robots" content="noindex">
-{extra}<style>{STYLE}  .share{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}.share a,.share button{font:inherit;font-size:.92rem;font-weight:600;color:#e6eaed;background:#11161b;border:1px solid #222a31;border-radius:10px;padding:9px 14px;text-decoration:none;cursor:pointer}.share a:hover,.share button:hover{box-shadow:0 0 0 3px #00f5ff;outline:none}.share .ok{color:#54e0c7;font-size:.9rem;align-self:center}.support-box{margin-top:28px;padding:18px;background:#11161b;border:1px solid #222a31;border-radius:14px}.support-box ul{margin:10px 0 0;padding-left:20px}.support-box li{margin-bottom:6px}
+{extra}<style>{STYLE}  .share{{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}}.share a,.share button{{font:inherit;font-size:.92rem;font-weight:600;color:#e6eaed;background:#11161b;border:1px solid #222a31;border-radius:10px;padding:9px 14px;text-decoration:none;cursor:pointer}}.share a:hover,.share button:hover{{box-shadow:0 0 0 3px #00f5ff;outline:none}}.share .ok{{color:#54e0c7;font-size:.9rem;align-self:center}}.support-box{{margin-top:28px;padding:18px;background:#11161b;border:1px solid #222a31;border-radius:14px}}.support-box ul{{margin:10px 0 0;padding-left:20px}}.support-box li{{margin-bottom:6px}}
 </style></head><body><main>
 """
 
