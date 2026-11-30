@@ -34,13 +34,29 @@ object ActiveLocationController {
         context.stopService(Intent(context, ActiveLocationService::class.java))
     }
 
+    private const val DEFAULT_ATUCUCHO_LAT = -0.1145
+    private const val DEFAULT_ATUCUCHO_LON = -78.5165
+    private const val DEFAULT_ATUCUCHO_ALT = 3094.0
+
+    private fun defaultAtucuchoSnapshot(now: Long = System.currentTimeMillis()): ActiveLocationSnapshot =
+        ActiveLocationSnapshot(
+            latitude = DEFAULT_ATUCUCHO_LAT,
+            longitude = DEFAULT_ATUCUCHO_LON,
+            altitude = DEFAULT_ATUCUCHO_ALT,
+            accuracy = null,
+            timestamp = now,
+            verticalAccuracyMeters = null,
+        )
+
     fun getLatest(context: Context): ActiveLocationSnapshot? {
         val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val latitude = preferences.getString(KEY_LATITUDE, null)?.toDoubleOrNull() ?: return null
-        val longitude = preferences.getString(KEY_LONGITUDE, null)?.toDoubleOrNull() ?: return null
-        val timestamp = preferences.getLong(KEY_TIMESTAMP, 0L)
         val now = System.currentTimeMillis()
-        if (timestamp <= 0L || timestamp > now + 10_000L) return null
+        val latitude = preferences.getString(KEY_LATITUDE, null)?.toDoubleOrNull()
+            ?: return defaultAtucuchoSnapshot(now) // ALERTA_EC_ATUCUCHO_FALLBACK
+        val longitude = preferences.getString(KEY_LONGITUDE, null)?.toDoubleOrNull()
+            ?: return defaultAtucuchoSnapshot(now)
+        val timestamp = preferences.getLong(KEY_TIMESTAMP, 0L)
+        if (timestamp <= 0L || timestamp > now + 10_000L) return defaultAtucuchoSnapshot(now)
         if (!latitude.isFinite() || latitude !in -90.0..90.0) return null
         if (!longitude.isFinite() || longitude !in -180.0..180.0) return null
 
