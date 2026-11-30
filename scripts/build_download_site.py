@@ -236,7 +236,7 @@ def main() -> None:
       <svg viewBox="0 0 24 24" fill="#e8f1f8"><path d="M18.24 2.25h3.3l-7.22 8.25 8.5 11.25h-6.66l-5.21-6.82-5.97 6.82H1.68l7.73-8.83L1.25 2.25h6.83l4.71 6.23 5.45-6.23zm-1.16 17.52h1.83L7.08 4.13H5.12l11.96 15.64z"/></svg>
       <span>X</span>
     </a>
-    <button type="button" class="action-btn" onclick="navigator.clipboard.writeText('https://clicktvdigital.github.io/Alerta-EC/').then(()=>{document.getElementById('ok-link').textContent='¡Enlace copiado!'})">
+    <button type="button" class="action-btn" onclick="navigator.clipboard.writeText('https://clicktvdigital.github.io/Alerta-EC/').then(()=>{{document.getElementById('ok-link').textContent='¡Enlace copiado!'}})">
       <svg viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
       <span>Copiar enlace</span>
     </button>
