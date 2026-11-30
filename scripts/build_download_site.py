@@ -32,20 +32,38 @@ PROFILES = [
 ]
 
 STYLE = """
-:root{color-scheme:dark}
-body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#07131f;color:#e8f1f8}
-main{max-width:640px;margin:0 auto;padding:24px 18px 40px}
-img.hero{width:100%;border-radius:14px;display:block}
-h1{font-size:1.5rem;margin:20px 0 6px}
-h2{font-size:1.15rem;margin:18px 0 6px}
-p{line-height:1.5;color:#b9c9d6}
-a.btn{display:block;text-align:center;margin:14px 0;padding:16px;border-radius:12px;border:2px solid #00e5ff;
-color:#e8f1f8;text-decoration:none;font-weight:700;font-size:1.1rem;box-shadow:0 0 14px rgba(0,229,255,.35)}
-a.btn:focus,a.btn:hover{background:rgba(0,229,255,.12)}
-.card{border:1px solid #1f3a50;border-radius:12px;padding:14px;margin:12px 0}
-.card h2{font-size:1.1rem;margin:0 0 4px}
-small{color:#7f97aa;word-break:break-all}
-ul,ol{color:#b9c9d6;line-height:1.6;padding-left:20px}
+:root{color-scheme:dark;--bg:#07131f;--card:#0e1e2d;--card2:#122538;--line:#1e3a52;--txt:#ecf4fa;--mut:#a9bfd1;--accent:#00e5ff;--mint:#3ce8c6}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(circle at top,#0d253a 0%,var(--bg) 55%);color:var(--txt)}
+main{max-width:720px;margin:0 auto;padding:24px 16px 56px}
+img.hero{width:100%;border-radius:16px;display:block;border:1px solid var(--line)}
+h1{font-size:1.55rem;margin:20px 0 6px;letter-spacing:-.01em}
+h2{font-size:1.15rem;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+p{line-height:1.55;color:var(--mut);margin:0 0 12px}
+a.btn{display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;margin:12px 0 6px;padding:14px 16px;border-radius:12px;border:1.5px solid var(--accent);background:rgba(0,229,255,.1);color:var(--txt);text-decoration:none;font-weight:700;font-size:1.02rem;transition:all .15s ease}
+a.btn:hover{background:rgba(0,229,255,.22);box-shadow:0 0 16px rgba(0,229,255,.35)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+.card h2{font-size:1.12rem;margin:0 0 4px}
+small{color:#7f97aa;word-break:break-word;display:block;margin-top:6px}
+ul,ol{color:var(--mut);line-height:1.6;padding-left:20px;margin:8px 0}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
+.share-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:10px}
+.action-btn{display:flex;align-items:center;gap:9px;width:100%;padding:11px 13px;border-radius:11px;border:1px solid #284863;background:var(--card2);color:var(--txt);text-decoration:none;font:600 .92rem/1.2 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;cursor:pointer;text-align:left;transition:border-color .15s ease,transform .12s ease}
+.action-btn:hover{border-color:var(--accent);transform:translateY(-1px)}
+.action-btn svg{width:19px;height:19px;flex:0 0 19px}
+.pay-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:12px;border:1px solid #26445e;background:var(--card2);text-decoration:none;color:var(--txt);transition:border-color .15s ease}
+.pay-card:hover{border-color:var(--mint)}
+.pay-left{display:flex;align-items:center;gap:11px;min-width:0}
+.pay-left svg{width:24px;height:24px;flex:0 0 24px}
+.pay-title{font-weight:700;font-size:.95rem;display:block}
+.pay-sub{font-size:.8rem;color:var(--mut);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{font-size:.75rem;padding:4px 8px;border-radius:999px;background:rgba(0,229,255,.12);color:var(--accent);border:1px solid rgba(0,229,255,.35);white-space:nowrap}
+.adb-box{background:#060e16;border:1px solid #213d56;border-radius:12px;padding:12px;margin-top:10px;overflow-x:auto}
+.adb-box pre{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.84rem;line-height:1.55;color:#bceeff;white-space:pre}
+.adb-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
+.copy-btn{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:10px;border:1px solid var(--accent);background:rgba(0,229,255,.14);color:var(--txt);font:600 .88rem system-ui,-apple-system,Segoe UI,Roboto,sans-serif;cursor:pointer}
+.copy-btn:hover{background:rgba(0,229,255,.25)}
+.status-ok{color:var(--mint);font-size:.86rem;font-weight:600}
 """
 
 
@@ -195,11 +213,124 @@ def main() -> None:
 {cards}
 {news}
 {STEPS}
-<section class="card" id="landing-extra"><h2>Compartir, redes, Obtainium, apoyo y ADB</h2><p><a href="https://api.whatsapp.com/send?text=https%3A%2F%2Fclicktvdigital.github.io%2FAlerta-EC%2F">WhatsApp</a> · <a href="https://t.me/share/url?url=https%3A%2F%2Fclicktvdigital.github.io%2FAlerta-EC%2F">Telegram</a> · <a href="obtainium://add/https://github.com/clicktvdigital/Alerta-EC">Obtainium</a> · <a href="https://github.com/sponsors/clicktvdigital">Sponsors</a> · <a href="https://paypal.me/clicktvdigital">PayPal</a> · <a href="iphone/">Web App iPhone</a></p><p><strong>Cuentas bancarias:</strong> Agrega banco, tipo, numero y titular aqui.</p><pre><code>adb connect 192.168.100.11:5555
-adb -s 192.168.100.11:5555 install -r alertaec-tv-fhd-armeabi-v7a.apk</code></pre></section>
-<section id="extra-landing"><h2>Compartir ALERTA EC</h2><div class="share"><a href="https://api.whatsapp.com/send?text=https%3A%2F%2Fclicktvdigital.github.io%2FAlerta-EC%2F" target="_blank" rel="noopener">WhatsApp</a><a href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fclicktvdigital.github.io%2FAlerta-EC%2F" target="_blank" rel="noopener">Facebook</a><a href="https://t.me/share/url?url=https%3A%2F%2Fclicktvdigital.github.io%2FAlerta-EC%2F" target="_blank" rel="noopener">Telegram</a><a href="https://twitter.com/intent/tweet?url=https%3A%2F%2Fclicktvdigital.github.io%2FAlerta-EC%2F" target="_blank" rel="noopener">X</a><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fclicktvdigital.github.io%2FAlerta-EC%2F" target="_blank" rel="noopener">LinkedIn</a><button type="button" onclick="navigator.clipboard.writeText('https://clicktvdigital.github.io/Alerta-EC/').then(()=>document.getElementById('ok-ec').textContent='¡Enlace copiado!')">Copiar enlace</button><span class="ok" id="ok-ec"></span></div><h2>Obtainium y Web App iPhone</h2><p><a href="obtainium://add/https://github.com/clicktvdigital/Alerta-EC">Añadir a Obtainium</a> · <a href="iphone/">Web App iPhone</a></p><h2>Instalar por ADB</h2><p><code>adb connect 192.168.100.11:5555</code> y <code>adb install -r alertaec-tv-fhd-armeabi-v7a.apk</code></p><div class="share"><button type="button" onclick="navigator.clipboard.writeText('adb connect 192.168.100.11:5555 && adb install -r alertaec-tv-fhd-armeabi-v7a.apk').then(()=>document.getElementById('ok-adb-ec').textContent='¡ADB copiado!')">Copiar comando ADB</button><span class="ok" id="ok-adb-ec"></span></div><div class="support-box"><h2>Apoyar ALERTA EC — CLICK TV DIGITAL</h2><p><strong>GitHub Sponsors:</strong> <a href="https://github.com/sponsors/clicktvdigital" target="_blank" rel="noopener noreferrer">https://github.com/sponsors/clicktvdigital</a></p><ul><li><a href="https://ppls.me/izAAuu8fptGHF6uZBV9L4Q" target="_blank" rel="noopener noreferrer">PayPhone — Pago voluntario</a></li><li><a href="https://pagar.deuna.app/H92p/person?id=v1e_WT373U4AKPZ46YWW" target="_blank" rel="noopener noreferrer">Banco Pichincha</a></li><li><a href="https://pagar.deuna.app/H92p/person/payment?id=858a7565a7fa5e9bc2302b7836e1fdf2d8635300" target="_blank" rel="noopener noreferrer">Deuna del Banco Pichincha</a></li><li><a href="https://app.binance.com/uni-qr/RMqefYgh" target="_blank" rel="noopener noreferrer">Binance Pay — Aporte mediante Binance Pay</a></li><li><a href="https://www.paypal.com/ncp/payment/9XTVG6H4YU6JY" target="_blank" rel="noopener noreferrer">PayPal — Aporte en línea</a></li><li><a href="https://www.patreon.com/clicktvdigital" target="_blank" rel="noopener noreferrer">Patreon — Apoyo recurrente</a></li></ul></div></section>
-<p><small>Firmado con la clave oficial de ALERTA EC · commit {html.escape(commit)} ·
-<a href="apk/SHA256SUMS.txt">SHA256SUMS.txt</a></small></p>
+<section class="card" id="compartir-app">
+  <h2>
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+    Compartir y acceso rápido
+  </h2>
+  <p>Envía la descarga directa de ALERTA EC o ábrela en Obtainium o Web App para iPhone.</p>
+  <div class="share-grid">
+    <a class="action-btn" href="https://api.whatsapp.com/send?text=Descarga%20ALERTA%20EC%20para%20Ecuador%3A%20https%3A%2F%2Fclicktvdigital.github.io%2FAlerta-EC%2F" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="#25D366"><path d="M12 2a10 10 0 0 0-8.66 15l-1.2 4.38 4.5-1.18A10 10 0 1 0 12 2zm5.2 14.1c-.22.62-1.3 1.18-1.8 1.25-.46.07-1.05.1-1.7-.1-.4-.13-.9-.3-1.54-.58-2.7-1.17-4.47-3.9-4.6-4.08-.14-.18-1.1-1.46-1.1-2.78 0-1.32.7-1.97.94-2.24.25-.27.54-.34.72-.34h.52c.17 0 .4-.06.62.48.23.56.78 1.9.85 2.04.07.14.11.3.02.48-.09.18-.13.3-.26.45-.13.16-.27.35-.39.47-.13.13-.26.27-.11.53.14.26.64 1.06 1.38 1.72.95.84 1.75 1.1 2 1.23.25.12.4.1.55-.06.15-.16.63-.73.8-.98.17-.25.34-.21.57-.13.23.09 1.48.7 1.74.82.25.13.42.19.48.3.06.1.06.62-.16 1.24z"/></svg>
+      <span>WhatsApp</span>
+    </a>
+    <a class="action-btn" href="https://t.me/share/url?url=https%3A%2F%2Fclicktvdigital.github.io%2FAlerta-EC%2F&text=ALERTA%20EC%20Ecuador" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="#29B6F6"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.64 6.86-1.55 7.3c-.11.52-.42.65-.86.4l-2.38-1.75-1.15 1.11c-.13.13-.23.23-.48.23l.17-2.42 4.41-3.98c.19-.17-.04-.27-.3-.1l-5.45 3.43-2.35-.73c-.51-.16-.52-.51.11-.76l9.18-3.54c.42-.16.8.1.67.74z"/></svg>
+      <span>Telegram</span>
+    </a>
+    <a class="action-btn" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fclicktvdigital.github.io%2FAlerta-EC%2F" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="#1877F2"><path d="M12 2a10 10 0 1 0 1.56 19.88v-7.03h-2.34V12h2.34V9.79c0-2.32 1.38-3.6 3.5-3.6 1.01 0 2.07.18 2.07.18v2.28h-1.17c-1.15 0-1.51.71-1.51 1.45V12h2.57l-.41 2.85h-2.16v7.03A10 10 0 0 0 12 2z"/></svg>
+      <span>Facebook</span>
+    </a>
+    <a class="action-btn" href="https://twitter.com/intent/tweet?url=https%3A%2F%2Fclicktvdigital.github.io%2FAlerta-EC%2F&text=ALERTA%20EC%20Ecuador" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="#e8f1f8"><path d="M18.24 2.25h3.3l-7.22 8.25 8.5 11.25h-6.66l-5.21-6.82-5.97 6.82H1.68l7.73-8.83L1.25 2.25h6.83l4.71 6.23 5.45-6.23zm-1.16 17.52h1.83L7.08 4.13H5.12l11.96 15.64z"/></svg>
+      <span>X</span>
+    </a>
+    <button type="button" class="action-btn" onclick="navigator.clipboard.writeText('https://clicktvdigital.github.io/Alerta-EC/').then(()=>{document.getElementById('ok-link').textContent='¡Enlace copiado!'})">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      <span>Copiar enlace</span>
+    </button>
+    <a class="action-btn" href="obtainium://add/https://github.com/clicktvdigital/Alerta-EC">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#3ce8c6" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+      <span>Obtainium</span>
+    </a>
+  </div>
+  <div class="adb-toolbar"><span class="status-ok" id="ok-link"></span></div>
+</section>
+
+<section class="card" id="instalar-adb">
+  <h2>
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#00e5ff" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+    Instalar o actualizar por ADB
+  </h2>
+  <p>Ideal para Smart TV, TV Box o instalación desde PC/Termux por red local. Copia el bloque completo con un toque:</p>
+  <div class="adb-box">
+    <pre id="adb-cmd-block">adb connect 192.168.100.11:5555
+adb -s 192.168.100.11:5555 install -r alertaec-tv-fhd-armeabi-v7a.apk</pre>
+  </div>
+  <div class="adb-toolbar">
+    <button type="button" class="copy-btn" onclick="const t=document.getElementById('adb-cmd-block').innerText;navigator.clipboard.writeText(t).then(()=>{document.getElementById('ok-adb').textContent='¡Código ADB copiado!'})">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      <span>Copiar código ADB</span>
+    </button>
+    <span class="status-ok" id="ok-adb"></span>
+  </div>
+</section>
+
+<section class="card" id="pagos-apoyo">
+  <h2>
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3ce8c6" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+    Apoyar ALERTA EC — CLICK TV DIGITAL
+  </h2>
+  <p>Elige tu método de pago o apoyo directo con los canales oficiales de CLICK TV DIGITAL:</p>
+  <div class="grid-2">
+    <a class="pay-card" href="https://www.paypal.com/ncp/payment/9XTVG6H4YU6JY" target="_blank" rel="noopener noreferrer">
+      <span class="pay-left">
+        <svg viewBox="0 0 24 24" fill="#0070BA"><path d="M7.08 21.5H4.4a.6.6 0 0 1-.59-.7L6.3 5.2a.7.7 0 0 1 .69-.58h5.74c2.38 0 4.02 1.12 3.74 3.52-.23 1.98-1.45 3.45-3.44 3.85-.47.1-.98.14-1.54.14H9.12l-.96 6.08a.7.7 0 0 1-.69.58h-.39zm10.6-12.1c-.18 2.42-1.76 4.46-4.49 4.96-.52.1-1.08.14-1.7.14h-1.4l-.82 5.2h2.28a.65.65 0 0 0 .64-.54l.56-3.54a.65.65 0 0 1 .64-.54h1.18c2.65 0 4.47-1.26 4.74-3.82.15-1.44-.44-2.55-1.63-3.12z"/></svg>
+        <span><span class="pay-title">PayPal</span><span class="pay-sub">Aporte en línea seguro</span></span>
+      </span>
+      <span class="badge">Abrir</span>
+    </a>
+
+    <a class="pay-card" href="https://ppls.me/izAAuu8fptGHF6uZBV9L4Q" target="_blank" rel="noopener noreferrer">
+      <span class="pay-left">
+        <svg viewBox="0 0 24 24" fill="#FF6B00"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 12h8M12 8v8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <span><span class="pay-title">PayPhone</span><span class="pay-sub">Pago rápido desde Ecuador</span></span>
+      </span>
+      <span class="badge">Abrir</span>
+    </a>
+
+    <a class="pay-card" href="https://pagar.deuna.app/H92p/person?id=v1e_WT373U4AKPZ46YWW" target="_blank" rel="noopener noreferrer">
+      <span class="pay-left">
+        <svg viewBox="0 0 24 24" fill="#FFD100"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="12" r="4.5" fill="#111820"/></svg>
+        <span><span class="pay-title">Banco Pichincha</span><span class="pay-sub">Transferencia / enlace directo</span></span>
+      </span>
+      <span class="badge">Abrir</span>
+    </a>
+
+    <a class="pay-card" href="https://pagar.deuna.app/H92p/person/payment?id=858a7565a7fa5e9bc2302b7836e1fdf2d8635300" target="_blank" rel="noopener noreferrer">
+      <span class="pay-left">
+        <svg viewBox="0 0 24 24" fill="#E91E63"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8 12.5 11 15.5 16.5 9" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span><span class="pay-title">Deuna · Pichincha</span><span class="pay-sub">Pago QR / enlace Deuna</span></span>
+      </span>
+      <span class="badge">Abrir</span>
+    </a>
+
+    <a class="pay-card" href="https://app.binance.com/uni-qr/RMqefYgh" target="_blank" rel="noopener noreferrer">
+      <span class="pay-left">
+        <svg viewBox="0 0 24 24" fill="#F3BA2F"><path d="M12 3 8.5 6.5 12 10l3.5-3.5L12 3zm-5 5L3.5 11.5 7 15l3.5-3.5L7 8zm10 0-3.5 3.5L17 15l3.5-3.5L17 8zM12 14l-3.5 3.5L12 21l3.5-3.5L12 14z"/></svg>
+        <span><span class="pay-title">Binance Pay</span><span class="pay-sub">Aporte con cripto / saldo</span></span>
+      </span>
+      <span class="badge">Abrir</span>
+    </a>
+
+    <a class="pay-card" href="https://github.com/sponsors/clicktvdigital" target="_blank" rel="noopener noreferrer">
+      <span class="pay-left">
+        <svg viewBox="0 0 24 24" fill="#EA4AAA"><path d="M12 21s-7.5-4.7-9.5-9.4C1 8.1 3.2 5 6.5 5c2 0 3.7 1 4.5 2.4C11.8 6 13.5 5 15.5 5 18.8 5 21 8.1 21.5 11.6 19.5 16.3 12 21 12 21z"/></svg>
+        <span><span class="pay-title">GitHub Sponsors</span><span class="pay-sub">@clicktvdigital</span></span>
+      </span>
+      <span class="badge">Abrir</span>
+    </a>
+
+    <a class="pay-card" href="https://www.patreon.com/clicktvdigital" target="_blank" rel="noopener noreferrer">
+      <span class="pay-left">
+        <svg viewBox="0 0 24 24" fill="#FF424D"><circle cx="14.5" cy="9.5" r="5.5"/><rect x="4" y="4" width="3" height="16"/></svg>
+        <span><span class="pay-title">Patreon</span><span class="pay-sub">Apoyo recurrente mensual</span></span>
+      </span>
+      <span class="badge">Abrir</span>
+    </a>
+  </div>
+</section>
 </main></body></html>
 """
     (out / "index.html").write_text(index, encoding="utf-8")
