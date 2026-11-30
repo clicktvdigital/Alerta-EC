@@ -49,7 +49,7 @@ object AlertaEcCurrentConditionVoice {
         val rawCode = conditionOf(current.weatherCode)
         val textLower = current.weatherText.orEmpty().lowercase()
         val hasRainText = listOf("lluv", "llovizn", "chubasc", "aguacer", "rain", "drizzle", "shower").any { it in textLower }
-        val activeMinutelyRain = location.weather?.minutely?.firstOrNull {
+        val activeMinutelyRain = location.weather?.minutelyForecast?.firstOrNull {
             val end = it.date.time + it.minuteInterval * 60_000L
             nowMillis in it.date.time..end
         }?.precipitationIntensity?.inMillimeters?.let { it > 0.0 } == true
