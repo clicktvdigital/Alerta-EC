@@ -8,6 +8,11 @@ on:
   workflow_dispatch:
     inputs:
 
+permissions:
+  issues: write
+  pull-requests: write
+  discussions: write
+
 jobs:
   lock:
     runs-on: 'ubuntu-24.04'
