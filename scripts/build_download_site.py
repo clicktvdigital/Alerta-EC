@@ -208,11 +208,11 @@ def main() -> None:
         f"{BASE_URL}/",
     ) + f"""
 <img class="hero" src="og-alertaec.jpg" alt="ALERTA EC">
-<h1>Descargar ALERTA EC {html.escape(version)}</h1>
+<h1>Descargar ALERTA EC {{html.escape(version)}}</h1>
 <p>Elige tu equipo. Si no sabes cuál, usa «Celular (recomendado)». En iPhone, abre la Web App.</p>
-{cards}
-{news}
-{STEPS}
+{{cards}}
+{{news}}
+{{STEPS}}
 <section class="card" id="compartir-app">
   <h2>
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
@@ -259,7 +259,7 @@ def main() -> None:
 adb -s 192.168.100.11:5555 install -r alertaec-tv-fhd-armeabi-v7a.apk</pre>
   </div>
   <div class="adb-toolbar">
-    <button type="button" class="copy-btn" onclick="const t=document.getElementById('adb-cmd-block').innerText;navigator.clipboard.writeText(t).then(()=>{document.getElementById('ok-adb').textContent='¡Código ADB copiado!'})">
+    <button type="button" class="copy-btn" onclick="const t=document.getElementById('adb-cmd-block').innerText;navigator.clipboard.writeText(t).then(()=>{{document.getElementById('ok-adb').textContent='¡Código ADB copiado!'}})">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
       <span>Copiar código ADB</span>
     </button>
