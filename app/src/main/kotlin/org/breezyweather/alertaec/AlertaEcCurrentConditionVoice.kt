@@ -46,7 +46,16 @@ object AlertaEcCurrentConditionVoice {
         val settings = SettingsManager.getInstance(context)
         if (!settings.isAlertSoundEnabled || !settings.isAlertVoiceEnabled) return
         val current = location.weather?.current ?: return
-        val code = conditionOf(current.weatherCode)
+        val rawCode = conditionOf(current.weatherCode)
+        val currentRainMm = current.precipitation?.rain?.inMillimeters
+            ?: current.precipitation?.total?.inMillimeters
+            ?: 0.0
+        val code = if (rawCode == "NONE" && currentRainMm > 0.0) {
+            AlertaEcPhenomenon.RAIN.name
+        } else {
+            rawCode
+        }
+        // ALERTA_EC_REAL_RAIN_TRIGGER
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val key = "last_${location.formattedId}"
         val previous = prefs.getString(key, null)
@@ -91,7 +100,7 @@ object AlertaEcCurrentConditionVoice {
             val player = MediaPlayer()
             player.setAudioAttributes(
                 AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                    .setUsage(AudioAttributes.USAGE_ALARM)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                     .build()
             )

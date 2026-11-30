@@ -9,6 +9,11 @@ import breezyweather.domain.weather.reference.AlertSeverity
 import breezyweather.domain.weather.reference.WeatherCode
 
 object AlertaEcWeatherAdapter {
+    const val DEFAULT_ATUCUCHO_LAT = -0.1145
+    const val DEFAULT_ATUCUCHO_LON = -78.5165
+    const val DEFAULT_ATUCUCHO_ELEVATION_M = 3094.0
+    const val DEFAULT_ATUCUCHO_LABEL = "Atucucho, Quito, Ecuador"
+
 
     fun fromLocation(location: Location, nowMillis: Long = System.currentTimeMillis()): List<AlertaEcEvent> {
         val weather = location.weather ?: return emptyList()

@@ -124,13 +124,26 @@ object AlertVoice {
                     val tts = created?.takeIf { it === bgEngine } ?: return@post
                     val voice = if (status == TextToSpeech.SUCCESS) {
                         tts.voices?.filter {
-                            it.locale.language == "es" &&
+                            it.locale.language.equals("es", ignoreCase = true) &&
                                 TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features
-                        }?.sortedBy { if (it.locale.country == "EC") 0 else 1 }?.firstOrNull()
+                        }?.sortedBy { if (it.locale.country.equals("EC", ignoreCase = true)) 0 else 1 }?.firstOrNull()
+                            ?: tts.voices?.firstOrNull { it.locale.language.equals("es", ignoreCase = true) }
                     } else null
-                    val languageReady = voice != null && tts.setVoice(voice) != TextToSpeech.ERROR ||
-                        status == TextToSpeech.SUCCESS &&
-                        tts.setLanguage(java.util.Locale("es", "EC")) >= TextToSpeech.LANG_AVAILABLE
+                    var languageReady = voice != null && tts.setVoice(voice) != TextToSpeech.ERROR
+                    if (!languageReady && status == TextToSpeech.SUCCESS) {
+                        for (loc in listOf(
+                            java.util.Locale("es", "EC"),
+                            java.util.Locale("es", "ES"),
+                            java.util.Locale("es"),
+                            java.util.Locale.getDefault()
+                        )) {
+                            if (tts.setLanguage(loc) >= TextToSpeech.LANG_AVAILABLE) {
+                                languageReady = true
+                                break
+                            }
+                        }
+                    }
+                    // ALERTA_EC_VOICE_FALLBACK_APPLIED
                     if (!languageReady) {
                         releaseBackgroundEngine()
                         android.widget.Toast.makeText(
@@ -142,7 +155,7 @@ object AlertVoice {
                     }
                     tts.setAudioAttributes(
                         AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                            .setUsage(AudioAttributes.USAGE_ALARM)
                             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                             .build()
                     )
