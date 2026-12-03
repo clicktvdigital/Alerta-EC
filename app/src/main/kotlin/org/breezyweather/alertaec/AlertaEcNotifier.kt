@@ -22,8 +22,11 @@ object AlertaEcNotifier {
 
     internal fun checkAndNotify(context: Context, location: Location, nowMillis: Long = System.currentTimeMillis(), fromQueueWorker: Boolean = false): NotificationPostResult? {
         // OFFICIAL_EVENT ya se envía desde remoteviews.Notifications.
-        val events = AlertaEcWeatherAdapter.fromLocation(location, nowMillis)
+        val eligible = AlertaEcWeatherAdapter.fromLocation(location, nowMillis)
             .filter { AlertaEcNotificationPolicy.shouldNotify(it, nowMillis) }
+        // Hourly events carry the hour in their id: without this, every hour of one rain episode (and every
+        // re-classification of the same hour) was a "new" event and was notified again.
+        val events = AlertaEcForecastEpisodeStore.notifiable(context, location.formattedId, eligible, nowMillis)
 
         AlertaEcNotificationQueueStore.saveLocation(context, location.formattedId)
         val newEvents = AlertaEcEventDeduplicator.filterNewEvents(context, events)
@@ -35,13 +38,14 @@ object AlertaEcNotifier {
                     var resultResolved = false
                     try {
                         val result = postInformationalNotification(
-                            canNotifyEvent = { canNotifyEvent(context, event) },
+                            canNotifyEvent = { canNotifyEvent(context, location, event) },
                             poster = { onNotifyInvoked ->
                                 sendNotification(context, location, event, nowMillis, onNotifyInvoked)
                             },
                             onPostReturned = {
                                 try {
                                     AlertaEcEventDeduplicator.markNotified(context, event)
+                                    AlertaEcForecastEpisodeStore.markNotified(context, location.formattedId, event, nowMillis)
                                     NotificationBookkeepingResult.COMPLETED
                                 } catch (_: RuntimeException) {
                                     NotificationBookkeepingResult.FAILED
@@ -82,13 +86,16 @@ object AlertaEcNotifier {
             var resultResolved = false
             try {
                 postInformationalNotification(
-                    canNotifyEvent = { canNotifyEvent(context, event) },
+                    canNotifyEvent = { canNotifyEvent(context, location, event) },
                     poster = { onNotifyInvoked ->
                         sendNotification(context, location, event, nowMillis, onNotifyInvoked)
                     },
                     onPostReturned = {
                         bookkeepInformationalNotification(
-                            { AlertaEcEventDeduplicator.markNotified(context, event) },
+                            {
+                                AlertaEcEventDeduplicator.markNotified(context, event)
+                                AlertaEcForecastEpisodeStore.markNotified(context, location.formattedId, event, nowMillis)
+                            },
                             { AlertaEcNotificationQueueStore.remove(context, event.id) },
                             { AlertaEcNotificationQueueStore.markShown(context, nowMillis) },
                         )
@@ -116,11 +123,15 @@ object AlertaEcNotifier {
         return result
     }
 
-    private fun canNotifyEvent(context: Context, event: AlertaEcEvent): Boolean {
+    private fun canNotifyEvent(context: Context, location: Location, event: AlertaEcEvent): Boolean {
         // Revalidación de solo lectura después del claim y antes del preflight.
         if (!AlertaEcEventDeduplicator.isStillUnnotified(
                 event.id,
                 AlertaEcEventDeduplicator.notifiedEventIds(context),
+            )
+        ) return false
+        if (!AlertaEcForecastEpisodeStore.isStillNotifiable(
+                context, location.formattedId, event, System.currentTimeMillis()
             )
         ) return false
         // Revalida justo antes de publicar: si el evento caducó, el claim se libera
@@ -167,7 +178,7 @@ object AlertaEcNotifier {
         val temperatureText = event.temperatureCelsius?.takeIf { it.isFinite() }?.let {
             "Temp. ${it.celsius.formatMeasure(context, temperatureUnit, unitWidth = UnitWidth.NARROW)}"
         } ?: "Temp. —"
-        val compact = listOf(
+        val compact = listOfNotNull(
             temperatureText,
             AlertaEcNotificationText.probabilityPercent(event.precipitationProbabilityPercent?.toDouble()),
             AlertaEcNotificationText.accumulationMm(event.precipitationAccumulationMm)
@@ -175,7 +186,6 @@ object AlertaEcNotifier {
         val details = buildList {
             add("$stateLabel · ${event.headline}")
             add("$interval · $compact")
-            add("Precipitación: acumulación del intervalo horario; no intensidad instantánea.")
             event.feelsLikeCelsius?.takeIf { it.isFinite() }?.let {
                 add("Sensación térmica: ${it.celsius.formatMeasure(context, temperatureUnit, unitWidth = UnitWidth.NARROW)}")
             }

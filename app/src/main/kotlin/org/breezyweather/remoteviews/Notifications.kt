@@ -53,6 +53,7 @@ import org.breezyweather.common.extensions.cancelNotification
 import org.breezyweather.common.extensions.notify
 import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.domain.location.model.isDaylight
+import org.breezyweather.common.extensions.notificationManager
 import org.breezyweather.domain.settings.ConfigStore
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.domain.weather.model.getMinutelyDescription
@@ -611,7 +612,16 @@ object Notifications {
                 )
             )
         } else weatherChannel(context, AlertaEcNotificationAppearance.PRECIPITATION)
-        context.notify(
+        // The minutely forecast refreshes every ~5 min while it rains and each refresh re-posted this
+        // auto-cancel notification: once the user dismissed it, it came back on every refresh. Within the
+        // same rain episode a dismissed notification stays dismissed; a new transition (audible) posts again.
+        val postedEpisodeKeyName = "PRECIPITATION_POSTED_EPISODE_$locationKey"
+        val dismissedInThisEpisode = !audible && episodeKey != null &&
+            config.getString(postedEpisodeKeyName, null) == episodeKey &&
+            runCatching {
+                context.notificationManager.activeNotifications.none { it.id == ID_PRECIPITATION }
+            }.getOrDefault(false)
+        if (!dismissedInThisEpisode) context.notify(
             ID_PRECIPITATION,
             getNotificationBuilder(
                 context,
@@ -638,6 +648,9 @@ object Notifications {
                 }
             }.build()
         )
+        if (!dismissedInThisEpisode && episodeKey != null) {
+            config.edit().putString(postedEpisodeKeyName, episodeKey).apply()
+        }
         config.edit()
             .putString(stateKey, decision.state.name)
             .putLong(validUntilKey, decision.validUntilMillis ?: 0L)

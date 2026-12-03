@@ -116,8 +116,8 @@ object AlertaEcWeatherAdapter {
         }
 
         val headline = when (phenomenon) {
-            AlertaEcPhenomenon.HEAVY_RAIN -> probability?.let { "Probabilidad de lluvia fuerte: $it%" } ?: "Lluvia fuerte prevista (probabilidad no disponible)"
-            AlertaEcPhenomenon.RAIN -> probability?.let { "Probabilidad de lluvia: $it%" } ?: "Lluvia prevista (probabilidad no disponible)"
+            AlertaEcPhenomenon.HEAVY_RAIN -> probability?.let { "Probabilidad de lluvia fuerte: $it%" } ?: "Lluvia fuerte prevista"
+            AlertaEcPhenomenon.RAIN -> probability?.let { "Probabilidad de lluvia: $it%" } ?: "Lluvia prevista"
             else -> hour.weatherText ?: phenomenon.spokenName
         }
 

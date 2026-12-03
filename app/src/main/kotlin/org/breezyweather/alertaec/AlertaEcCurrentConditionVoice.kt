@@ -62,9 +62,13 @@ object AlertaEcCurrentConditionVoice {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val key = "last_${location.formattedId}"
         val previous = prefs.getString(key, null)
-        val previousAt = prefs.getLong("${key}_at", 0L)
-        if (code == previous && nowMillis - previousAt < REPEAT_AFTER_MILLIS) return
-        prefs.edit().putString(key, code).putLong("${key}_at", nowMillis).apply()
+        // The 2-hour limit belongs to the condition, not to "the last code seen": when the source flaps
+        // RAIN → NONE → RAIN between 5-minute updates the same rain was announced again on each return.
+        val announcedKey = "${key}_announced_$code"
+        val legacyAt = if (code == previous) prefs.getLong("${key}_at", 0L) else 0L
+        val lastAnnouncedAt = prefs.getLong(announcedKey, legacyAt)
+        prefs.edit().putString(key, code).apply()
+        if (nowMillis - lastAnnouncedAt < REPEAT_AFTER_MILLIS) return
 
         val city = location.city.ifBlank { location.geographicName }
         val place = if (city.isNotBlank()) " en $city" else ""
@@ -82,6 +86,7 @@ object AlertaEcCurrentConditionVoice {
                     "Ya despejó$place." + (degrees?.let { if (it == 1 || it == -1) " $it grado." else " $it grados." } ?: "")
             else -> return
         }
+        prefs.edit().putLong(announcedKey, nowMillis).putLong("${key}_at", nowMillis).apply()
         // Only the first notice of an update cycle sounds (official alerts and imminent rain go first).
         if (!AlertaEcAudibleGate.claim(context, nowMillis = nowMillis)) {
             Log.i(TAG, "Condición $code$place: este ciclo ya sonó, no se repite")

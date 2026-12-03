@@ -757,8 +757,10 @@ class RefreshHelper @Inject constructor(
                             }
                         }.awaitAll()
                 }
-                // Alerta EC: MET Norway stops at ~9 days; Open-Meteo (16 days, free) fills in the days after its last one.
-                extendDailyWithOpenMeteo(context, location, sourceCalls)
+                // Alerta EC: MET Norway stops at ~9 days and has no precipitation probability outside the
+                // Nordic model (none for Ecuador). One Open-Meteo call fills the days after its last one and
+                // the hourly probability it lacks.
+                supplementWithOpenMeteo(context, location, sourceCalls)
 
                 for ((k, v) in sourceCalls) {
                     v?.failedFeatures?.entries?.forEach { entry ->
@@ -1498,7 +1500,7 @@ class RefreshHelper @Inject constructor(
         const val REVERSE_GEOCODING_DISTANCE_LIMIT = 50000 // 50 km
     }
 
-    private suspend fun extendDailyWithOpenMeteo(
+    private suspend fun supplementWithOpenMeteo(
         context: Context,
         location: Location,
         sourceCalls: MutableMap<String, WeatherWrapper?>,
@@ -1506,20 +1508,38 @@ class RefreshHelper @Inject constructor(
         val mainId = location.forecastSource
         if (mainId.isEmpty() || mainId == "openmeteo") return
         val main = sourceCalls[mainId] ?: return
-        val mainDaily = main.dailyForecast?.takeIf { it.isNotEmpty() } ?: return
+        val mainDaily = main.dailyForecast.orEmpty()
+        val mainHourly = main.hourlyForecast.orEmpty()
+        val needsDays = mainDaily.isNotEmpty()
+        val needsProbability = org.breezyweather.alertaec.AlertaEcProbabilitySupplement.needsProbability(mainHourly)
+        if (!needsDays && !needsProbability) return
         val openMeteo = sourceManager.getWeatherSource("openmeteo") ?: return
         if (!openMeteo.isFeatureSupportedForLocation(location, SourceFeature.FORECAST)) return
         val extra = try {
             openMeteo.requestWeather(context, location.copy(), listOf(SourceFeature.FORECAST))
-                .awaitFirstOrElse { null }?.dailyForecast.orEmpty()
+                .awaitFirstOrElse { null }
         } catch (e: Throwable) {
             e.printStackTrace()
+            null
+        } ?: return
+        val added = if (needsDays) {
+            val lastDay = mainDaily.maxOf { it.date }
+            extra.dailyForecast.orEmpty().filter { it.date.after(lastDay) }.sortedBy { it.date }
+        } else {
             emptyList()
         }
-        val lastDay = mainDaily.maxOf { it.date }
-        val added = extra.filter { it.date.after(lastDay) }.sortedBy { it.date }
-        if (added.isNotEmpty()) {
-            sourceCalls[mainId] = main.copy(dailyForecast = mainDaily + added)
+        val hourly = if (needsProbability) {
+            org.breezyweather.alertaec.AlertaEcProbabilitySupplement.fillHourlyProbability(
+                mainHourly,
+                extra.hourlyForecast.orEmpty()
+            )
+        } else {
+            mainHourly
         }
+        if (added.isEmpty() && hourly === mainHourly) return
+        sourceCalls[mainId] = main.copy(
+            dailyForecast = if (added.isNotEmpty()) mainDaily + added else main.dailyForecast,
+            hourlyForecast = if (hourly === mainHourly) main.hourlyForecast else hourly
+        )
     }
 }

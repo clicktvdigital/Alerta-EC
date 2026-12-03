@@ -35,7 +35,14 @@ internal class NotificationForecastSummary(context: Context, location: Location)
     ) ?: "—"
     val interval = hour?.let { AlertaEcNotificationText.hourlyPeriod(it.date.time, now, location.timeZone) }
         ?: "Hora no disponible"
-    val values = listOf(
+    /** Real-time wind, humidity, pressure and visibility come from the current observation; the hour only fills gaps. */
+    private val wind = current?.wind ?: hour?.wind
+    private val humidity = current?.relativeHumidity ?: hour?.relativeHumidity
+    private val pressure = current?.pressure ?: hour?.pressure
+    private val visibility = current?.visibility ?: hour?.visibility
+    private val uvIndex = listOf(current?.uV?.index, hour?.uV?.index).firstOrNull { NotificationWeatherText.validUv(it) }
+    private val airQuality = current?.airQuality?.takeIf { it.isIndexValid }?.getIndex()
+    val values = listOfNotNull(
         AlertaEcNotificationText.probabilityPercent(hour?.precipitationProbability?.total?.inPercent),
         AlertaEcNotificationText.accumulationMm(hour?.precipitation?.total?.inMillimeters)
     ).joinToString(" · ")
@@ -45,14 +52,19 @@ internal class NotificationForecastSummary(context: Context, location: Location)
     val details = buildList {
         add("$phenomenon · $place")
         add("$interval · $compact")
-        add("Precipitación: acumulación del intervalo horario.")
         if (settings.isWidgetNotificationUsingFeelsLike) add("Temperatura mostrada: sensación térmica si está disponible.")
-        hour?.wind?.speed?.inKilometersPerHour?.let { add(String.format("Viento: %.1f km/h", it)) }
-        hour?.wind?.gusts?.inKilometersPerHour?.let { add(String.format("Ráfagas: %.1f km/h", it)) }
-        hour?.wind?.degree?.takeIf { it.isFinite() && it >= 0 }?.let { add("Dirección del viento: $it°") }
-        hour?.relativeHumidity?.inPercent?.let { add("Humedad: ${it.roundToInt()}%") }
-        hour?.pressure?.inHectopascals?.let { add(String.format("Presión: %.0f hPa", it)) }
-        hour?.visibility?.inKilometers?.let { add(String.format("Visibilidad: %.1f km", it)) }
+        wind?.speed?.inKilometersPerHour?.takeIf { it.isFinite() && it >= 0 }
+            ?.let { add(String.format("Viento: %.1f km/h", it)) }
+        wind?.gusts?.inKilometersPerHour?.takeIf { it.isFinite() && it >= 0 }
+            ?.let { add(String.format("Ráfagas: %.1f km/h", it)) }
+        wind?.degree?.takeIf { it.isFinite() && it in 0.0..360.0 }?.let { add("Dirección del viento: ${it.roundToInt()}°") }
+        humidity?.inPercent?.takeIf { it.isFinite() }?.let { add("Humedad: ${it.roundToInt()}%") }
+        uvIndex?.let { add(String.format("UV: %.1f", it)) }
+        airQuality?.let { add("AQI: $it") }
+        hour?.precipitation?.total?.inMillimeters?.takeIf { it.isFinite() && it >= 0 }
+            ?.let { add(String.format("Lluvia del bloque horario: %.1f mm", it)) }
+        pressure?.inHectopascals?.takeIf { it.isFinite() }?.let { add(String.format("Presión: %.0f hPa", it)) }
+        visibility?.inKilometers?.takeIf { it.isFinite() && it >= 0 }?.let { add(String.format("Visibilidad: %.1f km", it)) }
         add("Fuente: ${location.forecastSource}")
         add(hour?.acquiredAt?.time?.takeIf { it in 1..now }?.let {
             val date = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).apply {

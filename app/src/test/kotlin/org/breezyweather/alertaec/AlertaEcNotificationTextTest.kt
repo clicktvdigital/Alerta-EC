@@ -11,16 +11,16 @@ class AlertaEcNotificationTextTest {
     @Test
     fun hourlyPeriodStatesBlockAndNotExactOnset() {
         val period = AlertaEcNotificationText.hourlyPeriod(now, now, zone)
-        period shouldBe "Bloque horario desde 03:00 (no indica el minuto exacto)"
+        period shouldBe "Bloque horario desde 03:00"
     }
 
     @Test
-    fun hourlyValuesShowMissingAndRejectInvalidValues() {
+    fun hourlyValuesOmitMissingProbabilityAndRejectInvalidValues() {
         AlertaEcNotificationText.probabilityPercent(75.0) shouldBe "Prob. 75%"
         AlertaEcNotificationText.accumulationMm(1.25) shouldBe "Acum. 1.3 mm"
-        AlertaEcNotificationText.probabilityPercent(null) shouldBe "Prob. —"
-        AlertaEcNotificationText.probabilityPercent(Double.NaN) shouldBe "Prob. —"
-        AlertaEcNotificationText.probabilityPercent(101.0) shouldBe "Prob. —"
+        AlertaEcNotificationText.probabilityPercent(null) shouldBe null
+        AlertaEcNotificationText.probabilityPercent(Double.NaN) shouldBe null
+        AlertaEcNotificationText.probabilityPercent(101.0) shouldBe null
         AlertaEcNotificationText.accumulationMm(null) shouldBe "Acum. —"
         AlertaEcNotificationText.accumulationMm(-1.0) shouldBe "Acum. —"
     }

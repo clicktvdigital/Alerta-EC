@@ -7,10 +7,10 @@ import java.util.TimeZone
 import kotlin.math.roundToInt
 
 internal object AlertaEcNotificationText {
-    fun probabilityPercent(value: Double?): String = value
+    /** Returns null when there is no valid probability, so callers omit the segment instead of showing a gap. */
+    fun probabilityPercent(value: Double?): String? = value
         ?.takeIf { it.isFinite() && it in 0.0..100.0 }
         ?.let { "Prob. ${it.roundToInt()}%" }
-        ?: "Prob. —"
 
     fun accumulationMm(value: Double?): String = value
         ?.takeIf { it.isFinite() && it >= 0.0 }
@@ -22,7 +22,7 @@ internal object AlertaEcNotificationText {
         val day = SimpleDateFormat("yyyyMMdd", Locale.ROOT).apply { timeZone = zone }
         val pattern = if (day.format(Date(start)) == day.format(Date(now))) "HH:mm" else "dd/MM HH:mm"
         val format = SimpleDateFormat(pattern, Locale.getDefault()).apply { timeZone = zone }
-        return "Bloque horario desde ${format.format(Date(start))} (no indica el minuto exacto)"
+        return "Bloque horario desde ${format.format(Date(start))}"
     }
 
     fun interval(start: Long, now: Long, zone: TimeZone): String {

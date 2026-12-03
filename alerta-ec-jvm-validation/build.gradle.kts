@@ -23,6 +23,7 @@ sourceSets {
             include("AlertaEcEventIdentityV2.kt")
             include("AlertaEcEventIdentityCompatibility.kt")
             include("AlertaEcPhenomenon.kt")
+            include("AlertaEcForecastEpisodePolicy.kt")
         }
     }
     named("test") {
@@ -30,6 +31,7 @@ sourceSets {
             srcDir(file("../app/src/test/kotlin/org/breezyweather/alertaec"))
             include("AlertaEcEventIdentityV2Test.kt")
             include("AlertaEcEventIdentityCompatibilityTest.kt")
+            include("AlertaEcForecastEpisodePolicyTest.kt")
         }
     }
 }
