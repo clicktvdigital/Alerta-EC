@@ -68,7 +68,11 @@ internal class NotificationForecastSummary(context: Context, location: Location)
         wind?.degree?.takeIf { it.isFinite() && it in 0.0..360.0 }?.let { add("Dirección del viento: ${it.roundToInt()}°") }
         humidity?.inPercent?.takeIf { it.isFinite() }?.let { add("Humedad: ${it.roundToInt()}%") }
         uvIndex?.let { add(String.format("UV: %.1f", it)) }
-        airQuality?.let { add("AQI: $it") }
+        current?.airQuality?.let { aq ->
+            val label = aq.pM25?.inMicrogramsPerCubicMeter?.takeIf { it.isFinite() && it >= 0.0 }?.let { String.format(java.util.Locale.ROOT, "PM2.5 %.0f µg/m³", it) }
+                ?: aq.pM10?.inMicrogramsPerCubicMeter?.takeIf { it.isFinite() && it >= 0.0 }?.let { String.format(java.util.Locale.ROOT, "PM10 %.0f µg/m³", it) }
+            if (label != null) add("Aire: $label")
+        }
         hour?.precipitation?.total?.inMillimeters?.takeIf { it.isFinite() && it >= 0 }
             ?.let { add(String.format("Lluvia del bloque horario: %.1f mm", it)) }
         pressure?.inHectopascals?.takeIf { it.isFinite() }?.let { add(String.format("Presión: %.0f hPa", it)) }
