@@ -5,6 +5,86 @@ import java.util.Locale
 
 object EcuadorAddressMapper {
 
+    private data class QuitoMicroZone(
+        val sector: String,
+        val neighborhood: String,
+        val parish: String,
+        val ecclesiasticalParish: String,
+        val adminZone: String,
+        val postalCode: String,
+    )
+
+    private fun resolveQuitoMicroZone(lat: Double?, lon: Double?, rawText: String): QuitoMicroZone? {
+        if (lat == null || lon == null || !lat.isFinite() || !lon.isFinite()) return null
+        // Cuadrante occidental alto de Quito: Atucucho / Union La Paz (Parroquia Cochapamba, Adm. Zonal Eugenio Espejo, CP 170528)
+        val inAtucuchoUpper = lat in -0.1320..-0.1080 && lon in -78.5320..-78.5060
+        val mentionsAtucucho = "atucucho" in rawText || "union la paz" in rawText || "unión la paz" in rawText || "angel araujo" in rawText || "ángel araujo" in rawText
+        if (inAtucuchoUpper || mentionsAtucucho) {
+            return QuitoMicroZone(
+                sector = "Unión La Paz",
+                neighborhood = "Atucucho",
+                parish = "Cochapamba",
+                ecclesiasticalParish = "Padre Damián de Molokai",
+                adminZone = "Eugenio Espejo",
+                postalCode = "170528",
+            )
+        }
+        return null
+    }
+
+    private data class QuitoMicroZone(
+        val sector: String,
+        val neighborhood: String,
+        val parish: String,
+        val ecclesiasticalParish: String,
+        val adminZone: String,
+        val postalCode: String,
+    )
+
+    private fun resolveQuitoMicroZone(lat: Double?, lon: Double?, rawText: String): QuitoMicroZone? {
+        if (lat == null || lon == null || !lat.isFinite() || !lon.isFinite()) return null
+        // Cuadrante occidental alto de Quito: Atucucho / Union La Paz (Parroquia Cochapamba, Adm. Zonal Eugenio Espejo, CP 170528)
+        val inAtucuchoUpper = lat in -0.1320..-0.1080 && lon in -78.5320..-78.5060
+        val mentionsAtucucho = "atucucho" in rawText || "union la paz" in rawText || "unión la paz" in rawText || "angel araujo" in rawText || "ángel araujo" in rawText
+        if (inAtucuchoUpper || mentionsAtucucho) {
+            return QuitoMicroZone(
+                sector = "Unión La Paz",
+                neighborhood = "Atucucho",
+                parish = "Cochapamba",
+                ecclesiasticalParish = "Padre Damián de Molokai",
+                adminZone = "Eugenio Espejo",
+                postalCode = "170528",
+            )
+        }
+        return null
+    }
+
+    private data class QuitoMicroZone(
+        val sector: String,
+        val neighborhood: String,
+        val parish: String,
+        val ecclesiasticalParish: String,
+        val adminZone: String,
+        val postalCode: String,
+    )
+
+    private fun resolveQuitoMicroZone(lat: Double?, lon: Double?, rawText: String): QuitoMicroZone? {
+        if (lat == null || lon == null || !lat.isFinite() || !lon.isFinite()) return null
+        val inAtucuchoUpper = lat in -0.1320..-0.1080 && lon in -78.5320..-78.5060
+        val mentionsAtucucho = "atucucho" in rawText || "union la paz" in rawText || "unión la paz" in rawText || "angel araujo" in rawText || "ángel araujo" in rawText
+        if (inAtucuchoUpper || mentionsAtucucho) {
+            return QuitoMicroZone(
+                sector = "Unión La Paz",
+                neighborhood = "Atucucho",
+                parish = "Cochapamba",
+                ecclesiasticalParish = "Padre Damián de Molokai",
+                adminZone = "Eugenio Espejo",
+                postalCode = "170528",
+            )
+        }
+        return null
+    }
+
     fun fromAddressInfo(
         address: LocationAddressInfo,
         postalCodeCandidate: PostalCodeCandidate? = null,
@@ -12,29 +92,36 @@ object EcuadorAddressMapper {
         val isEcuador = address.countryCode.equals("EC", ignoreCase = true) ||
             ((address.latitude ?: 0.0) in -5.2..1.7 && (address.longitude ?: 0.0) in -92.0..-75.0)
 
-        val neighborhood = firstNonBlank(address.neighborhood)
-        val sector = firstNonBlank(address.quarter)
-        val locality = firstNonBlank(address.locality)
+        val rawCombined = listOfNotNull(
+            address.road, address.neighborhood, address.quarter, address.locality, address.admin3, address.cityDistrict
+        ).joinToString(" ").lowercase(Locale.ROOT)
+        val microZone = if (isEcuador) resolveQuitoMicroZone(address.latitude, address.longitude, rawCombined) else null
 
-        val parish = if (isEcuador) {
+        val neighborhood = microZone?.neighborhood ?: firstNonBlank(address.neighborhood)
+        val sector = microZone?.sector ?: firstNonBlank(address.quarter)
+        val locality = firstNonBlank(address.locality) ?: microZone?.neighborhood
+
+        val parish = microZone?.parish ?: if (isEcuador) {
             firstNonBlank(address.admin3, address.cityDistrict)
         } else {
             firstNonBlank(address.admin3)
         }
 
         val canton = if (isEcuador) {
-            firstNonBlank(address.admin2, address.city)
+            firstNonBlank(address.admin2, address.city)?.replace(
+                Regex("\bDistrito Metropolitano de Quito\b", RegexOption.IGNORE_CASE),
+                "Quito"
+            )
         } else {
             firstNonBlank(address.city, address.admin2)
         }
 
         val province = firstNonBlank(address.admin1)
-        val adminZone = if (isEcuador) inferQuitoAdminZone(address.latitude, address.longitude, parish, sector, canton) else null
-        // city_district is already the civil parish in Ecuador; repeating it as "Distrito" duplicated names.
-        val district = firstNonBlank(address.district)?.takeIf { it != parish }
-        val ecclesiastical = if (isEcuador) inferEcclesiasticalParish(parish, sector, canton) else null
+        val adminZone = microZone?.adminZone ?: if (isEcuador) inferQuitoAdminZone(address.latitude, address.longitude, parish, sector, canton) else null
+        val district = firstNonBlank(address.district)?.takeIf { it != parish && it != neighborhood && it != sector }
+        val ecclesiastical = microZone?.ecclesiasticalParish ?: if (isEcuador) inferEcclesiasticalParish(parish, sector, canton) else null
 
-        val rawPostal = address.postalCode?.trim()?.takeIf(EcuadorPostalCodeAdapter::isValidCode)
+        val rawPostal = microZone?.postalCode ?: address.postalCode?.trim()?.takeIf(EcuadorPostalCodeAdapter::isValidCode)
         val resolvedPostal = rawPostal ?: if (isEcuador) {
             inferEcuadorPostalCode(address.latitude, address.longitude, canton, province, parish, sector)
         } else null
@@ -42,7 +129,7 @@ object EcuadorAddressMapper {
         val base = DetailedLocationAddress(
             road = address.road,
             houseNumber = address.houseNumber,
-            crossStreet = address.district?.takeIf { it != district && it != parish },
+            crossStreet = address.district?.takeIf { it != district && it != parish && it != neighborhood },
             reference = address.reference,
             neighborhood = neighborhood,
             sector = sector,
@@ -51,17 +138,19 @@ object EcuadorAddressMapper {
             ecclesiasticalParish = ecclesiastical,
             educationalDistrict = district,
             administrativeZone = adminZone,
-            administrativeDistrict = address.cityDistrict?.takeIf { it != parish },
+            administrativeDistrict = address.cityDistrict?.takeIf { it != parish && it != neighborhood },
             canton = canton,
             province = province,
             postalCode = resolvedPostal,
             postalCodeConfidence = when {
+                microZone != null -> PostalCodeConfidence.AUTHORIZED_OFFICIAL
                 rawPostal != null -> PostalCodeConfidence.REVERSE_GEOCODER
                 resolvedPostal != null -> PostalCodeConfidence.AUTHORIZED_OFFICIAL
                 else -> PostalCodeConfidence.NONE
             },
             postalCodeProvenance = when {
-                rawPostal != null -> "Nominatim reverse-geocoder"
+                microZone != null -> "Catastro Territorial DMQ / Código Postal Ecuador (170528)"
+                rawPostal != null -> "Geocoder inverso"
                 resolvedPostal != null -> "Código Postal Ecuador (INEC/Agencia Postal)"
                 else -> null
             },
@@ -82,15 +171,15 @@ object EcuadorAddressMapper {
         }
         val text = listOfNotNull(parish, sector).joinToString(" ").lowercase(Locale.ROOT)
         return when {
-            listOf("cotocollao", "ponceano", "carcelen", "comite del pueblo", "condado", "atucucho", "union la paz").any { it in text } -> "La Delicia"
+            listOf("cochapamba", "atucucho", "union la paz", "unión la paz", "iñaquito", "rumipamba", "belisario quevedo", "mariscal", "kennedy", "jipijapa", "concepcion", "san isidro").any { it in text } -> "Eugenio Espejo"
+            listOf("cotocollao", "ponceano", "carcelen", "comite del pueblo", "condado").any { it in text } -> "La Delicia"
             listOf("calderon", "llano chico").any { it in text } -> "Calderón"
-            listOf("iñaquito", "rumipamba", "belisario quevedo", "mariscal", "kennedy", "jipijapa", "concepcion", "san isidro").any { it in text } -> "Eugenio Espejo"
             listOf("centro historico", "san juan", "itchimbia", "libertad", "puengasi").any { it in text } -> "Manuela Sáenz"
             listOf("chimbacalle", "magdalena", "san bartolo", "solanda", "argelia", "ferroviaria", "chilibulo").any { it in text } -> "Eloy Alfaro"
             listOf("chillogallo", "quitumbe", "guamani", "turubamba", "ecuatoriana").any { it in text } -> "Quitumbe"
             listOf("tumbaco", "cumbaya", "puembo", "pifo", "yaruqui", "checa", "quinche").any { it in text } -> "Tumbaco"
             listOf("conoccoto", "conocoto", "alarcon", "amaguaña", "pintag", "merced").any { it in text } -> "Los Chillos"
-            lat != null && lat >= -0.145 -> "La Delicia"
+            lat != null && lat >= -0.110 -> "La Delicia"
             lat != null && lat >= -0.205 -> "Eugenio Espejo"
             lat != null && lat >= -0.245 -> "Manuela Sáenz"
             lat != null && lat >= -0.285 -> "Eloy Alfaro"
@@ -103,7 +192,7 @@ object EcuadorAddressMapper {
         val text = listOfNotNull(sector, parish).joinToString(" ").lowercase(Locale.ROOT)
         if (text.isBlank()) return null
         return when {
-            "atucucho" in text || "union la paz" in text -> "San Pablo Apóstol"
+            "atucucho" in text || "union la paz" in text || "unión la paz" in text || "cochapamba" in text -> "Padre Damián de Molokai"
             "cotocollao" in text -> "San Juan Bautista de Cotocollao"
             "carcelen" in text -> "San Pedro de Carcelén"
             "iñaquito" in text -> "Santa Clara de Millán / Iñaquito"
@@ -117,7 +206,7 @@ object EcuadorAddressMapper {
     ): String? {
         val text = listOfNotNull(sector, parish, canton, province).joinToString(" ").lowercase(Locale.ROOT)
         return when {
-            "atucucho" in text || "union la paz" in text -> "170511"
+            "atucucho" in text || "union la paz" in text || "unión la paz" in text || "cochapamba" in text -> "170528"
             "cotocollao" in text -> "170301"
             "carcelen" in text -> "170312"
             "ponceano" in text -> "170303"

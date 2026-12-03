@@ -34,7 +34,7 @@
         <TextView
             android:id="@+id/notification_multi_city_text_1"
             android:layout_width="match_parent"
-            android:maxLines="1"
+            android:maxLines="3"
             android:ellipsize="end"
             android:textAlignment="viewStart"
             android:textStyle="bold"
@@ -65,7 +65,7 @@
         <TextView
             android:id="@+id/notification_multi_city_text_2"
             android:layout_width="match_parent"
-            android:maxLines="1"
+            android:maxLines="3"
             android:ellipsize="end"
             android:textAlignment="viewStart"
             android:textStyle="bold"
@@ -96,7 +96,7 @@
         <TextView
             android:id="@+id/notification_multi_city_text_3"
             android:layout_width="match_parent"
-            android:maxLines="1"
+            android:maxLines="3"
             android:ellipsize="end"
             android:textAlignment="viewStart"
             android:textStyle="bold"

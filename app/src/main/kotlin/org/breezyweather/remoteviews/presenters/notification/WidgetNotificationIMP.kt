@@ -216,28 +216,63 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
             views.setViewVisibility(R.id.notification_big_feels_like, android.view.View.VISIBLE)
         } ?: views.setViewVisibility(R.id.notification_big_feels_like, android.view.View.GONE)
 
-        views.setTextViewText(R.id.notification_big_location, summary.place)
+        views.setTextViewText(R.id.notification_big_location, NotificationForecastSummary.normalizePlaceName(summary.place) ?: summary.place)
 
-        val conditionParts = mutableListOf<String>()
-        weather.base.currentUpdateTime?.takeIf { it.time in 1..System.currentTimeMillis() }?.let {
-            conditionParts.add("Actualizado: " + java.text.DateFormat.getDateTimeInstance().apply {
-                timeZone = location.timeZone
-            }.format(it))
-        }
-        location.forecastSource.takeIf { it.isNotBlank() }?.let { source -> conditionParts.add("Fuente: " + source) }
-        weather.current?.relativeHumidity?.let {
-            conditionParts.add(context.getString(R.string.humidity) + ": " + it.formatPercent(context, UnitWidth.NARROW))
-        }
-        weather.nextHourlyForecast.firstOrNull()?.let { hourly ->
-            hourly.precipitationProbability?.total?.let {
-                conditionParts.add(context.getString(R.string.alertaec_notification_forecast_rain) + ": " + it.formatPercent(context, UnitWidth.NARROW))
+        val metaLine = buildList<String> {
+            weather.base.currentUpdateTime?.takeIf { it.time in 1..System.currentTimeMillis() }?.let { ts ->
+                val hm = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).apply {
+                    timeZone = location.timeZone
+                }.format(ts)
+                add("Act. $hm")
             }
-            hourly.precipitation?.total?.inMillimeters?.let {
-                conditionParts.add("Precipitación: " + AlertaEcNotificationText.accumulationMm(it))
+            location.forecastSource.takeIf { it.isNotBlank() }?.let { add(it) }
+            weather.current?.relativeHumidity?.let {
+                add(context.getString(R.string.humidity) + ": " + it.formatPercent(context, UnitWidth.NARROW))
             }
+        }.joinToString(" · ")
+
+        val rainLine = weather.nextHourlyForecast.firstOrNull()?.let { hourly ->
+            buildList<String> {
+                hourly.precipitationProbability?.total?.let {
+                    add(context.getString(R.string.alertaec_notification_forecast_rain) + ": " + it.formatPercent(context, UnitWidth.NARROW))
+                }
+                hourly.precipitation?.total?.inMillimeters?.takeIf { it.isFinite() && it > 0.0 }?.let { mm ->
+                    add("Acum. " + AlertaEcNotificationText.accumulationMm(mm))
+                }
+            }.joinToString(" · ")
+        }.orEmpty()
+
+        val tempC = weather.current?.temperature?.feelsLikeTemperature?.inCelsius
+            ?: weather.current?.temperature?.temperature?.inCelsius
+        val windKmh = weather.current?.wind?.speed?.inKilometersPerHour
+        val uvVal = weather.current?.uV?.index
+        val condTextLower = (weather.current?.weatherText ?: "").lowercase()
+        val hasRainOrStorm = condTextLower.contains("lluvia") || condTextLower.contains("tormenta") ||
+            condTextLower.contains("chubasco") || condTextLower.contains("llovizna") ||
+            ((weather.nextHourlyForecast.firstOrNull()?.precipitation?.total?.inMillimeters ?: 0.0) > 0.2)
+
+        val adviceLine = when {
+            condTextLower.contains("tormenta") || ((weather.nextHourlyForecast.firstOrNull()?.precipitation?.total?.inMillimeters ?: 0.0) >= 3.0) ->
+                "Lleva paraguas o impermeable y chompa; conduce con precaución (vía mojada)."
+            hasRainOrStorm ->
+                "Lleva paraguas y abrigo ligero; precaución al conducir."
+            (tempC != null && tempC <= 13.0) || (windKmh != null && windKmh >= 25.0) ->
+                "Usa chompa o abrigo; ambiente fresco/ventoso."
+            uvVal != null && uvVal >= 6.0 ->
+                "Usa protector solar, gorra o gafas por radiación UV."
+            else ->
+                "Lleva chompa ligera por si refresca y mantente atento al clima."
         }
-        if (conditionParts.isNotEmpty()) {
-            views.setTextViewText(R.id.notification_big_conditions, conditionParts.joinToString(" · "))
+
+        val lines = buildList<String> {
+            if (metaLine.isNotBlank()) add(metaLine)
+            if (rainLine.isNotBlank()) add(rainLine)
+            add(adviceLine)
+        }
+
+        if (lines.isNotEmpty()) {
+            views.setTextViewText(R.id.notification_big_conditions, lines.joinToString("
+"))
             views.setViewVisibility(R.id.notification_big_conditions, android.view.View.VISIBLE)
         } else {
             views.setViewVisibility(R.id.notification_big_conditions, android.view.View.GONE)

@@ -34,31 +34,56 @@ object ActiveLocationController {
         context.stopService(Intent(context, ActiveLocationService::class.java))
     }
 
-    private const val DEFAULT_ATUCUCHO_LAT = -0.1145
-    private const val DEFAULT_ATUCUCHO_LON = -78.5165
-    private const val DEFAULT_ATUCUCHO_ALT = 3094.0
-
-    private fun defaultAtucuchoSnapshot(now: Long = System.currentTimeMillis()): ActiveLocationSnapshot =
-        ActiveLocationSnapshot(
-            latitude = DEFAULT_ATUCUCHO_LAT,
-            longitude = DEFAULT_ATUCUCHO_LON,
-            altitude = DEFAULT_ATUCUCHO_ALT,
-            accuracy = null,
-            timestamp = now,
-            verticalAccuracyMeters = null,
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun bestHardwareLastKnown(context: Context): ActiveLocationSnapshot? {
+        val fine = androidx.core.app.ActivityCompat.checkSelfPermission(
+            context, android.Manifest.permission.ACCESS_FINE_LOCATION
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        val coarse = androidx.core.app.ActivityCompat.checkSelfPermission(
+            context, android.Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!fine && !coarse) return null
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as? android.location.LocationManager ?: return null
+        val providers = buildList {
+            if (fine) add(android.location.LocationManager.GPS_PROVIDER)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                add(android.location.LocationManager.FUSED_PROVIDER)
+            }
+            add(android.location.LocationManager.NETWORK_PROVIDER)
+        }
+        val best = providers.mapNotNull { p ->
+            runCatching { lm.getLastKnownLocation(p) }.getOrNull()
+        }.maxByOrNull { loc ->
+            val accPenalty = if (loc.hasAccuracy() && loc.accuracy > 0f) loc.accuracy.toLong() * 100L else 50_000L
+            loc.time - accPenalty
+        } ?: return null
+        if (!best.latitude.isFinite() || !best.longitude.isFinite()) return null
+        return ActiveLocationSnapshot(
+            latitude = best.latitude,
+            longitude = best.longitude,
+            altitude = if (best.hasAltitude() && best.altitude.isFinite()) best.altitude else null,
+            accuracy = if (best.hasAccuracy() && best.accuracy.isFinite() && best.accuracy >= 0f) best.accuracy else null,
+            timestamp = best.time.takeIf { it > 0L } ?: System.currentTimeMillis(),
+            verticalAccuracyMeters = if (
+                android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+                best.hasVerticalAccuracy() &&
+                best.verticalAccuracyMeters.isFinite() &&
+                best.verticalAccuracyMeters >= 0f
+            ) best.verticalAccuracyMeters else null,
         )
+    }
 
     fun getLatest(context: Context): ActiveLocationSnapshot? {
         val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         val latitude = preferences.getString(KEY_LATITUDE, null)?.toDoubleOrNull()
-            ?: return defaultAtucuchoSnapshot(now) // ALERTA_EC_ATUCUCHO_FALLBACK
         val longitude = preferences.getString(KEY_LONGITUDE, null)?.toDoubleOrNull()
-            ?: return defaultAtucuchoSnapshot(now)
         val timestamp = preferences.getLong(KEY_TIMESTAMP, 0L)
-        if (timestamp <= 0L || timestamp > now + 10_000L) return defaultAtucuchoSnapshot(now)
-        if (!latitude.isFinite() || latitude !in -90.0..90.0) return null
-        if (!longitude.isFinite() || longitude !in -180.0..180.0) return null
+        if (latitude == null || longitude == null || timestamp <= 0L || timestamp > now + 10_000L) {
+            return bestHardwareLastKnown(context)
+        }
+        if (!latitude.isFinite() || latitude !in -90.0..90.0) return bestHardwareLastKnown(context)
+        if (!longitude.isFinite() || longitude !in -180.0..180.0) return bestHardwareLastKnown(context)
 
         val altitude = preferences.getString(KEY_ALTITUDE, null)
             ?.takeIf { it.isNotBlank() }
@@ -66,15 +91,22 @@ object ActiveLocationController {
             ?.takeIf { it.isFinite() }
         val storedAccuracy = preferences.getFloat(KEY_ACCURACY, -1f)
         val accuracy = storedAccuracy.takeIf { it.isFinite() && it >= 0f }
+        val verticalAcc = preferences.getFloat(KEY_VERTICAL_ACCURACY, -1f)
+            .takeIf { it.isFinite() && it >= 0f }
 
-        return ActiveLocationSnapshot(
+        val stored = ActiveLocationSnapshot(
             latitude = latitude,
             longitude = longitude,
             altitude = altitude,
             accuracy = accuracy,
             timestamp = timestamp,
-            verticalAccuracyMeters = preferences.getFloat(KEY_VERTICAL_ACCURACY, -1f)
-                .takeIf { it.isFinite() && it >= 0f },
+            verticalAccuracyMeters = verticalAcc,
         )
+        val hw = bestHardwareLastKnown(context)
+        return if (hw != null && (hw.timestamp > stored.timestamp + 5_000L || (stored.accuracy == null && hw.accuracy != null))) {
+            hw
+        } else {
+            stored
+        }
     }
 }

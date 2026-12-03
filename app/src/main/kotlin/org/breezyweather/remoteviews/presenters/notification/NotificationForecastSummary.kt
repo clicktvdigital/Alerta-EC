@@ -24,7 +24,16 @@ internal class NotificationForecastSummary(context: Context, location: Location)
     } else {
         current?.temperature?.temperature ?: hour?.temperature?.temperature
     }
-    val place = location.geographicName.takeIf { it.isNotBlank() }
+
+    internal fun normalizePlaceName(raw: String?): String? {
+        val cleaned = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        return cleaned
+            .replace(Regex("\bDistrito Metropolitano de Quito\b", RegexOption.IGNORE_CASE), "Quito")
+            .replace(Regex("(?:,\s*Quito){2,}", RegexOption.IGNORE_CASE), ", Quito")
+            .trim()
+    }
+
+    val place = normalizePlaceName(location.geographicName)
         ?: listOf(location.admin1, location.country).firstOrNull { !it.isNullOrBlank() }
         ?: "Ubicación no disponible"
     val phenomenon = NotificationWeatherText.nonBlank(current?.weatherText)
