@@ -197,7 +197,10 @@ class RefreshHelper @Inject constructor(
         location: Location,
     ): LocationResult {
         // Longitude and latitude incorrect? Let’s return earlier
-        if (location.isCurrentPosition && !currentLocationStore.isUsable) {
+        // A current position with no coordinates and no fresh fix must not fetch weather for 0,0 or an old point.
+        val noCoordinatesWithoutFreshFix = location.isCurrentPosition &&
+            location.latitude == 0.0 && location.longitude == 0.0 && !currentLocationStore.hasFreshFix
+        if (location.isCurrentPosition && (!currentLocationStore.isUsable || noCoordinatesWithoutFreshFix)) {
             // There was already an error earlier in the process, so no errors
             return LocationResult(location, emptyList())
         }
@@ -212,7 +215,7 @@ class RefreshHelper @Inject constructor(
             // A current position without coordinates yet (0,0: just added, e.g. on Android TV whose network fix is
             // rarely under 2 min old) takes the last usable fix right away instead of never loading any weather.
             val hasNoCoordinates = location.latitude == 0.0 && location.longitude == 0.0
-            val coordinatesChanged = (currentLocationStore.isRecent || hasNoCoordinates && currentLocationStore.isUsable) && (
+            val coordinatesChanged = (currentLocationStore.isRecent || hasNoCoordinates && currentLocationStore.hasFreshFix) && (
                 location.latitude != currentLocationStore.lastKnownLatitude ||
                     location.longitude != currentLocationStore.lastKnownLongitude
             )

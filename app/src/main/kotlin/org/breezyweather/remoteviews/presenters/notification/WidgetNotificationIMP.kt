@@ -247,12 +247,8 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
                 "Lleva chompa ligera por si refresca y mantente atento al clima."
         }
 
-        val combinedText = buildList<String> {
-            if (metaParts.isNotEmpty()) add(metaParts.joinToString(" · "))
-            if (rainParts.isNotEmpty()) add(rainParts.joinToString(" · "))
-            add(adviceLine)
-        }.joinToString("
-")
+        // One item per line, read top to bottom. Lines are never cut with "...": the layouts have no ellipsize.
+        val combinedText = (metaParts + rainParts).joinToString("\n")
 
         if (combinedText.isNotBlank()) {
             views.setTextViewText(R.id.notification_big_conditions, combinedText)
@@ -260,6 +256,10 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
         } else {
             views.setViewVisibility(R.id.notification_big_conditions, android.view.View.GONE)
         }
+
+        // Practical recommendation goes last, at the bottom of the expanded card.
+        views.setTextViewText(R.id.notification_big_advice, adviceLine)
+        views.setViewVisibility(R.id.notification_big_advice, android.view.View.VISIBLE)
 
         val windUvParts = mutableListOf<String>()
         NotificationWeatherText.nonBlank(weather.current?.wind?.getShortDescription(context))?.let {
@@ -270,7 +270,7 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
             windUvParts.add("UV: " + it)
         }
         if (windUvParts.isNotEmpty()) {
-            views.setTextViewText(R.id.notification_big_wind_uv, windUvParts.joinToString(" · "))
+            views.setTextViewText(R.id.notification_big_wind_uv, windUvParts.joinToString("\n"))
             views.setViewVisibility(R.id.notification_big_wind_uv, android.view.View.VISIBLE)
         } else {
             views.setViewVisibility(R.id.notification_big_wind_uv, android.view.View.GONE)
@@ -285,7 +285,7 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
             airQualityIndex?.let { airQualityParts.add("AQI " + it.format(decimals = 0, context.currentLocale)) }
             views.setTextViewText(
                 R.id.notification_big_air_quality,
-                airQualityParts.joinToString(" · ")
+                airQualityParts.joinToString("\n")
             )
             views.setViewVisibility(R.id.notification_big_air_quality, android.view.View.VISIBLE)
         } else {

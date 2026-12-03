@@ -61,6 +61,13 @@ class CurrentLocationStore @Inject constructor(
         get() = lastSuccessfulRefresh > 0 && lastKnownLatitude.isFinite() && lastKnownLongitude.isFinite() &&
             lastKnownLatitude in -90.0..90.0 && lastKnownLongitude in -180.0..180.0
 
+    /**
+     * Usable AND recent. An old stored point must never stand in for a live position (for example when the
+     * device reports no coordinates), so callers that fall back to it require this instead of [isUsable].
+     */
+    val hasFreshFix: Boolean
+        get() = isUsable && System.currentTimeMillis() - lastSuccessfulRefresh <= MAX_FIX_AGE_MS
+
     fun updateCurrentLocation(
         longitude: Double,
         latitude: Double,
@@ -102,5 +109,6 @@ class CurrentLocationStore @Inject constructor(
         private const val KEY_LAST_SUCCESSFUL_REFRESH = "last_successful_refresh"
         private const val KEY_LAST_KNOWN_LONGITUDE = "last_known_longitude"
         private const val KEY_LAST_KNOWN_LATITUDE = "last_known_latitude"
+        private const val MAX_FIX_AGE_MS = 30L * 60L * 1000L
     }
 }

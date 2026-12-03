@@ -84,7 +84,9 @@ class AndroidLocationService @Inject constructor() : LocationSource {
                             if (!continuation.isActive) return
                             if (isBetterLocation(location, callbackBest)) callbackBest = location
                             location.provider?.let(respondedProviders::add)
-                            if (respondedProviders.containsAll(requestedProviders) || location.provider == LocationManager.FUSED_PROVIDER || location.provider == LocationManager.NETWORK_PROVIDER) {
+                            // Only a good GNSS fix ends the wait early. A Wi-Fi/cell (NETWORK) fix is kept as a fallback
+                            // and never stops the GPS from answering: that is what made "current" locations 5+ km wide.
+                            if (respondedProviders.containsAll(requestedProviders) || location.isGoodGnssFix()) {
                                 manager.removeUpdates(this)
                                 continuation.resume(callbackBest)
                             }
@@ -125,7 +127,7 @@ class AndroidLocationService @Inject constructor() : LocationSource {
             listOfNotNull(callbackBest)
         val selected = measured ?: fallbackCandidates
             .filter { isRecent(it) }
-            .maxWithOrNull(LOCATION_COMPARATOR)
+            .maxWithOrNull(SELECTION_COMPARATOR)
             ?: throw LocationException()
 
         send(selected.toWrapper())
@@ -172,8 +174,27 @@ class AndroidLocationService @Inject constructor() : LocationSource {
             }
         }
 
+        /** Real GNSS (GPS/FUSED) beats NETWORK; within the same kind, the newer fix wins. */
+        private val SELECTION_COMPARATOR = Comparator<Location> { first, second ->
+            val firstGnss = first.isGnss()
+            val secondGnss = second.isGnss()
+            if (firstGnss != secondGnss) {
+                if (firstGnss) 1 else -1
+            } else {
+                LOCATION_COMPARATOR.compare(first, second)
+            }
+        }
+
+        private const val GOOD_GNSS_ACCURACY_M = 50f
+
+        private fun Location.isGnss(): Boolean =
+            provider == LocationManager.GPS_PROVIDER || provider == LocationManager.FUSED_PROVIDER
+
+        private fun Location.isGoodGnssFix(): Boolean =
+            isGnss() && (!hasAccuracy() || accuracy <= GOOD_GNSS_ACCURACY_M)
+
         private fun isBetterLocation(candidate: Location, current: Location?): Boolean =
-            current == null || LOCATION_COMPARATOR.compare(candidate, current) > 0
+            current == null || SELECTION_COMPARATOR.compare(candidate, current) > 0
 
         private fun isRecent(location: Location): Boolean {
             val nowNanos = SystemClock.elapsedRealtimeNanos()

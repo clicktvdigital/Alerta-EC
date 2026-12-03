@@ -21,7 +21,9 @@ object EcuadorAddressMapper {
             "union la paz" in rawText ||
             "unión la paz" in rawText ||
             "angel araujo" in rawText ||
-            "ángel araujo" in rawText
+            "ángel araujo" in rawText ||
+            "n56d" in rawText ||
+            "n56-d" in rawText
         if (inAtucuchoUpper || mentionsAtucucho) {
             return QuitoMicroZone(
                 sector = "Unión La Paz",
@@ -49,7 +51,6 @@ object EcuadorAddressMapper {
 
         val neighborhood = microZone?.neighborhood ?: firstNonBlank(address.neighborhood)
         val sector = microZone?.sector ?: firstNonBlank(address.quarter)
-        val locality = firstNonBlank(address.locality) ?: microZone?.neighborhood
 
         val parish = microZone?.parish ?: if (isEcuador) {
             firstNonBlank(address.admin3, address.cityDistrict)
@@ -57,14 +58,17 @@ object EcuadorAddressMapper {
             firstNonBlank(address.admin3)
         }
 
+        // Raw string: a plain "\b" in a Kotlin string is a backspace, not a word boundary.
         val canton = if (isEcuador) {
-            firstNonBlank(address.admin2, address.city)?.replace(
-                Regex("\bDistrito Metropolitano de Quito\b", RegexOption.IGNORE_CASE),
-                "Quito"
-            )
+            normalizeTerritoryName(firstNonBlank(address.admin2, address.city))
         } else {
             firstNonBlank(address.city, address.admin2)
         }
+
+        // A locality equal to the canton (e.g. "Quito" twice) adds nothing and would print "Quito, Quito".
+        val locality = (firstNonBlank(address.locality) ?: microZone?.neighborhood)
+            ?.let(::normalizeTerritoryName)
+            ?.takeIf { !it.equals(canton, ignoreCase = true) }
 
         val province = firstNonBlank(address.admin1)
         val adminZone = microZone?.adminZone ?: if (isEcuador) {

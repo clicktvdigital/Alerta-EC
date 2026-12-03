@@ -52,21 +52,21 @@ internal class NotificationForecastSummary(context: Context, location: Location)
         add("$interval · $compact")
         if (settings.isWidgetNotificationUsingFeelsLike) add("Temperatura mostrada: sensación térmica si está disponible.")
         wind?.speed?.inKilometersPerHour?.takeIf { it.isFinite() && it >= 0 }
-            ?.let { add(String.format("Viento: %.1f km/h", it)) }
+            ?.let { add(String.format(Locale.ROOT, "Viento: %.1f km/h", it)) }
         wind?.gusts?.inKilometersPerHour?.takeIf { it.isFinite() && it >= 0 }
-            ?.let { add(String.format("Ráfagas: %.1f km/h", it)) }
+            ?.let { add(String.format(Locale.ROOT, "Ráfagas: %.1f km/h", it)) }
         wind?.degree?.takeIf { it.isFinite() && it in 0.0..360.0 }?.let { add("Dirección del viento: ${it.roundToInt()}°") }
         humidity?.inPercent?.takeIf { it.isFinite() }?.let { add("Humedad: ${it.roundToInt()}%") }
-        uvIndex?.let { add(String.format("UV: %.1f", it)) }
+        uvIndex?.let { add(String.format(Locale.ROOT, "UV: %.1f", it)) }
         current?.airQuality?.let { aq ->
             val label = aq.pM25?.inMicrogramsPerCubicMeter?.takeIf { it.isFinite() && it >= 0.0 }?.let { String.format(Locale.ROOT, "PM2.5 %.0f µg/m³", it) }
                 ?: aq.pM10?.inMicrogramsPerCubicMeter?.takeIf { it.isFinite() && it >= 0.0 }?.let { String.format(Locale.ROOT, "PM10 %.0f µg/m³", it) }
             if (label != null) add("Aire: $label")
         }
         hour?.precipitation?.total?.inMillimeters?.takeIf { it.isFinite() && it >= 0 }
-            ?.let { add(String.format("Lluvia del bloque horario: %.1f mm", it)) }
-        pressure?.inHectopascals?.takeIf { it.isFinite() }?.let { add(String.format("Presión: %.0f hPa", it)) }
-        visibility?.inKilometers?.takeIf { it.isFinite() && it >= 0 }?.let { add(String.format("Visibilidad: %.1f km", it)) }
+            ?.let { add(String.format(Locale.ROOT, "Lluvia del bloque horario: %.1f mm", it)) }
+        pressure?.inHectopascals?.takeIf { it.isFinite() }?.let { add(String.format(Locale.ROOT, "Presión: %.0f hPa", it)) }
+        visibility?.inKilometers?.takeIf { it.isFinite() && it >= 0 }?.let { add(String.format(Locale.ROOT, "Visibilidad: %.1f km", it)) }
         add("Fuente: ${location.forecastSource}")
         val acquiredMillis = hour?.acquiredAt?.time?.takeIf { it in 1..now }
         if (acquiredMillis != null) {
@@ -75,18 +75,21 @@ internal class NotificationForecastSummary(context: Context, location: Location)
             }
             add("Recibido: ${fmt.format(Date(acquiredMillis))}")
         }
-    }.joinToString("
-")
+    }.joinToString("\n")
 
     companion object {
-        private val QUITO_DMQ_REGEX = Regex("Distrito Metropolitano de Quito", RegexOption.IGNORE_CASE)
-        private val DUP_QUITO_REGEX = Regex("(?:,\s*Quito){2,}", RegexOption.IGNORE_CASE)
+        /** Raw strings keep regex escapes literal; "\b" or "\s" in a normal Kotlin string are invalid or wrong. */
+        private val QUITO_DMQ_REGEX = Regex("""Distrito\s+Metropolitano\s+de\s+Quito""", RegexOption.IGNORE_CASE)
+        private val REPEATED_QUITO_REGEX = Regex("""\bQuito(?:\s*,\s*Quito)+\b""", RegexOption.IGNORE_CASE)
 
+        /**
+         * "Distrito Metropolitano de Quito" -> "Quito", and any run of "Quito, Quito" collapses into one "Quito".
+         */
         internal fun normalizePlaceName(raw: String?): String? {
             val cleaned = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
             return cleaned
                 .replace(QUITO_DMQ_REGEX, "Quito")
-                .replace(DUP_QUITO_REGEX, ", Quito")
+                .replace(REPEATED_QUITO_REGEX, "Quito")
                 .trim()
         }
     }

@@ -9,15 +9,15 @@
 
     <LinearLayout android:id="@+id/notification_big_details" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="@dimen/small_margin" android:paddingEnd="@dimen/small_margin">
 
-        <TextView android:id="@+id/notification_big_location" android:layout_width="match_parent" style="@style/notification_content_text" android:maxLines="2" android:ellipsize="end" tools:text="Quito" />
+        <TextView android:id="@+id/notification_big_location" android:layout_width="match_parent" style="@style/notification_content_text" tools:text="Quito" />
 
-        <TextView android:id="@+id/notification_big_feels_like" android:layout_width="match_parent" style="@style/notification_content_text" android:maxLines="2" android:ellipsize="end" tools:text="Sensación: 7 °C" />
+        <TextView android:id="@+id/notification_big_feels_like" android:layout_width="match_parent" style="@style/notification_content_text" tools:text="Sensación: 7 °C" />
 
-        <TextView android:id="@+id/notification_big_conditions" android:layout_width="match_parent" style="@style/notification_content_text" android:maxLines="2" android:ellipsize="end" tools:text="Humedad: 86 % · Lluvia: 70 %" />
+        <TextView android:id="@+id/notification_big_conditions" android:layout_width="match_parent" style="@style/notification_content_text" tools:text="Humedad: 86 % · Lluvia: 70 %" />
 
-        <TextView android:id="@+id/notification_big_wind_uv" android:layout_width="match_parent" style="@style/notification_content_text" android:maxLines="2" android:ellipsize="end" tools:text="Viento: moderado · UV: bajo" />
+        <TextView android:id="@+id/notification_big_wind_uv" android:layout_width="match_parent" style="@style/notification_content_text" tools:text="Viento: moderado · UV: bajo" />
 
-        <TextView android:id="@+id/notification_big_air_quality" android:layout_width="match_parent" style="@style/notification_content_text" android:maxLines="2" android:ellipsize="end" tools:text="Aire: Insalubre · AQI 162" />
+        <TextView android:id="@+id/notification_big_air_quality" android:layout_width="match_parent" style="@style/notification_content_text" tools:text="Aire: Insalubre · AQI 162" />
 
     </LinearLayout>
 
@@ -74,5 +74,7 @@
         </RelativeLayout>
 
     </LinearLayout>
+
+    <TextView android:id="@+id/notification_big_advice" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/notification_content_text" android:paddingStart="@dimen/small_margin" android:paddingEnd="@dimen/small_margin" android:paddingTop="@dimen/small_margin" android:visibility="gone" tools:text="Lleva paraguas o impermeable y chompa; conduce con precaución (vía mojada)." />
 
 </LinearLayout>

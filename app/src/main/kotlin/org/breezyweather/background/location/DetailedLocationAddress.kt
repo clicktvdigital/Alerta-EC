@@ -1,5 +1,20 @@
 package org.breezyweather.background.location
 
+private val DMQ_NAME_REGEX = Regex("""Distrito\s+Metropolitano\s+de\s+Quito""", RegexOption.IGNORE_CASE)
+private val REPEATED_QUITO_REGEX = Regex("""\bQuito(?:\s*,\s*Quito)+\b""", RegexOption.IGNORE_CASE)
+
+/**
+ * Normalizes a territorial name for display: "Distrito Metropolitano de Quito" becomes "Quito" and
+ * "Quito, Quito" collapses into "Quito". Returns null for blank input.
+ */
+internal fun normalizeTerritoryName(value: String?): String? =
+    value?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?.replace(DMQ_NAME_REGEX, "Quito")
+        ?.replace(REPEATED_QUITO_REGEX, "Quito")
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+
 data class DetailedLocationAddress(
     val road: String? = null,
     val houseNumber: String? = null,
@@ -79,8 +94,9 @@ data class DetailedLocationAddress(
             canton,
             province,
             country,
-        ).filter { it.isNotBlank() }
-            .distinct()
+        ).mapNotNull(::normalizeTerritoryName)
+            // Case-insensitive, so "Quito" and "QUITO" from different geocoders are shown once.
+            .distinctBy { it.lowercase(java.util.Locale.ROOT) }
             .takeIf { it.isNotEmpty() }
             ?.joinToString(", ")
 }
