@@ -41,7 +41,15 @@ internal class NotificationForecastSummary(context: Context, location: Location)
     private val pressure = current?.pressure ?: hour?.pressure
     private val visibility = current?.visibility ?: hour?.visibility
     private val uvIndex = listOf(current?.uV?.index, hour?.uV?.index).firstOrNull { NotificationWeatherText.validUv(it) }
-    private val airQuality = current?.airQuality?.takeIf { it.isIndexValid }?.getIndex()
+    private val airQualityLabel: String? = current?.airQuality?.let { aq ->
+        val candidates = listOfNotNull(
+            aq.pM25?.inMicrogramsPerCubicMeter?.takeIf { it.isFinite() && it >= 0.0 }?.let { "PM2.5 ${it.roundToInt()} µg/m³" },
+            aq.pM10?.inMicrogramsPerCubicMeter?.takeIf { it.isFinite() && it >= 0.0 }?.let { "PM10 ${it.roundToInt()} µg/m³" },
+            aq.o3?.inMicrogramsPerCubicMeter?.takeIf { it.isFinite() && it >= 0.0 }?.let { "O₃ ${it.roundToInt()} µg/m³" },
+            aq.nO2?.inMicrogramsPerCubicMeter?.takeIf { it.isFinite() && it >= 0.0 }?.let { "NO₂ ${it.roundToInt()} µg/m³" }
+        )
+        candidates.firstOrNull()
+    }
     val values = listOfNotNull(
         AlertaEcNotificationText.probabilityPercent(hour?.precipitationProbability?.total?.inPercent),
         AlertaEcNotificationText.accumulationMm(hour?.precipitation?.total?.inMillimeters)
@@ -66,11 +74,12 @@ internal class NotificationForecastSummary(context: Context, location: Location)
         pressure?.inHectopascals?.takeIf { it.isFinite() }?.let { add(String.format("Presión: %.0f hPa", it)) }
         visibility?.inKilometers?.takeIf { it.isFinite() && it >= 0 }?.let { add(String.format("Visibilidad: %.1f km", it)) }
         add("Fuente: ${location.forecastSource}")
-        add(hour?.acquiredAt?.time?.takeIf { it in 1..now }?.let {
-            val date = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).apply {
+        val acquiredMillis = hour?.acquiredAt?.time?.takeIf { it in 1..now }
+        if (acquiredMillis != null) {
+            val fmt = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).apply {
                 timeZone = location.timeZone
-            }.format(Date(it))
-            "Recibido: $date"
-        } ?: "Recepción desconocida")
+            }
+            add("Recibido: ${fmt.format(Date(acquiredMillis))}")
+        }
     }.joinToString("\n")
 }
