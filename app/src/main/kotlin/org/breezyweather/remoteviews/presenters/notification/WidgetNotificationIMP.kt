@@ -1,19 +1,3 @@
-/*
- * This file is part of Breezy Weather.
- *
- * Breezy Weather is free software: you can redistribute it and/or modify it
- * under the terms of the GNU Lesser General Public License as published by the
- * Free Software Foundation, version 3 of the License.
- *
- * Breezy Weather is distributed in the hope that it will be useful, but
- * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
- * or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public
- * License for more details.
- *
- * You should have received a copy of the GNU Lesser General Public License
- * along with Breezy Weather. If not, see <https://www.gnu.org/licenses/>.
- */
-
 package org.breezyweather.remoteviews.presenters.notification
 
 import android.content.Context
@@ -60,7 +44,6 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
         val current = location?.weather?.current ?: return
         val provider = ResourcesProviderFactory.newInstance
 
-        // get sp & realTimeWeather.
         val settings = SettingsManager.getInstance(context)
         val temperatureUnit = settings.getTemperatureUnit(context)
         val dayTime = location.isDaylight
@@ -127,7 +110,7 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
                 buildBigView(
                     context,
                     RemoteViews(context.packageName, R.layout.notification_big),
-                    false, // ALERTA EC: próximas cinco horas
+                    false,
                     provider,
                     location,
                     temperatureUnit,
@@ -142,7 +125,6 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
         context.notify(Notifications.ID_WIDGET, notification)
     }
 
-    // TODO: Identical to MultiCityWidgetNotificationIMP.buildBaseView
     private fun buildBaseView(
         context: Context,
         views: RemoteViews,
@@ -153,7 +135,6 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
         isWidgetNotificationUsingFeelsLike: Boolean,
     ): RemoteViews {
         val current = location.weather?.current ?: return views
-
         val summary = NotificationForecastSummary(context, location)
 
         views.apply {
@@ -174,7 +155,6 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
             setTextViewText(R.id.notification_base_weather, context.getString(R.string.alertaec_notification_name))
             setViewVisibility(R.id.notification_base_time, android.view.View.GONE)
             setContentDescription(R.id.notification_base, "${summary.phenomenon} · ${summary.place} · ${summary.compact}")
-
         }
 
         return views
@@ -193,7 +173,6 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
         val weather = location.weather ?: return viewsP
         val summary = NotificationForecastSummary(context, location)
 
-        // today
         val views = buildBaseView(
             context,
             viewsP,
@@ -216,9 +195,12 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
             views.setViewVisibility(R.id.notification_big_feels_like, android.view.View.VISIBLE)
         } ?: views.setViewVisibility(R.id.notification_big_feels_like, android.view.View.GONE)
 
-        views.setTextViewText(R.id.notification_big_location, NotificationForecastSummary.normalizePlaceName(summary.place) ?: summary.place)
+        views.setTextViewText(
+            R.id.notification_big_location,
+            NotificationForecastSummary.normalizePlaceName(summary.place) ?: summary.place
+        )
 
-        val metaLine = buildList<String> {
+        val metaParts = buildList<String> {
             weather.base.currentUpdateTime?.takeIf { it.time in 1..System.currentTimeMillis() }?.let { ts ->
                 val hm = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).apply {
                     timeZone = location.timeZone
@@ -229,9 +211,8 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
             weather.current?.relativeHumidity?.let {
                 add(context.getString(R.string.humidity) + ": " + it.formatPercent(context, UnitWidth.NARROW))
             }
-        }.joinToString(" · ")
-
-        val rainLine = weather.nextHourlyForecast.firstOrNull()?.let { hourly ->
+        }
+        val rainParts = weather.nextHourlyForecast.firstOrNull()?.let { hourly ->
             buildList<String> {
                 hourly.precipitationProbability?.total?.let {
                     add(context.getString(R.string.alertaec_notification_forecast_rain) + ": " + it.formatPercent(context, UnitWidth.NARROW))
@@ -239,7 +220,7 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
                 hourly.precipitation?.total?.inMillimeters?.takeIf { it.isFinite() && it > 0.0 }?.let { mm ->
                     add("Acum. " + AlertaEcNotificationText.accumulationMm(mm))
                 }
-            }.joinToString(" · ")
+            }
         }.orEmpty()
 
         val tempC = weather.current?.temperature?.feelsLikeTemperature?.inCelsius
@@ -264,15 +245,15 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
                 "Lleva chompa ligera por si refresca y mantente atento al clima."
         }
 
-        val lines = buildList<String> {
-            if (metaLine.isNotBlank()) add(metaLine)
-            if (rainLine.isNotBlank()) add(rainLine)
+        val combinedText = buildList<String> {
+            if (metaParts.isNotEmpty()) add(metaParts.joinToString(" · "))
+            if (rainParts.isNotEmpty()) add(rainParts.joinToString(" · "))
             add(adviceLine)
-        }
+        }.joinToString("
+")
 
-        if (lines.isNotEmpty()) {
-            views.setTextViewText(R.id.notification_big_conditions, lines.joinToString("
-"))
+        if (combinedText.isNotBlank()) {
+            views.setTextViewText(R.id.notification_big_conditions, combinedText)
             views.setViewVisibility(R.id.notification_big_conditions, android.view.View.VISIBLE)
         } else {
             views.setViewVisibility(R.id.notification_big_conditions, android.view.View.GONE)
@@ -324,8 +305,6 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
 
         if (daily) {
             val weekIconDaytime = isWeekIconDaytime(SettingsManager.getInstance(context).widgetWeekIconMode, dayTime)
-
-            // Loop through 5 first days
             viewIds.forEachIndexed { i, viewId ->
                 weather.dailyForecastStartingToday.getOrNull(i)?.let { daily ->
                     val weatherCode = if (weekIconDaytime) daily.day?.weatherCode else daily.night?.weatherCode
@@ -363,7 +342,6 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
                 }
             }
         } else {
-            // Loop through 5 next hours
             viewIds.forEachIndexed { i, viewId ->
                 weather.nextHourlyForecast.getOrNull(i)?.let { hourly ->
                     val temperature = if (isWidgetNotificationUsingFeelsLike) {

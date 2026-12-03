@@ -24,15 +24,6 @@ internal class NotificationForecastSummary(context: Context, location: Location)
     } else {
         current?.temperature?.temperature ?: hour?.temperature?.temperature
     }
-
-    internal fun normalizePlaceName(raw: String?): String? {
-        val cleaned = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        return cleaned
-            .replace(Regex("\bDistrito Metropolitano de Quito\b", RegexOption.IGNORE_CASE), "Quito")
-            .replace(Regex("(?:,\s*Quito){2,}", RegexOption.IGNORE_CASE), ", Quito")
-            .trim()
-    }
-
     val place = normalizePlaceName(location.geographicName)
         ?: listOf(location.admin1, location.country).firstOrNull { !it.isNullOrBlank() }
         ?: "Ubicación no disponible"
@@ -44,27 +35,16 @@ internal class NotificationForecastSummary(context: Context, location: Location)
     ) ?: "—"
     val interval = hour?.let { AlertaEcNotificationText.hourlyPeriod(it.date.time, now, location.timeZone) }
         ?: "Hora no disponible"
-    /** Real-time wind, humidity, pressure and visibility come from the current observation; the hour only fills gaps. */
     private val wind = current?.wind ?: hour?.wind
     private val humidity = current?.relativeHumidity ?: hour?.relativeHumidity
     private val pressure = current?.pressure ?: hour?.pressure
     private val visibility = current?.visibility ?: hour?.visibility
     private val uvIndex = listOf(current?.uV?.index, hour?.uV?.index).firstOrNull { NotificationWeatherText.validUv(it) }
-    private val airQualityLabel: String? = current?.airQuality?.let { aq ->
-        val candidates = listOfNotNull(
-            aq.pM25?.inMicrogramsPerCubicMeter?.takeIf { it.isFinite() && it >= 0.0 }?.let { "PM2.5 ${it.roundToInt()} µg/m³" },
-            aq.pM10?.inMicrogramsPerCubicMeter?.takeIf { it.isFinite() && it >= 0.0 }?.let { "PM10 ${it.roundToInt()} µg/m³" },
-            aq.o3?.inMicrogramsPerCubicMeter?.takeIf { it.isFinite() && it >= 0.0 }?.let { "O₃ ${it.roundToInt()} µg/m³" },
-            aq.nO2?.inMicrogramsPerCubicMeter?.takeIf { it.isFinite() && it >= 0.0 }?.let { "NO₂ ${it.roundToInt()} µg/m³" }
-        )
-        candidates.firstOrNull()
-    }
     val values = listOfNotNull(
         AlertaEcNotificationText.probabilityPercent(hour?.precipitationProbability?.total?.inPercent),
         AlertaEcNotificationText.accumulationMm(hour?.precipitation?.total?.inMillimeters)
     ).joinToString(" · ")
     val compact = "$temperatureText · $phenomenon"
-    /** Secondary data is retained for the expanded notification only. */
     val metrics = values.takeIf { it.isNotBlank() }
     val details = buildList {
         add("$phenomenon · $place")
@@ -94,5 +74,16 @@ internal class NotificationForecastSummary(context: Context, location: Location)
             }
             add("Recibido: ${fmt.format(Date(acquiredMillis))}")
         }
-    }.joinToString("\n")
+    }.joinToString("
+")
+
+    companion object {
+        internal fun normalizePlaceName(raw: String?): String? {
+            val cleaned = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+            return cleaned
+                .replace(Regex("\bDistrito Metropolitano de Quito\b", RegexOption.IGNORE_CASE), "Quito")
+                .replace(Regex("(?:,\s*Quito){2,}", RegexOption.IGNORE_CASE), ", Quito")
+                .trim()
+        }
+    }
 }
