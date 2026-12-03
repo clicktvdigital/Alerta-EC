@@ -33,6 +33,8 @@ import org.breezyweather.ui.theme.resource.providers.ResourceProvider
 import org.breezyweather.unit.formatting.format
 import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.temperature.TemperatureUnit
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
 
@@ -202,7 +204,7 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
 
         val metaParts = buildList<String> {
             weather.base.currentUpdateTime?.takeIf { it.time in 1..System.currentTimeMillis() }?.let { ts ->
-                val hm = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).apply {
+                val hm = SimpleDateFormat("HH:mm", Locale.getDefault()).apply {
                     timeZone = location.timeZone
                 }.format(ts)
                 add("Act. $hm")

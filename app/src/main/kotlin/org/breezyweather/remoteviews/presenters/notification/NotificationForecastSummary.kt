@@ -8,6 +8,7 @@ import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.unit.formatting.UnitWidth
 import java.text.DateFormat
 import java.util.Date
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /** Values used by the compact notification. Keep this payload deliberately short. */
@@ -58,8 +59,8 @@ internal class NotificationForecastSummary(context: Context, location: Location)
         humidity?.inPercent?.takeIf { it.isFinite() }?.let { add("Humedad: ${it.roundToInt()}%") }
         uvIndex?.let { add(String.format("UV: %.1f", it)) }
         current?.airQuality?.let { aq ->
-            val label = aq.pM25?.inMicrogramsPerCubicMeter?.takeIf { it.isFinite() && it >= 0.0 }?.let { String.format(java.util.Locale.ROOT, "PM2.5 %.0f µg/m³", it) }
-                ?: aq.pM10?.inMicrogramsPerCubicMeter?.takeIf { it.isFinite() && it >= 0.0 }?.let { String.format(java.util.Locale.ROOT, "PM10 %.0f µg/m³", it) }
+            val label = aq.pM25?.inMicrogramsPerCubicMeter?.takeIf { it.isFinite() && it >= 0.0 }?.let { String.format(Locale.ROOT, "PM2.5 %.0f µg/m³", it) }
+                ?: aq.pM10?.inMicrogramsPerCubicMeter?.takeIf { it.isFinite() && it >= 0.0 }?.let { String.format(Locale.ROOT, "PM10 %.0f µg/m³", it) }
             if (label != null) add("Aire: $label")
         }
         hour?.precipitation?.total?.inMillimeters?.takeIf { it.isFinite() && it >= 0 }
@@ -78,11 +79,14 @@ internal class NotificationForecastSummary(context: Context, location: Location)
 ")
 
     companion object {
+        private val QUITO_DMQ_REGEX = Regex("Distrito Metropolitano de Quito", RegexOption.IGNORE_CASE)
+        private val DUP_QUITO_REGEX = Regex("(?:,\s*Quito){2,}", RegexOption.IGNORE_CASE)
+
         internal fun normalizePlaceName(raw: String?): String? {
             val cleaned = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
             return cleaned
-                .replace(Regex("\bDistrito Metropolitano de Quito\b", RegexOption.IGNORE_CASE), "Quito")
-                .replace(Regex("(?:,\s*Quito){2,}", RegexOption.IGNORE_CASE), ", Quito")
+                .replace(QUITO_DMQ_REGEX, "Quito")
+                .replace(DUP_QUITO_REGEX, ", Quito")
                 .trim()
         }
     }
