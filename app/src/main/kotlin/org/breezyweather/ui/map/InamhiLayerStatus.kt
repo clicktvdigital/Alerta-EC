@@ -30,7 +30,8 @@ internal object InamhiLayerStatus {
             state.phase == Phase.VISIBLE && time != null ->
                 "visible para ${formatter.format(time)} (UTC−5, hora continental); teselas WMS activas"
             state.phase == Phase.REQUESTED && time != null ->
-                "pronóstico para ${formatter.format(time)} (UTC−5, hora continental); preparando teselas WMS"
+                "pronóstico para ${formatter.format(time)} (UTC−5, hora continental); " +
+                    "teselas solicitadas, visualización no confirmada"
             state.phase == Phase.LOADING -> "consultando fechas WMS"
             state.phase == Phase.NO_DATA -> "sin fecha de pronóstico dentro del horizonte configurado"
             state.phase == Phase.ERROR -> "error de consulta o de aplicación de la capa; sin datos confirmados"

@@ -74,7 +74,7 @@ object EcuadorAddressMapper {
             ((address.latitude ?: 0.0) in -5.2..1.7 && (address.longitude ?: 0.0) in -92.0..-75.0)
 
         val rawCombined = listOfNotNull(
-            address.road, address.neighborhood, address.quarter, address.locality, address.admin3, address.cityDistrict
+            address.road, address.neighborhood, address.quarter, address.admin3, address.cityDistrict
         ).joinToString(" ").lowercase(Locale.ROOT)
         val microZone = if (isEcuador) {
             resolveQuitoMicroZone(
