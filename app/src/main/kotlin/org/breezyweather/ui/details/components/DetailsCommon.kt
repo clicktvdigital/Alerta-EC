@@ -335,8 +335,10 @@ fun DetailsCardText(
             ),
             verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.normal_margin))
         ) {
-            ParagraphText(text1)
-            if (text2 != null) ParagraphText(text2)
+            ParagraphText(text = text1)
+            text2?.let { paragraph ->
+                ParagraphText(text = paragraph)
+            }
         }
     }
 }

@@ -66,18 +66,28 @@ class RainNowViewHolder(
         val weather = location.weather ?: return "Lluvia activa ahora\nSin datos actuales.\n\nLluvia en la próxima hora\nSin datos de pronóstico todavía."
         val now = Date()
         val inHour = Date(now.time + 60 * 60 * 1000L)
-        val minutes = weather.minutelyForecast.sortedBy { it.date }
-        val active = minutes.firstOrNull {
-            it.date <= now && now < it.endingDate && (it.precipitationIntensity?.inMillimeters ?: 0.0) > 0.0
+        val nowMillis = now.time
+        val inHourMillis = inHour.time
+        val minutes: List<Minutely> = weather.minutelyForecast.sortedBy { minutely: Minutely ->
+            minutely.date.time
         }
-        val future = minutes.filter { it.date >= now && it.date < inHour }
-        val firstFutureIndex = future.indexOfFirst { (it.precipitationIntensity?.inMillimeters ?: 0.0) > 0.0 }
-        val nextRain = if (firstFutureIndex >= 0) {
+        val active: Minutely? = minutes.firstOrNull { minutely: Minutely ->
+            minutely.date.time <= nowMillis &&
+                nowMillis < minutely.endingDate.time &&
+                minutely.precipitationIntensity?.inMillimeters?.let { it > 0.0 } == true
+        }
+        val future: List<Minutely> = minutes.filter { minutely: Minutely ->
+            minutely.date.time >= nowMillis && minutely.date.time < inHourMillis
+        }
+        val firstFutureIndex = future.indexOfFirst { minutely: Minutely ->
+            minutely.precipitationIntensity?.inMillimeters?.let { it > 0.0 } == true
+        }
+        val nextRain: List<Minutely> = if (firstFutureIndex >= 0) {
             val candidates = future.drop(firstFutureIndex)
-            val contiguous = mutableListOf<Minutely>()
+            val contiguous = ArrayList<Minutely>(candidates.size)
             var index = 0
             while (index < candidates.size &&
-                (index == 0 || candidates[index - 1].endingDate == candidates[index].date)
+                (index == 0 || candidates[index - 1].endingDate.time == candidates[index].date.time)
             ) {
                 contiguous += candidates[index]
                 index++
@@ -91,7 +101,7 @@ class RainNowViewHolder(
             ?.takeIf { it.isFinite() && it in 0.0..100.0 }?.roundToInt()
         val format = SimpleDateFormat("HH:mm", Locale.ROOT).apply { timeZone = location.timeZone }
         val activeText = active?.let {
-            val intensity = it.precipitationIntensity!!.inMillimeters
+            val intensity = it.precipitationIntensity?.inMillimeters ?: 0.0
             "Lluvia activa ahora\n${String.format(Locale.getDefault(), "%.1f mm/h", intensity)} · nivel ${rainLevel(intensity)} · hasta ${format.format(it.endingDate)}"
         } ?: "Lluvia activa ahora\nNo se detecta precipitación en este momento."
         val hourlyAmount = nextHour?.precipitation?.total?.inMillimeters
