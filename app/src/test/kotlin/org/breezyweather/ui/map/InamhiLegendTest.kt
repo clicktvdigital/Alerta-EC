@@ -25,5 +25,7 @@ class InamhiLegendTest {
     fun unitsPerLayer() {
         assertEquals("mm", InamhiLegend.unit(InamhiLayers.PRECIPITATION_3H))
         assertEquals("°C", InamhiLegend.unit(InamhiLayers.TEMPERATURE_3H))
+        assertEquals("km/h", InamhiLegend.unit(InamhiLayers.WIND_3H))
+        assertEquals("%", InamhiLegend.unit(InamhiLayers.HUMIDITY_1H))
     }
 }

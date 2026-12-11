@@ -21,6 +21,7 @@ internal object InamhiLegend {
         InamhiLayers.PRECIPITATION_3H, InamhiLayers.PRECIPITATION_24H -> "mm"
         InamhiLayers.TEMPERATURE_3H, InamhiLayers.TEMPERATURE_1H -> "°C"
         InamhiLayers.WIND_3H -> "km/h"
+        InamhiLayers.HUMIDITY_1H -> "%"
         else -> ""
     }
 
@@ -56,22 +57,37 @@ internal object InamhiLegend {
             readTimeout = 15_000
             setRequestProperty("User-Agent", "AlertaEC/0.1 (Android; leyenda INAMHI)")
         }
-        val legend = runCatching {
-            val body = connection.inputStream.bufferedReader().use { it.readText() }
-            val first = JSONObject(body).getJSONArray("Legend").getJSONObject(0)
-            val raster = first.getJSONArray("rules").getJSONObject(0)
-                .getJSONArray("symbolizers").getJSONObject(0).getJSONObject("Raster")
-            val array = raster.getJSONObject("colormap").getJSONArray("entries")
-            val entries = (0 until array.length()).mapNotNull { i ->
-                val item = array.getJSONObject(i)
-                val color = runCatching { android.graphics.Color.parseColor(item.getString("color")) }.getOrNull()
-                color?.let { Entry(item.optString("quantity"), it) }
+        val legend = try {
+            if (connection.responseCode !in 200..299 || !isJsonContentType(connection.contentType)) {
+                null
+            } else {
+                val body = connection.inputStream.bufferedReader().use { it.readText() }
+                val first = JSONObject(body).getJSONArray("Legend").getJSONObject(0)
+                val raster = first.getJSONArray("rules").getJSONObject(0)
+                    .getJSONArray("symbolizers").getJSONObject(0).getJSONObject("Raster")
+                val array = raster.getJSONObject("colormap").getJSONArray("entries")
+                val entries = (0 until array.length()).mapNotNull { i ->
+                    val item = array.getJSONObject(i)
+                    val color = runCatching {
+                        android.graphics.Color.parseColor(item.optString("color").trim())
+                    }.getOrNull()
+                    val quantity = item.optString("quantity").trim()
+                    val label = item.optString("label").trim()
+                    val value = quantity.ifBlank { label }
+                    color?.takeIf { value.isNotEmpty() }?.let { Entry(value, it) }
+                }
+                Legend(InamhiLayers.title(layer), unit(layer), entries)
             }
-            Legend(InamhiLayers.title(layer), unit(layer), entries)
-        }.getOrNull()
-        connection.disconnect()
+        } catch (_: Exception) {
+            null
+        } finally {
+            connection.disconnect()
+        }
         val result = legend?.takeIf { it.entries.isNotEmpty() } ?: fallback(layer)
         synchronized(cache) { cache[layer] = result }
         result
     }
+
+    private fun isJsonContentType(contentType: String?): Boolean =
+        contentType?.substringBefore(';')?.trim()?.equals("application/json", ignoreCase = true) == true
 }
