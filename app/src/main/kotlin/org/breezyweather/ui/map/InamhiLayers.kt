@@ -10,8 +10,15 @@ internal object InamhiLayers {
     const val WIND_3H = "inamhi:wrf_3h_vientos"
     const val HUMIDITY_1H = "inamhi:wrf_1h_humedad_rafk"
 
-    // The 24 h precipitation layer rarely has a time inside the next hours, so it is replaced by hourly humidity.
-    val all = listOf(PRECIPITATION_3H, HUMIDITY_1H, TEMPERATURE_3H, TEMPERATURE_1H, WIND_3H)
+    // Keep every selectable layer in the same registry used by preferences, overlays and legends.
+    val all = listOf(
+        PRECIPITATION_3H,
+        PRECIPITATION_24H,
+        HUMIDITY_1H,
+        TEMPERATURE_3H,
+        TEMPERATURE_1H,
+        WIND_3H
+    )
 
     fun title(layer: String): String = when (layer) {
         PRECIPITATION_3H -> "Precipitación 3 h"

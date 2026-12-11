@@ -36,6 +36,9 @@ import androidx.lifecycle.lifecycleScope
  */
 class AlertaEcFeedbackDialog : DialogFragment() {
     companion object {
+        private const val TEMP_REPORT_PREFIX = "alerta_ec_report_"
+        private const val TEMP_REPORT_MAX_AGE_MS = 48L * 60L * 60L * 1000L
+
         fun create(isReport: Boolean) = AlertaEcFeedbackDialog().apply {
             arguments = Bundle().apply { putBoolean("isReport", isReport) }
         }
@@ -44,6 +47,7 @@ class AlertaEcFeedbackDialog : DialogFragment() {
     private var mediaUriPending: Uri? = null
     private var attachedLabel: TextView? = null
     private var attachedMime: String? = null
+    private var mediaFilePending: File? = null
 
     private val pickMedia = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -60,7 +64,11 @@ class AlertaEcFeedbackDialog : DialogFragment() {
             selectedUri = mediaUriPending
             attachedMime = "image/jpeg"
             showAttached("Fotografía tomada")
-        } else { showMessage("La fotografía no se guardó") }
+        } else {
+            mediaFilePending?.delete()
+            showMessage("La fotografía no se guardó")
+        }
+        mediaFilePending = null
         mediaUriPending = null
     }
     private val takeVideo = registerForActivityResult(ActivityResultContracts.CaptureVideo()) { ok ->
@@ -68,7 +76,11 @@ class AlertaEcFeedbackDialog : DialogFragment() {
             selectedUri = mediaUriPending
             attachedMime = "video/mp4"
             showAttached("Video grabado")
-        } else { showMessage("El video no se guardó") }
+        } else {
+            mediaFilePending?.delete()
+            showMessage("El video no se guardó")
+        }
+        mediaFilePending = null
         mediaUriPending = null
     }
 
@@ -86,9 +98,36 @@ class AlertaEcFeedbackDialog : DialogFragment() {
     private fun tempUri(extension: String): Uri? = runCatching {
         val ctx = requireContext()
         val dir = ctx.externalCacheDir ?: error("Almacenamiento temporal no disponible")
-        val file = File.createTempFile("alerta_ec_evidencia_", ".$extension", dir)
-        FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
+        cleanupOldReportFiles(dir)
+        val file = File.createTempFile(TEMP_REPORT_PREFIX, ".$extension", dir)
+        mediaFilePending = file
+        runCatching {
+            FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
+        }.getOrElse {
+            file.delete()
+            throw it
+        }
     }.getOrNull()
+
+    override fun onDestroyView() {
+        mediaFilePending?.delete()
+        mediaFilePending = null
+        mediaUriPending = null
+        attachedLabel = null
+        super.onDestroyView()
+    }
+
+    /** Solo inspecciona archivos directos de externalCacheDir con nuestro prefijo. */
+    private fun cleanupOldReportFiles(dir: File) {
+        val now = System.currentTimeMillis()
+        val canonicalDir = runCatching { dir.canonicalFile }.getOrNull() ?: return
+        runCatching { dir.listFiles().orEmpty() }.getOrDefault(emptyArray()).forEach { file ->
+            val isOurFile = file.name.startsWith(TEMP_REPORT_PREFIX) &&
+                runCatching { file.canonicalFile.parentFile == canonicalDir }.getOrDefault(false)
+            val isOld = file.lastModified() > 0L && now - file.lastModified() > TEMP_REPORT_MAX_AGE_MS
+            if (isOurFile && file.isFile && isOld) runCatching { file.delete() }
+        }
+    }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val context = requireContext()
