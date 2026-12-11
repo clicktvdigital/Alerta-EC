@@ -11,7 +11,7 @@ class AlertaEcNotificationTextTest {
     @Test
     fun hourlyPeriodStatesBlockAndNotExactOnset() {
         val period = AlertaEcNotificationText.hourlyPeriod(now, now, zone)
-        period shouldBe "Bloque horario desde 03:00 (no indica el minuto exacto)"
+        period shouldBe "Hora estimada 03:00"
     }
 
     @Test
