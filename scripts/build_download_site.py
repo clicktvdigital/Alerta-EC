@@ -31,6 +31,20 @@ PROFILES = [
      "Para TV Box Android 720p y equipos con poca memoria (armeabi-v7a)."),
 ]
 
+DEFAULT_VERSION = "0.1.30"
+
+
+def clean_version(value: object) -> str:
+    text = "" if value is None else str(value).strip()
+    if not text or text.lower() in {"null", "undefined", "nan"}:
+        return DEFAULT_VERSION
+    return text.removeprefix("v").strip() or DEFAULT_VERSION
+
+
+def clean_commit(value: object) -> str:
+    text = "" if value is None else str(value).strip()
+    return text if text and text.lower() not in {"null", "undefined", "nan"} else "sin commit"
+
 STYLE = """
 :root{color-scheme:dark;--bg:#07131f;--card:#0e1e2d;--card2:#122538;--line:#1e3a52;--txt:#ecf4fa;--mut:#a9bfd1;--accent:#00e5ff;--mint:#3ce8c6}
 *{box-sizing:border-box}
@@ -146,7 +160,9 @@ STEPS = """<ol>
 
 
 def main() -> None:
-    out, version, commit = Path(sys.argv[1]), sys.argv[2], sys.argv[3][:9]
+    out = Path(sys.argv[1])
+    version = clean_version(sys.argv[2] if len(sys.argv) > 2 else "")
+    commit = clean_commit(sys.argv[3] if len(sys.argv) > 3 else "")[:9]
     version_code = int(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[4].isdigit() else None
     notes_file = Path(__file__).resolve().parent.parent / "docs" / "descargas" / "novedades.txt"
     notes = [line.strip() for line in notes_file.read_text(encoding="utf-8").splitlines() if line.strip()] \

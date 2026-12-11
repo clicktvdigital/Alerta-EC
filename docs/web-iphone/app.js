@@ -2,7 +2,13 @@
 "use strict";
 
 const CFG = window.ALERTA_EC_CONFIG || {};
-const VERSION = CFG.version || "web";
+const DEFAULT_VERSION = "0.1.30";
+const cleanValue = (value, fallback = "Sin dato disponible") => {
+  if (value == null) return fallback;
+  const text = String(value).trim();
+  return !text || /^(null|undefined|nan)$/i.test(text) ? fallback : text;
+};
+const VERSION = cleanValue(CFG.version, DEFAULT_VERSION).replace(/^v/i, "") || DEFAULT_VERSION;
 const EC_BOUNDS = { latMin: -6, latMax: 2, lonMin: -92.5, lonMax: -75 }; // mismos límites que la base de datos
 
 const CITIES = [
@@ -57,7 +63,9 @@ const LEVELS = {
   DANGER: ["🔴", "Peligro", "Lluvia fuerte probable o en curso: no cruces calles inundadas y sigue avisos oficiales."],
 };
 const levelFor = (s) => (s >= 75 ? "DANGER" : s >= 50 ? "CAUTION" : s >= 25 ? "WATCH" : "CALM");
-const fmt1 = (n) => n.toLocaleString("es-EC", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const finiteNumber = (n) => n != null && n !== "" && Number.isFinite(Number(n));
+const fmt1 = (n, fallback = "Sin dato disponible") =>
+  finiteNumber(n) ? Number(n).toLocaleString("es-EC", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : fallback;
 
 function rainRisk(i) {
   const reasons = [];
@@ -116,15 +124,22 @@ const store = {
 const round2 = (n) => Math.round(n * 100) / 100;
 const inEcuador = (lat, lon) =>
   lat >= EC_BOUNDS.latMin && lat <= EC_BOUNDS.latMax && lon >= EC_BOUNDS.lonMin && lon <= EC_BOUNDS.lonMax;
-const hourLabel = (iso) => iso.slice(11, 13) + "h";
+const hourLabel = (iso) => {
+  const text = cleanValue(iso, "");
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:/.test(text) ? text.slice(11, 13) + "h" : "Sin hora";
+};
 function dayLabel(isoDate, idx) {
   if (idx === 0) return "Hoy";
-  const [y, m, d] = isoDate.split("-").map(Number);
+  const [y, m, d] = cleanValue(isoDate, "").split("-").map(Number);
+  if (![y, m, d].every(Number.isFinite)) return "Sin fecha";
   return new Date(y, m - 1, d).toLocaleDateString("es-EC", { weekday: "short", day: "numeric" });
 }
 
 /* ---------- Estado ---------- */
-let place = store.get("place", { name: "Quito", lat: -0.1807, lon: -78.4678 });
+const storedPlace = store.get("place", null);
+let place = storedPlace && cleanValue(storedPlace.name, "") && finiteNumber(storedPlace.lat) && finiteNumber(storedPlace.lon)
+  ? { name: cleanValue(storedPlace.name, "Quito"), lat: Number(storedPlace.lat), lon: Number(storedPlace.lon) }
+  : { name: "Quito", lat: -0.1807, lon: -78.4678 };
 let reports = [];
 let map, placeMarker, reportLayer;
 
@@ -228,39 +243,52 @@ async function loadWeather() {
 
 function renderNow(d) {
   const c = d.current;
-  const t = (n) => (n == null ? "—" : Math.round(n) + "°");
+  const t = (n) => finiteNumber(n) ? Math.round(Number(n)) + "°" : "Sin dato";
+  const sky = Array.isArray(c.sky) ? c.sky : ["🌡️", "Sin descripción"];
   const cell = (v, label) => el("div", null, el("b", { text: v }), el("span", { text: label }));
   $("now").replaceChildren(
     el("p", { class: "where", text: "📍 " + place.name }),
     el("div", { class: "head" },
-      el("span", { class: "icon", text: c.sky[0] }),
-      el("div", null, el("div", { class: "temp", text: t(c.temp) }), el("div", { class: "muted", text: c.sky[1] }))),
+      el("span", { class: "icon", text: cleanValue(sky[0], "🌡️") }),
+      el("div", null, el("div", { class: "temp", text: t(c.temp) }), el("div", { class: "muted", text: cleanValue(sky[1], "Sin descripción") }))),
     el("div", { class: "grid" },
       cell(t(c.feels), "Sensación"),
-      cell(c.mm == null ? "—" : fmt1(c.mm) + " mm", "Lluvia ahora"),
-      cell(c.humidity == null ? "—" : Math.round(c.humidity) + " %", "Humedad"),
-      cell(c.wind == null ? "—" : Math.round(c.wind) + " km/h", "Viento"),
-      cell(d.hourly[0]?.prob == null ? "—" : d.hourly[0].prob + " %", "Prob. lluvia"),
-      cell(fmt1(d.daily[0]?.mm ?? 0) + " mm", "Lluvia hoy")),
+      cell(fmt1(c.mm, "Sin dato") + (finiteNumber(c.mm) ? " mm" : ""), "Lluvia ahora"),
+      cell(finiteNumber(c.humidity) ? Math.round(Number(c.humidity)) + " %" : "Sin dato", "Humedad"),
+      cell(finiteNumber(c.wind) ? Math.round(Number(c.wind)) + " km/h" : "Sin dato", "Viento"),
+      cell(finiteNumber(d.hourly[0]?.prob) ? d.hourly[0].prob + " %" : "Sin dato", "Prob. lluvia"),
+      cell(fmt1(d.daily[0]?.mm, "Sin dato") + (finiteNumber(d.daily[0]?.mm) ? " mm" : ""), "Lluvia hoy")),
     navigator.onLine ? null : el("p", { class: "offline", text: "Sin conexión: se muestran los últimos datos guardados." }),
-    el("p", { class: "muted small", text: "Fuente: " + d.source })
+    el("p", { class: "muted small", text: "Fuente: " + cleanValue(d.source, "Fuente no disponible") })
   );
 }
 
 function renderHours(hours) {
   $("hours").replaceChildren(...hours.map((h) =>
     el("div", { role: "listitem" },
-      el("span", { text: hourLabel(h.t) }), el("span", { class: "e", text: h.icon }),
-      el("b", { text: Math.round(h.temp) + "°" }),
+      el("span", { text: hourLabel(h.t) }), el("span", { class: "e", text: cleanValue(h.icon, "🌡️") }),
+      el("b", { text: finiteNumber(h.temp) ? Math.round(Number(h.temp)) + "°" : "Sin dato" }),
       el("span", { class: "p", text: h.prob != null ? `💧${h.prob}%` : `💧${fmt1(h.mm)}` }))));
 }
 
 function renderDays(days) {
-  $("days").replaceChildren(...days.map((d, i) =>
-    el("div", { role: "listitem" },
-      el("span", { text: dayLabel(d.d, i) }), el("span", { text: d.icon }),
-      el("span", { class: "p", text: `💧 ${d.prob != null ? d.prob + " % · " : ""}${fmt1(d.mm)} mm` }),
-      el("span", { class: "t" }, el("b", { text: Math.round(d.max) + "°" }), el("span", { text: " / " + Math.round(d.min) + "°" })))));
+  const items = days.map((d, i) => el(
+    "div",
+    { role: "listitem" },
+    el("span", { text: dayLabel(d.d, i) }),
+    el("span", { text: cleanValue(d.icon, "🌡️") }),
+    el("span", {
+      class: "p",
+      text: `💧 ${finiteNumber(d.prob) ? d.prob + " % · " : ""}${fmt1(d.mm)}${finiteNumber(d.mm) ? " mm" : ""}`,
+    }),
+    el(
+      "span",
+      { class: "t" },
+      el("b", { text: finiteNumber(d.max) ? Math.round(Number(d.max)) + "°" : "Sin dato" }),
+      el("span", { text: finiteNumber(d.min) ? " / " + Math.round(Number(d.min)) + "°" : "" }),
+    ),
+  ));
+  $("days").replaceChildren(...items);
 }
 
 function nearbyReports(hours = 12) {
@@ -292,7 +320,7 @@ function renderRisk() {
 
 /* ---------- Lugar ---------- */
 function setPlace(p, { fly = true } = {}) {
-  place = { name: p.name, lat: +p.lat, lon: +p.lon };
+  place = { name: cleanValue(p.name, "Quito"), lat: Number(p.lat), lon: Number(p.lon) };
   store.set("place", place);
   const sel = $("city");
   sel.value = CITIES.some(([n]) => n === place.name) ? place.name : "__custom";
@@ -407,7 +435,12 @@ const SEV_MARK = { Leve: "🟢", Moderada: "🟡", Alta: "🟠", "Crítica": "�
 const FLAG_REASONS = ["Información falsa o engañosa", "Muestra rostros, placas o documentos", "Lenguaje ofensivo", "Publicidad o spam", "Otro motivo"];
 
 function reportNode(r) {
-  const when = new Date(r.created_at).toLocaleString("es-EC", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" });
+  const created = Date.parse(r.created_at);
+  const when = Number.isFinite(created)
+    ? new Date(created).toLocaleString("es-EC", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" })
+    : "Hora no disponible";
+  const category = cleanValue(r.category, "Otro fenómeno");
+  const severity = cleanValue(r.severity, "Sin gravedad indicada");
   const flagged = store.get("flagged", []);
   const reason = el("select", null, ...FLAG_REASONS.map((x) => el("option", { text: x })));
   const status = el("span", { class: "small" });
@@ -428,9 +461,9 @@ function reportNode(r) {
           }
         } }), status);
   return el("div", { class: "report" },
-    el("b", { text: `${SEV_MARK[r.severity] || "⚪"} ${r.category} · ${r.severity}` }),
+    el("b", { text: `${SEV_MARK[r.severity] || "⚪"} ${category} · ${severity}` }),
     el("span", { class: "muted small", text: " · " + when }),
-    el("p", { text: r.description }), flag);
+    el("p", { text: cleanValue(r.description, "Sin descripción disponible") }), flag);
 }
 
 function renderReports() {
