@@ -22,6 +22,7 @@ import java.util.Date
 import java.util.Locale
 import java.text.SimpleDateFormat
 import kotlin.math.roundToInt
+import breezyweather.domain.weather.model.Minutely
 import breezyweather.domain.weather.model.Precipitation
 import org.breezyweather.alertaec.observation.InamhiPointForecast
 import org.breezyweather.alertaec.observation.QuitoRainGauges
@@ -72,9 +73,16 @@ class RainNowViewHolder(
         val future = minutes.filter { it.date >= now && it.date < inHour }
         val firstFutureIndex = future.indexOfFirst { (it.precipitationIntensity?.inMillimeters ?: 0.0) > 0.0 }
         val nextRain = if (firstFutureIndex >= 0) {
-            future.drop(firstFutureIndex).takeWhileIndexed { index, item ->
-                index == 0 || future[firstFutureIndex + index - 1].endingDate == item.date
+            val candidates = future.drop(firstFutureIndex)
+            val contiguous = mutableListOf<Minutely>()
+            var index = 0
+            while (index < candidates.size &&
+                (index == 0 || candidates[index - 1].endingDate == candidates[index].date)
+            ) {
+                contiguous += candidates[index]
+                index++
             }
+            contiguous
         } else emptyList()
         val nextHour = weather.hourlyForecast.firstOrNull {
             it.date <= now && now.time < it.date.time + 60 * 60 * 1000L
@@ -108,8 +116,8 @@ class RainNowViewHolder(
     }
 
     private fun rainLevel(mmPerHour: Double): String = when {
-        mmPerHour >= Precipitation.PRECIPITATION_HOURLY_MEDIUM.millimeters -> "torrencial"
-        mmPerHour >= Precipitation.PRECIPITATION_HOURLY_LIGHT.millimeters -> "moderada"
+        mmPerHour >= Precipitation.PRECIPITATION_HOURLY_MEDIUM -> "torrencial"
+        mmPerHour >= Precipitation.PRECIPITATION_HOURLY_LIGHT -> "moderada"
         else -> "ligera"
     }
 
