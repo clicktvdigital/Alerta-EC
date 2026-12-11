@@ -176,4 +176,3 @@ class FitTabletRecyclerView @JvmOverloads constructor(
         setPadding(paddingHorizontal, paddingTop, paddingHorizontal, paddingBottom)
     }
 }
-

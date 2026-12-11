@@ -358,4 +358,3 @@ La actualización conserva coordenadas originales y metadatos de Android, evita 
 Los avisos meteorológicos usan iconos pequeños vectoriales monocromáticos según el fenómeno; se conserva el logotipo ALERTA EC. Las instalaciones nuevas separan pronósticos discretos, precipitación con vibración corta y alertas oficiales graves/extremas con patrones diferenciados. Las instalaciones existentes conservan sus canales y preferencias: no se migran automáticamente a canales que puedan eludir un bloqueo. La vibración depende de permisos, ajustes individuales, silencio, No molestar y hardware.
 
 Se reutiliza la ubicación barrio, parroquia, ciudad sin inventar Atucucho, Cochapamba o Quito. Se limita la repetición de avisos y no se convierte un pronóstico de lluvia en una alerta oficial grave. Consulta el [diagnóstico, restablecimiento manual y pruebas pendientes](CONTINUAR_AQUI.md#notificaciones-android-iconos-y-vibración-2026-10-17).
-
