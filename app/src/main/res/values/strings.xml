@@ -918,6 +918,9 @@
     <string name="notification_precipitation_stopping">Precipitation stopping soon</string>
     <!-- Example: Expected to stop at 09:00 AM -->
     <string name="notification_precipitation_stopping_desc">Expected to stop at %s</string>
+    <string name="notification_precipitation_active_now">Rain is active now; reference time %1$s.</string>
+    <string name="notification_precipitation_upcoming_at">Upcoming rain is estimated at %1$s.</string>
+    <string name="notification_precipitation_probability">Rain probability: %s%%.</string>
     <string name="notification_style_native">Native</string>
     <string name="notification_style_cities">Cities</string>
     <string name="notification_app_update_available">New version available!</string>

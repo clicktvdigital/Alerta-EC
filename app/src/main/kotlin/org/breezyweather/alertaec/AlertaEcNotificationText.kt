@@ -22,7 +22,7 @@ internal object AlertaEcNotificationText {
         val day = SimpleDateFormat("yyyyMMdd", Locale.ROOT).apply { timeZone = zone }
         val pattern = if (day.format(Date(start)) == day.format(Date(now))) "HH:mm" else "dd/MM HH:mm"
         val format = SimpleDateFormat(pattern, Locale.getDefault()).apply { timeZone = zone }
-        return "Bloque horario desde ${format.format(Date(start))} (no indica el minuto exacto)"
+        return "Hora estimada ${format.format(Date(start))}"
     }
 
     fun interval(start: Long, now: Long, zone: TimeZone): String {

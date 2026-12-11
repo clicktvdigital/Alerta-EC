@@ -73,6 +73,8 @@ import org.breezyweather.common.source.RefreshError
 import org.breezyweather.common.source.RemovedSource
 import org.breezyweather.common.source.ReverseGeocodingSource
 import org.breezyweather.common.source.WeatherResult
+import org.breezyweather.background.location.EcuadorBounds
+import org.breezyweather.background.location.EcuadorTerrainElevation
 import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.common.utils.helpers.LogHelper
 import org.breezyweather.common.utils.helpers.ShortcutsHelper
@@ -169,12 +171,15 @@ class RefreshHelper @Inject constructor(
                     throw LocationException()
                 }
 
-            // Keep the measured point; source-specific formatting belongs in each API adapter.
+            // GPS altitude wins; terrain elevation supplies a safe Ecuador fallback for high-altitude microclimates.
+            val altitude = result.altitude ?: if (EcuadorBounds.contains(result.latitude, result.longitude)) {
+                EcuadorTerrainElevation.find(result.latitude, result.longitude)?.meters
+            } else null
             currentLocationStore.updateCurrentLocation(
                 longitude = result.longitude,
                 latitude = result.latitude,
                 accuracy = result.accuracy,
-                altitude = result.altitude,
+                altitude = altitude,
                 timestampMillis = result.timestampMillis,
                 provider = result.provider
             )

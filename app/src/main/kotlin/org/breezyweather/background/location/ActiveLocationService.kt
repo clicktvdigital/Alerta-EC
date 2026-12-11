@@ -92,12 +92,12 @@ class ActiveLocationService : Service(), LocationListenerCompat {
         val fine = ActivityCompat.checkSelfPermission(
             this, Manifest.permission.ACCESS_FINE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
-        val provider = buildList {
+        val providers = buildList {
             if (fine) add(LocationManager.GPS_PROVIDER)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(LocationManager.FUSED_PROVIDER)
             add(LocationManager.NETWORK_PROVIDER)
-        }.firstOrNull { it in locationManager.allProviders && locationManager.isProviderEnabled(it) }
-        if (provider == null) {
+        }.distinct().filter { it in locationManager.allProviders && locationManager.isProviderEnabled(it) }
+        if (providers.isEmpty()) {
             stopTracking()
             return false
         }
@@ -110,14 +110,17 @@ class ActiveLocationService : Service(), LocationListenerCompat {
             )
             .build()
 
-        LocationManagerCompat.requestLocationUpdates(
-            locationManager,
-            provider,
-            request,
-            this,
-            Looper.getMainLooper()
-        )
-        return true
+        return providers.any { provider ->
+            runCatching {
+                LocationManagerCompat.requestLocationUpdates(
+                    locationManager,
+                    provider,
+                    request,
+                    this,
+                    Looper.getMainLooper()
+                )
+            }.isSuccess
+        }
     }
 
     override fun onLocationChanged(location: Location) {
@@ -127,10 +130,23 @@ class ActiveLocationService : Service(), LocationListenerCompat {
         ) return
         val preferences = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
         val previousTimestamp = preferences.getLong(KEY_TIMESTAMP, 0L)
+        val now = System.currentTimeMillis()
         if (previousTimestamp > 0L &&
-            previousTimestamp <= System.currentTimeMillis() + 10_000L &&
+            previousTimestamp <= now + 10_000L &&
             location.time < previousTimestamp
         ) return
+        val previousAccuracy = preferences.getFloat(KEY_ACCURACY, -1f)
+            .takeIf { it.isFinite() && it >= 0f }
+        val newAccuracy = location.accuracy
+            .takeIf { location.hasAccuracy() && it.isFinite() && it >= 0f }
+        val previousAge = (now - previousTimestamp).coerceAtLeast(0L)
+        val precisionAcceptable = when {
+            previousTimestamp <= 0L || previousAccuracy == null -> true
+            newAccuracy == null -> previousAge > LOCATION_STALE_AFTER_MS
+            newAccuracy <= previousAccuracy * 1.25f -> true
+            else -> previousAge > LOCATION_STALE_AFTER_MS
+        }
+        if (!precisionAcceptable) return
         preferences.edit()
             .putString(KEY_LATITUDE, location.latitude.toString())
             .putString(KEY_LONGITUDE, location.longitude.toString())
@@ -175,6 +191,7 @@ class ActiveLocationService : Service(), LocationListenerCompat {
         private const val NOTIFICATION_ID = 4101
         private const val UPDATE_INTERVAL_MS = 5_000L
         private const val MIN_UPDATE_INTERVAL_MS = 2_000L
+        private const val LOCATION_STALE_AFTER_MS = 2 * 60 * 1000L
 
         private const val PREFS_NAME = "alerta_ec_active_location"
         private const val KEY_LATITUDE = "latitude"

@@ -157,6 +157,12 @@ class AndroidLocationService @Inject constructor() : LocationSource {
         private const val GOOD_ACCURACY_METERS = 50f
 
         private val LOCATION_COMPARATOR = Comparator<Location> { first, second ->
+            val firstGps = first.provider.equals(LocationManager.GPS_PROVIDER, ignoreCase = true)
+            val secondGps = second.provider.equals(LocationManager.GPS_PROVIDER, ignoreCase = true)
+            if (firstGps != secondGps) return@Comparator if (firstGps) 1 else -1
+            val firstAccuracy = if (first.hasAccuracy()) first.accuracy else Float.MAX_VALUE
+            val secondAccuracy = if (second.hasAccuracy()) second.accuracy else Float.MAX_VALUE
+            if (firstAccuracy != secondAccuracy) return@Comparator secondAccuracy.compareTo(firstAccuracy)
             val firstElapsed = first.elapsedRealtimeNanos
             val secondElapsed = second.elapsedRealtimeNanos
             if (firstElapsed > 0L && secondElapsed > 0L && firstElapsed != secondElapsed) {
@@ -164,8 +170,6 @@ class AndroidLocationService @Inject constructor() : LocationSource {
             } else if (first.time != second.time) {
                 first.time.compareTo(second.time)
             } else {
-                val firstAccuracy = if (first.hasAccuracy()) first.accuracy else Float.MAX_VALUE
-                val secondAccuracy = if (second.hasAccuracy()) second.accuracy else Float.MAX_VALUE
                 secondAccuracy.compareTo(firstAccuracy)
             }
         }

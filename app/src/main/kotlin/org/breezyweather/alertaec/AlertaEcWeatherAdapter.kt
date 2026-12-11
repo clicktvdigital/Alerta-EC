@@ -1,6 +1,7 @@
 package org.breezyweather.alertaec
 
 import breezyweather.domain.location.model.Location
+import org.breezyweather.domain.location.model.normalizeQuitoLocationName
 import breezyweather.domain.weather.model.Alert
 import breezyweather.domain.weather.model.Hourly
 import breezyweather.domain.weather.model.Precipitation
@@ -118,9 +119,12 @@ object AlertaEcWeatherAdapter {
             else -> AlertaEcSeverity.ADVISORY
         }
 
+        val timing = AlertaEcNotificationText.hourlyPeriod(hour.date.time, System.currentTimeMillis(), location.timeZone)
         val headline = when (phenomenon) {
-            AlertaEcPhenomenon.HEAVY_RAIN -> probability?.let { "Probabilidad de lluvia fuerte: $it%" } ?: "Lluvia fuerte prevista (probabilidad no disponible)"
-            AlertaEcPhenomenon.RAIN -> probability?.let { "Probabilidad de lluvia: $it%" } ?: "Lluvia prevista (probabilidad no disponible)"
+            AlertaEcPhenomenon.HEAVY_RAIN, AlertaEcPhenomenon.RAIN -> {
+                val title = if (hour.date.time <= System.currentTimeMillis()) "Lluvia activa en curso" else "Lluvia próxima"
+                "$title: ${probability?.let { "$it%" } ?: "probabilidad no disponible"}; $timing"
+            }
             else -> hour.weatherText ?: phenomenon.spokenName
         }
 
@@ -189,11 +193,11 @@ object AlertaEcWeatherAdapter {
     }
 
     private fun locationName(location: Location): String =
-        withoutRepeatedParts(
+        normalizeQuitoLocationName(withoutRepeatedParts(
             location.geographicName.takeIf { it.isNotBlank() }
                 ?: location.admin1?.takeIf { it.isNotBlank() }
                 ?: location.country
-        )
+        ))
 
     /**
      * «Atucucho, Unión La Paz, Cochapamba, Cochapamba» → «Atucucho, Unión La Paz, Cochapamba»: the parish could come
