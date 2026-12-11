@@ -73,6 +73,8 @@ import org.breezyweather.common.source.RefreshError
 import org.breezyweather.common.source.RemovedSource
 import org.breezyweather.common.source.ReverseGeocodingSource
 import org.breezyweather.common.source.WeatherResult
+import org.breezyweather.background.location.EcuadorBounds
+import org.breezyweather.background.location.EcuadorTerrainElevation
 import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.common.utils.helpers.LogHelper
 import org.breezyweather.common.utils.helpers.ShortcutsHelper
@@ -146,6 +148,12 @@ class RefreshHelper @Inject constructor(
                 errors.add(RefreshError(RefreshErrorType.LOCATION_ACCESS_OFF))
             }
         }
+        // Location turned off (GPS/network) is not a dead end: try the coarse IP fallback first.
+        if (errors.size == 1 && errors[0].error == RefreshErrorType.LOCATION_ACCESS_OFF &&
+            tryIpLocationFallback(context, locationService.id)
+        ) {
+            return emptyList()
+        }
         if (errors.isNotEmpty()) {
             return errors
         }
@@ -163,24 +171,54 @@ class RefreshHelper @Inject constructor(
                     throw LocationException()
                 }
 
-            // Keep the measured point; source-specific formatting belongs in each API adapter.
+            // GPS altitude wins; terrain elevation supplies a safe Ecuador fallback for high-altitude microclimates.
+            val altitude = result.altitude ?: if (EcuadorBounds.contains(result.latitude, result.longitude)) {
+                EcuadorTerrainElevation.find(result.latitude, result.longitude)?.meters
+            } else null
             currentLocationStore.updateCurrentLocation(
                 longitude = result.longitude,
                 latitude = result.latitude,
                 accuracy = result.accuracy,
-                altitude = result.altitude,
+                altitude = altitude,
                 timestampMillis = result.timestampMillis,
                 provider = result.provider
             )
 
             return emptyList()
         } catch (e: Throwable) {
+            // TVs and TV boxes have no GPS and often get no network fix (wired Ethernet): "Current location"
+            // never resolved. Fall back to IP geolocation (city level), stored with a large accuracy radius.
+            if (tryIpLocationFallback(context, locationService.id)) return emptyList()
             listOf(
                 RefreshError(
                     RefreshErrorType.getTypeFromThrowable(context, e, RefreshErrorType.LOCATION_FAILED),
                     locationService.name
                 )
             )
+        }
+    }
+
+    /**
+     * Coarse fallback through the IP geolocation source (ip.sb). Returns true if a position was stored.
+     * Never used when IP is already the primary source or the device is offline.
+     */
+    private suspend fun tryIpLocationFallback(context: Context, primaryId: String): Boolean {
+        if (primaryId == IP_FALLBACK_SOURCE || !context.isOnline()) return false
+        val ipSource = sourceManager.getLocationSource(IP_FALLBACK_SOURCE) ?: return false
+        if (ipSource is RemovedSource || (ipSource is ConfigurableSource && !ipSource.isConfigured)) return false
+        return try {
+            val result = ipSource.requestLocation(context).awaitFirstOrElse { throw LocationException() }
+            currentLocationStore.updateCurrentLocation(
+                longitude = result.longitude,
+                latitude = result.latitude,
+                accuracy = result.accuracy ?: IP_FALLBACK_ACCURACY_METERS,
+                altitude = result.altitude,
+                timestampMillis = result.timestampMillis ?: System.currentTimeMillis(),
+                provider = "ip"
+            )
+            true
+        } catch (_: Throwable) {
+            false
         }
     }
 
@@ -533,10 +571,11 @@ class RefreshHelper @Inject constructor(
 
     suspend fun getWeather(
         context: Context,
-        location: Location,
+        rawLocation: Location,
         coordinatesChanged: Boolean,
         ignoreCaching: Boolean = false,
     ): WeatherResult {
+        val location = rawLocation
         try {
             if (!location.isUsable || location.needsGeocodeRefresh) {
                 return WeatherResult(
@@ -545,9 +584,37 @@ class RefreshHelper @Inject constructor(
                 )
             }
 
+            val isEcuador = location.countryCode.equals("EC", ignoreCase = true) ||
+                (location.countryCode.isNullOrBlank() &&
+                    org.breezyweather.background.location.EcuadorBounds.contains(location.latitude, location.longitude))
+            val effectiveLocation = if (isEcuador && (
+                    location.forecastSource == "openmeteo" ||
+                    location.minutelySource == "openmeteo" ||
+                    location.pollenSource != null ||
+                    location.normalsSource != null
+                ) && sourceManager.getWeatherSource("metno") != null
+            ) {
+                val upgraded = location.copy(
+                    forecastSource = if (location.forecastSource == "openmeteo") "metno" else location.forecastSource,
+                    currentSource = if (location.currentSource == "openmeteo") null else location.currentSource,
+                    minutelySource = if (location.minutelySource == "openmeteo") null else location.minutelySource,
+                    alertSource = if (location.alertSource.isNullOrBlank() || location.alertSource == "accu") {
+                        "wmosevereweather"
+                    } else {
+                        location.alertSource
+                    },
+                    pollenSource = null,
+                    normalsSource = null
+                )
+                locationRepository.update(upgraded)
+                upgraded
+            } else {
+                location
+            }
+
             // Group data requested to sources by source
             val featuresBySources: MutableMap<String, MutableList<SourceFeature>> = mutableMapOf()
-            with(location) {
+            with(effectiveLocation) {
                 listOf(
                     Pair(forecastSource, SourceFeature.FORECAST),
                     Pair(currentSource, SourceFeature.CURRENT),
@@ -568,20 +635,20 @@ class RefreshHelper @Inject constructor(
             }
 
             // Always update refresh time displayed to the user, even if just re-using cached data
-            val base = location.weather?.base?.copy(
+            val base = effectiveLocation.weather?.base?.copy(
                 refreshTime = Date()
             ) ?: Base(
                 refreshTime = Date()
             )
 
             val languageUpdateTime = SettingsManager.getInstance(context).languageUpdateLastTimestamp
-            val locationParameters = location.parameters.toMutableMap()
+            val locationParameters = effectiveLocation.parameters.toMutableMap()
 
             // COMPLETE BACK TO YESTERDAY 00:00 MAX
             // TODO: Use Calendar to handle DST
             val yesterdayMidnight = Date(Date().time - 1.days.inWholeMilliseconds)
-                .getIsoFormattedDate(location)
-                .toDateNoHour(location.timeZone)!!
+                .getIsoFormattedDate(effectiveLocation)
+                .toDateNoHour(effectiveLocation.timeZone)!!
             var forecastUpdateTime = base.forecastUpdateTime
             var currentUpdateTime = base.currentUpdateTime
             var airQualityUpdateTime = base.airQualityUpdateTime
@@ -596,7 +663,7 @@ class RefreshHelper @Inject constructor(
             // Can't return from inside `async`
             if (!context.isOnline()) {
                 return WeatherResult(
-                    location.weather,
+                    effectiveLocation.weather,
                     listOf(
                         RefreshError(RefreshErrorType.NETWORK_UNAVAILABLE)
                     )
@@ -664,8 +731,8 @@ class RefreshHelper @Inject constructor(
                                                 }
                                             }
                                             .filter {
-                                                // Remove sources that no longer supports the feature for that location
-                                                if (!service.isFeatureSupportedForLocation(location, it)) {
+                                                // Remove sources that no longer supports the feature for that effectiveLocation
+                                                if (!service.isFeatureSupportedForLocation(effectiveLocation, it)) {
                                                     errors.add(
                                                         RefreshError(
                                                             RefreshErrorType.UNSUPPORTED_FEATURE,
@@ -681,7 +748,7 @@ class RefreshHelper @Inject constructor(
                                                 service !is HttpSource ||
                                                     ignoreCaching ||
                                                     !isWeatherDataStillValid(
-                                                        location,
+                                                        effectiveLocation,
                                                         it,
                                                         isRestricted = !BreezyWeather.instance.debugMode &&
                                                             service is ConfigurableSource &&
@@ -696,7 +763,7 @@ class RefreshHelper @Inject constructor(
                                             sourceCalls[entry.key] = try {
                                                 if (service is LocationParametersSource &&
                                                     service.needsLocationParametersRefresh(
-                                                        location,
+                                                        effectiveLocation,
                                                         coordinatesChanged,
                                                         featuresToUpdate
                                                     )
@@ -707,7 +774,7 @@ class RefreshHelper @Inject constructor(
                                                         }
                                                         putAll(
                                                             service
-                                                                .requestLocationParameters(context, location.copy())
+                                                                .requestLocationParameters(context, effectiveLocation.copy())
                                                                 .awaitFirstOrElse {
                                                                     throw WeatherException()
                                                                 }
@@ -717,7 +784,7 @@ class RefreshHelper @Inject constructor(
                                                 service
                                                     .requestWeather(
                                                         context,
-                                                        location.copy(parameters = locationParameters),
+                                                        effectiveLocation.copy(parameters = locationParameters),
                                                         featuresToUpdate
                                                     ).awaitFirstOrElse {
                                                         featuresToUpdate.forEach {
@@ -1220,7 +1287,7 @@ class RefreshHelper @Inject constructor(
             .filter { sourceId == null || sourceId == it.id }
             .forEach { source ->
                 val config = SourceConfigStore(context, source.id)
-                val enabledPackages = (config.getString("packages", null) ?: "").let {
+                val enabledPackages = (config.getString("packages", null) ?: SourceConfigStore.defaultPackages(source.id)).let {
                     if (it.isNotEmpty()) it.split(",") else emptyList()
                 }
 
@@ -1477,6 +1544,12 @@ class RefreshHelper @Inject constructor(
     }
 
     companion object {
+        /** IP geolocation source used when GPS/network location gives nothing (e.g. TVs without GPS). */
+        private const val IP_FALLBACK_SOURCE = "ipsb"
+
+        /** City-level radius shown for an IP position, so it is never mistaken for a GPS fix. */
+        private const val IP_FALLBACK_ACCURACY_METERS = 5_000f
+
         private const val WAIT_MINIMUM = 1
         private const val WAIT_REGULAR = 5
         private const val WAIT_RESTRICTED = 15

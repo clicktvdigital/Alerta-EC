@@ -262,7 +262,9 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
         views.setViewVisibility(R.id.notification_big_advice, android.view.View.VISIBLE)
 
         val windUvParts = mutableListOf<String>()
-        NotificationWeatherText.nonBlank(weather.current?.wind?.getShortDescription(context))?.let {
+        NotificationWeatherText.nonBlank(
+            weather.current?.wind?.getShortDescription(context)?.let { NotificationWeatherText.wholeNumbers(it) }
+        )?.let {
             windUvParts.add(context.getString(R.string.wind) + ": " + it)
         }
         weather.current?.uV?.takeIf { NotificationWeatherText.validUv(it.index) }

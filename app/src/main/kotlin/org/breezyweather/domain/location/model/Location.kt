@@ -30,19 +30,39 @@ fun Location.getPlace(context: Context, showCurrentPositionInPriority: Boolean =
     if (showCurrentPositionInPriority && isCurrentPosition) {
         return context.getString(R.string.location_current)
     }
+    if (!customName.isNullOrEmpty()) {
+        return normalizeQuitoLocationName(customName!!)
+    }
     if (countryCode.equals("EC", ignoreCase = true) && geographicName.isNotBlank()) {
         return geographicName
-    }
-    if (!customName.isNullOrEmpty()) {
-        return customName!!
+            .split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.equals("Cochapamba", ignoreCase = true) }
+            .distinctBy { it.lowercase() }
+            .joinToString(", ")
+            .ifBlank { geographicName }
+            .let(::normalizeQuitoLocationName)
     }
     if (cityAndDistrict.isNotEmpty()) {
-        return cityAndDistrict
+        return normalizeQuitoLocationName(cityAndDistrict)
     }
     if (cityAndDistrict.isEmpty() && isCurrentPosition) {
         return context.getString(R.string.location_current)
     }
     return "$latitude, $longitude"
+}
+
+/** Shortens long Quito administrative labels without discarding a local sector/parish. */
+internal fun normalizeQuitoLocationName(name: String): String {
+    val normalized = name
+        .replace(Regex("\\bDistrito\\s+Metropolitano(?:\\s+de)?\\s+Quito\\b", RegexOption.IGNORE_CASE), "Quito")
+        .replace(Regex("\\bD(?:\\.?)\\s*M(?:\\.?)\\s+de?\\s+Quito\\b", RegexOption.IGNORE_CASE), "Quito")
+        .replace(Regex("\\s*,\\s*Quito\\s*,\\s*Quito\\b", RegexOption.IGNORE_CASE), ", Quito")
+        .replace(Regex("\\s{2,}"), " ")
+        .trim(' ', ',')
+    return if (normalized.equals("Quito", ignoreCase = true) ||
+        normalized.equals("Distrito Metropolitano", ignoreCase = true)
+    ) "Quito" else normalized
 }
 
 val Location.isDaylight: Boolean

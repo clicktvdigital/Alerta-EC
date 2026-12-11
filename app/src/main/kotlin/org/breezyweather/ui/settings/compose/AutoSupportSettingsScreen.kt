@@ -36,6 +36,7 @@ import org.breezyweather.alertaec.support.AutoSupportReport
 import org.breezyweather.alertaec.support.AutoSupportPhase
 import org.breezyweather.alertaec.support.AutoSupportResult
 import org.breezyweather.ui.common.widgets.Material3Scaffold
+import org.breezyweather.ui.common.widgets.tvListFocus
 import org.breezyweather.ui.common.widgets.insets.FitStatusBarTopAppBar
 import org.breezyweather.ui.common.widgets.tvDpadList
 
@@ -67,6 +68,7 @@ fun AutoSupportSettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .tvListFocus()
                 .padding(paddings)
                 .tvDpadList(scrollState)
                 .verticalScroll(scrollState)

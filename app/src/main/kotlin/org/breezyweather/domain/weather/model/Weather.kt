@@ -22,7 +22,6 @@ import breezyweather.domain.weather.model.AirQuality
 import breezyweather.domain.weather.model.Weather
 import org.breezyweather.R
 import org.breezyweather.common.extensions.formatMeasure
-import org.breezyweather.common.extensions.getFormattedTime
 import org.breezyweather.common.extensions.is12Hour
 import org.breezyweather.common.extensions.toCalendarWithTimeZone
 import org.breezyweather.unit.formatting.UnitWidth
@@ -30,6 +29,8 @@ import org.breezyweather.unit.temperature.Temperature
 import org.breezyweather.unit.temperature.TemperatureUnit
 import java.util.Calendar
 import java.util.Date
+import java.util.Locale
+import java.text.SimpleDateFormat
 
 val Weather.validAirQuality: AirQuality?
     get() = if (current?.airQuality != null && current!!.airQuality!!.isIndexValid) {
@@ -64,7 +65,8 @@ fun Weather.getMinutelyTitle(context: Context): String {
 }
 
 fun Weather.getMinutelyDescription(context: Context, location: Location): String {
-    return if (hasMinutelyPrecipitation) {
+    val timeFormat = SimpleDateFormat("HH:mm", Locale.ROOT).apply { timeZone = location.timeZone }
+    val base = if (hasMinutelyPrecipitation) {
         // 1 = soon, 2 = continue, 3 = end
         val case = if (minutelyForecast.first().dbz != null && minutelyForecast.first().dbz!! > 0) {
             if (minutelyForecast.last().dbz != null && minutelyForecast.last().dbz!! > 0) 2 else 3
@@ -81,14 +83,50 @@ fun Weather.getMinutelyDescription(context: Context, location: Location): String
             },
             when (case) {
                 1 -> minutelyForecast.first { (it.dbz ?: 0) > 0 }.date
-                    .getFormattedTime(location, context, context.is12Hour)
+                    .let(timeFormat::format)
                 else -> minutelyForecast.last { (it.dbz ?: 0) > 0 }.endingDate
-                    .getFormattedTime(location, context, context.is12Hour)
+                    .let(timeFormat::format)
             }
         )
     } else {
         context.getString(R.string.precipitation_none)
     }
+
+    val now = System.currentTimeMillis()
+    val activeNow = minutelyForecast.any {
+        it.date.time <= now && now < it.endingDate.time && (it.dbz ?: 0) > 0
+    }
+    val nextRain = minutelyForecast.firstOrNull {
+        it.date.time > now && (it.dbz ?: 0) > 0
+    }
+    val activeHourly = nextHourlyForecast.firstOrNull {
+        it.date.time <= now && it.date.time + 60 * 60 * 1000L > now
+    }
+    val hourly = activeHourly ?: nextHourlyForecast.firstOrNull { hour ->
+        hour.date.time > now &&
+            ((hour.precipitationProbability?.rain ?: hour.precipitationProbability?.total)
+                ?.inPercent?.let { it > 0.0 } == true ||
+                hour.precipitation?.total?.inMillimeters?.let { it > 0.0 } == true)
+    }
+    val probability = hourly?.precipitationProbability?.rain
+        ?: hourly?.precipitationProbability?.total
+    val probabilityText = probability?.inPercent?.takeIf { it.isFinite() && it in 0.0..100.0 }
+        ?.let { String.format(Locale.getDefault(), "%.0f", it) }
+
+    val stateText = when {
+        activeNow -> context.getString(R.string.notification_precipitation_active_now,
+            hourly?.date?.let(timeFormat::format) ?: timeFormat.format(Date(now))
+        )
+        nextRain != null -> context.getString(
+            R.string.notification_precipitation_upcoming_at,
+            hourly?.date?.let(timeFormat::format) ?: nextRain.date.let(timeFormat::format)
+        )
+        else -> null
+    }
+    val probabilityLabel = probabilityText?.let {
+        context.getString(R.string.notification_precipitation_probability, it)
+    }
+    return listOfNotNull(base, stateText, probabilityLabel).joinToString(" ")
 }
 
 fun Weather.getTemperatureRangeSummary(
