@@ -5,6 +5,7 @@
 package org.breezyweather.ui.main.adapters.main.holder
 
 import android.content.Context
+import android.view.View
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +30,21 @@ import org.breezyweather.ui.common.widgets.NeonButton
 class DonationsViewHolder(
     private val composeView: ComposeView,
 ) : AbstractMainViewHolder(composeView) {
+
+    val cardView: ComposeView
+        get() = composeView
+
+    fun openFromRemote(): Boolean {
+        composeView.isFocusableInTouchMode = true
+        composeView.post {
+            composeView.focusSearch(View.FOCUS_DOWN)?.requestFocus()
+        }
+        return true
+    }
+
+    fun collapseFromRemote() {
+        composeView.clearFocus()
+    }
 
     override fun onBindView(
         context: Context,

@@ -241,6 +241,7 @@
     <string name="air_quality_co_sources">Typically originates from incomplete combustion of carbon fuels, such as that which occurs in car engines and power plants.</string>
     <!-- Pollen -->
     <string name="pollen_primary">Primary pollen</string>
+    <string name="pollen_no_data">No pollen data for this location</string>
     <string name="pollen_details">Pollen details</string>
     <string name="pollen_tree">Tree</string>
     <string name="pollen_mold">Mold</string>
@@ -911,6 +912,9 @@
     <string name="notification_running_in_background">Running in background to keep updating</string>
     <string name="notification_updating_weather_data">Updating weather data (%1$d/%2$d)</string>
     <string name="notification_precipitation_starting">Precipitation soon</string>
+    <string name="notification_precipitation_active_now">Rain is occurring now (around %s)</string>
+    <string name="notification_precipitation_upcoming_at">Precipitation expected around %s</string>
+    <string name="notification_precipitation_probability">Probability %s%%</string>
     <!-- Example: Expected to start at 09:00 AM -->
     <string name="notification_precipitation_starting_desc">Expected to start at %s</string>
     <string name="notification_precipitation_continuing">Precipitation</string>

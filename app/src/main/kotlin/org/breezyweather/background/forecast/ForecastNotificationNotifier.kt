@@ -134,8 +134,9 @@ class ForecastNotificationNotifier(
             if (today) Notifications.ID_TODAY_FORECAST else Notifications.ID_TOMORROW_FORECAST,
             notification
         )
-        // Voice assistant: read the forecast aloud too (only while the app is on screen, see AlertVoice.announce).
-        org.breezyweather.alertaec.accessibility.AlertVoice.announce(
+        // Read the forecast aloud through the background-safe voice path.
+        org.breezyweather.alertaec.accessibility.AlertVoice.speakFromBackground(
+            context,
             (if (today) "Pronóstico de hoy. " else "Pronóstico de mañana. ") +
                 getDayString(daily, temperatureUnit) + ". " + getNightString(daily, temperatureUnit)
         )

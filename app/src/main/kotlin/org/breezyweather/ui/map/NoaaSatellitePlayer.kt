@@ -285,7 +285,7 @@ internal class NoaaSatellitePlayer(context: Context, private var galapagosTime: 
         loadingFrameUrl = frame.imageUrl
         val request = ++requestId
         loadJob = scope.launch {
-            val bitmap = runCatching { NoaaImageLoader.load(frame.imageUrl) }
+            val bitmap = runCatching { NoaaImageLoader.load(frame.imageUrl, frame.crop) }
                 .onFailure { if (it is CancellationException) throw it }
                 .getOrNull()
             if (request == requestId) {

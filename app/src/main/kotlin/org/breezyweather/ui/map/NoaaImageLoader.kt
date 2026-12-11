@@ -13,6 +13,19 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
+/** Normalized crop rectangle, expressed as fractions of the downloaded image. */
+internal data class NoaaCrop(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+) {
+    init {
+        require(left in 0f..1f && top in 0f..1f && right in 0f..1f && bottom in 0f..1f)
+        require(right > left && bottom > top)
+    }
+}
+
 internal object NoaaImageLoader {
     // 12 MB (antes 24 MB): en TV de 1 GB la caché no debe competir con el mapa de MapLibre.
     private val cache = object : android.util.LruCache<String, Bitmap>(12 * 1024) {

@@ -292,7 +292,7 @@ open class ManagementFragment : MainModuleFragment(), TouchReactor {
                                     requireContext(),
                                     validLocationListState.value
                                 ) {
-                                    viewModel.broadcastLauncherWeatherNow(requireContext())
+                                    viewModel.broadcastLauncherWeatherNow()
                                 }
                             }
                         ) {

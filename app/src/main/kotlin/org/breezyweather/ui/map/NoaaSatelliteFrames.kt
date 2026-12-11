@@ -10,8 +10,12 @@ import kotlinx.coroutines.withContext
 
 internal data class NoaaSatelliteFrame(
     val observedAt: Instant,
-    val imageUrl: String
-)
+    val imageUrl: String,
+    val crop: NoaaCrop? = null,
+) {
+    val key: String
+        get() = if (crop == null) imageUrl else "$imageUrl#$crop"
+}
 
 /**
  * V5: listar los JPEG fechados publicados por NOAA, en vez de asumir el formato
@@ -22,10 +26,14 @@ internal data class NoaaSatelliteFrame(
 internal object NoaaSatelliteFrames {
     private const val NOAA_CDN = "https://cdn.star.nesdis.noaa.gov/GOES19/"
 
+    // Ecuador occupies a compact, western window of the northern South America sector.
+    val ECUADOR = NoaaCrop(left = 0.03f, top = 0.38f, right = 0.25f, bottom = 0.62f)
+
     private suspend fun fetch(
         directory: String,
-        imageName: Regex,
-        limit: Int = 24
+        suffix: String,
+        limit: Int = 24,
+        crop: NoaaCrop? = ECUADOR,
     ): List<NoaaSatelliteFrame> = withContext(Dispatchers.IO) {
         val base = NOAA_CDN + directory.trim('/') + "/"
         val connection = URL(base).openConnection() as HttpURLConnection
@@ -34,36 +42,47 @@ internal object NoaaSatelliteFrames {
         connection.setRequestProperty("User-Agent", "AlertaEC/0.1 (GOES NOAA satellite viewer)")
         try {
             val now = Instant.now()
-            // The directory listing is 1-2 MB: read it line by line instead of holding it as one string.
-            val found = ArrayList<NoaaSatelliteFrame>()
-            connection.inputStream.bufferedReader().useLines { lines ->
-                lines.forEach { line ->
-                    imageName.findAll(line).forEach { match ->
-                        runCatching {
-                            // YYYY + day-of-year + HH + mm (UTC), 11 digits.
-                            val stamp = match.groupValues[1]
-                            val day = LocalDate.ofYearDay(
-                                stamp.substring(0, 4).toInt(),
-                                stamp.substring(4, 7).toInt()
-                            )
-                            val observedAt = day.atTime(
-                                stamp.substring(7, 9).toInt(),
-                                stamp.substring(9, 11).toInt()
-                            ).toInstant(ZoneOffset.UTC)
-                            val age = java.time.Duration.between(observedAt, now)
-                            if (!age.isNegative && age.toMinutes() < 360) {
-                                found += NoaaSatelliteFrame(observedAt, base + match.value)
-                            }
-                        }
-                    }
+            parseListing(connection.inputStream.bufferedReader().use { it.readText() }, base, suffix, limit * 4, crop)
+                .filter {
+                    val age = java.time.Duration.between(it.observedAt, now)
+                    !age.isNegative && age.toMinutes() < 360
                 }
-            }
-            found.distinctBy { it.observedAt }
-                .sortedBy { it.observedAt }
                 .takeLast(limit)
         } finally {
             connection.disconnect()
         }
+    }
+
+    /** Parses the NOAA directory listing without scanning every HTML token with a global regex. */
+    internal fun parseListing(
+        html: String,
+        base: String,
+        suffix: String,
+        limit: Int,
+        crop: NoaaCrop? = null,
+    ): List<NoaaSatelliteFrame> {
+        val stamps = LinkedHashSet<String>()
+        var offset = 0
+        while (true) {
+            val suffixStart = html.indexOf(suffix, offset)
+            if (suffixStart < 0) break
+            val stampStart = suffixStart - 11
+            if (stampStart >= 0) {
+                val stamp = html.substring(stampStart, suffixStart)
+                if (stamp.all(Char::isDigit)) stamps += stamp
+            }
+            offset = suffixStart + suffix.length
+        }
+        return stamps.mapNotNull { stamp ->
+            runCatching {
+                val day = LocalDate.ofYearDay(stamp.substring(0, 4).toInt(), stamp.substring(4, 7).toInt())
+                val observedAt = day.atTime(
+                    stamp.substring(7, 9).toInt(),
+                    stamp.substring(9, 11).toInt()
+                ).toInstant(ZoneOffset.UTC)
+                NoaaSatelliteFrame(observedAt, base + stamp + suffix, crop)
+            }.getOrNull()
+        }.sortedBy { it.observedAt }.takeLast(limit)
     }
 
     /** Android TV / low-memory boxes get the 900x540 (678 px full disk) JPEGs and fewer frames: 4x less to download. */
@@ -72,26 +91,27 @@ internal object NoaaSatelliteFrames {
 
     suspend fun recent(compact: Boolean = false): List<NoaaSatelliteFrame> = fetch(
         "ABI/SECTOR/nsa/GEOCOLOR",
-        Regex("([0-9]{11})_GOES19-ABI-nsa-GEOCOLOR-${size(compact)}[.]jpg"),
+        "_GOES19-ABI-nsa-GEOCOLOR-${size(compact)}.jpg",
         frames(compact)
     )
 
     /** Rain: the "Sandwich" product highlights deep convective (storm) clouds, where heavy rain falls. */
     suspend fun rainRecent(compact: Boolean = false): List<NoaaSatelliteFrame> = fetch(
         "ABI/SECTOR/nsa/Sandwich",
-        Regex("([0-9]{11})_GOES19-ABI-nsa-Sandwich-${size(compact)}[.]jpg"),
+        "_GOES19-ABI-nsa-Sandwich-${size(compact)}.jpg",
         frames(compact)
     )
 
     suspend fun lightningRecent(compact: Boolean = false): List<NoaaSatelliteFrame> = fetch(
         "GLM/SECTOR/nsa/EXTENT3",
-        Regex("([0-9]{11})_GOES19-GLM-nsa-EXTENT3-${size(compact)}[.]jpg"),
+        "_GOES19-GLM-nsa-EXTENT3-${size(compact)}.jpg",
         frames(compact)
     )
 
     suspend fun fullDiskRecent(compact: Boolean = false): List<NoaaSatelliteFrame> = fetch(
         "ABI/FD/GEOCOLOR",
-        Regex("([0-9]{11})_GOES19-ABI-FD-GEOCOLOR-${if (compact) "678x678" else "1808x1808"}[.]jpg"),
-        frames(compact)
+        "_GOES19-ABI-FD-GEOCOLOR-${if (compact) "678x678" else "1808x1808"}.jpg",
+        frames(compact),
+        crop = null
     )
 }
