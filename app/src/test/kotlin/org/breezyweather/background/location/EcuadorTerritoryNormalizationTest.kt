@@ -44,12 +44,38 @@ class EcuadorTerritoryNormalizationTest {
                 admin2 = "Distrito Metropolitano de Quito",
             )
         )
-        result.sector shouldBe "Unión La Paz"
+        result.sector shouldBe "Atucucho · Sector Unión y Paz"
         result.neighborhood shouldBe "Atucucho"
         result.parish shouldBe "Cochapamba"
         result.ecclesiasticalParish shouldBe "Padre Damián de Molokai"
         result.administrativeZone shouldBe "Eugenio Espejo"
         result.canton shouldBe "Quito"
+        result.postalCode shouldBe "170528"
+    }
+
+    @Test
+    fun sanJoseAndOsmPostalAreReplacedInsideAtucucho() {
+        val result = EcuadorAddressMapper.fromAddressInfo(
+            LocationAddressInfo(
+                countryCode = "EC",
+                latitude = -0.1145,
+                longitude = -78.5165,
+                quarter = "San José",
+                postalCode = "170308",
+                city = "Quito",
+            )
+        )
+        result.sector shouldBe "Atucucho · Sector Unión y Paz"
+        result.neighborhood shouldBe "Atucucho"
+        result.postalCode shouldBe "170528"
+    }
+
+    @Test
+    fun officialAtucuchoPostalAlsoSelectsTheCanonicalSector() {
+        val result = EcuadorAddressMapper.fromAddressInfo(
+            LocationAddressInfo(countryCode = "EC", postalCode = "170528")
+        )
+        result.sector shouldBe "Atucucho · Sector Unión y Paz"
         result.postalCode shouldBe "170528"
     }
 }

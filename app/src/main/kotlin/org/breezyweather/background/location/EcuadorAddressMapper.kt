@@ -1,9 +1,14 @@
 package org.breezyweather.background.location
 
 import breezyweather.domain.location.model.LocationAddressInfo
+import java.text.Normalizer
 import java.util.Locale
 
 object EcuadorAddressMapper {
+
+    private const val ATUCUCHO_SECTOR = "Atucucho · Sector Unión y Paz"
+    private const val ATUCUCHO_POSTAL_CODE = "170528"
+    private const val OSM_ATUCUCHO_POSTAL_CODE = "170308"
 
     private data class QuitoMicroZone(
         val sector: String,
@@ -14,27 +19,51 @@ object EcuadorAddressMapper {
         val postalCode: String,
     )
 
-    private fun resolveQuitoMicroZone(lat: Double?, lon: Double?, rawText: String): QuitoMicroZone? {
-        if (lat == null || lon == null || !lat.isFinite() || !lon.isFinite()) return null
-        val inAtucuchoUpper = lat in -0.1320..-0.1080 && lon in -78.5320..-78.5060
-        val mentionsAtucucho = "atucucho" in rawText ||
-            "union la paz" in rawText ||
-            "unión la paz" in rawText ||
-            "angel araujo" in rawText ||
-            "ángel araujo" in rawText ||
-            "n56d" in rawText ||
-            "n56-d" in rawText
-        if (inAtucuchoUpper || mentionsAtucucho) {
+    private fun resolveQuitoMicroZone(
+        lat: Double?,
+        lon: Double?,
+        rawText: String,
+        postalCode: String?,
+    ): QuitoMicroZone? {
+        if ((lat != null && !lat.isFinite()) || (lon != null && !lon.isFinite())) return null
+        val normalizedText = normalizeForMatching(rawText)
+        val inAtucuchoZone = isAtucuchoCoordinates(lat, lon)
+        val mentionsAtucucho = listOf(
+            "atucucho", "union la paz", "union y paz", "angel araujo", "n56d", "n56-d"
+        ).any { it in normalizedText }
+        val normalizedPostal = postalCode?.trim()
+        val hasOfficialAtucuchoPostal = normalizedPostal == ATUCUCHO_POSTAL_CODE
+        val hasMislocatedOsmPostal = inAtucuchoZone && normalizedPostal == OSM_ATUCUCHO_POSTAL_CODE
+        val hasSanJoseFallback = inAtucuchoZone && "san jose" in normalizedText
+        if (inAtucuchoZone || mentionsAtucucho || hasOfficialAtucuchoPostal ||
+            hasMislocatedOsmPostal || hasSanJoseFallback
+        ) {
             return QuitoMicroZone(
-                sector = "Unión La Paz",
+                sector = ATUCUCHO_SECTOR,
                 neighborhood = "Atucucho",
                 parish = "Cochapamba",
                 ecclesiasticalParish = "Padre Damián de Molokai",
                 adminZone = "Eugenio Espejo",
-                postalCode = "170528",
+                postalCode = ATUCUCHO_POSTAL_CODE,
             )
         }
         return null
+    }
+
+    internal fun isAtucuchoCoordinates(latitude: Double?, longitude: Double?): Boolean =
+        latitude != null && longitude != null &&
+            latitude.isFinite() && longitude.isFinite() &&
+            latitude in -0.1320..-0.1080 && longitude in -78.5320..-78.5060
+
+    internal fun normalizeAtucuchoZone(address: DetailedLocationAddress): DetailedLocationAddress {
+        if (!isAtucuchoCoordinates(address.latitude, address.longitude)) return address
+        return address.copy(
+            sector = ATUCUCHO_SECTOR,
+            neighborhood = "Atucucho",
+            postalCode = ATUCUCHO_POSTAL_CODE,
+            postalCodeConfidence = PostalCodeConfidence.AUTHORIZED_OFFICIAL,
+            postalCodeProvenance = "Catastro Territorial DMQ / Código Postal Ecuador (170528)",
+        )
     }
 
     fun fromAddressInfo(
@@ -47,7 +76,16 @@ object EcuadorAddressMapper {
         val rawCombined = listOfNotNull(
             address.road, address.neighborhood, address.quarter, address.locality, address.admin3, address.cityDistrict
         ).joinToString(" ").lowercase(Locale.ROOT)
-        val microZone = if (isEcuador) resolveQuitoMicroZone(address.latitude, address.longitude, rawCombined) else null
+        val microZone = if (isEcuador) {
+            resolveQuitoMicroZone(
+                address.latitude,
+                address.longitude,
+                rawCombined,
+                address.postalCode ?: postalCodeCandidate?.code,
+            )
+        } else {
+            null
+        }
 
         val neighborhood = microZone?.neighborhood ?: firstNonBlank(address.neighborhood)
         val sector = microZone?.sector ?: firstNonBlank(address.quarter)
@@ -123,8 +161,13 @@ object EcuadorAddressMapper {
             latitude = address.latitude,
             longitude = address.longitude,
         )
-        return postalCodeCandidate?.let(base::mergePostalCode) ?: base
+        return normalizeAtucuchoZone(postalCodeCandidate?.let(base::mergePostalCode) ?: base)
     }
+
+    private fun normalizeForMatching(value: String): String =
+        Normalizer.normalize(value, Normalizer.Form.NFD)
+            .replace("\\p{InCombiningDiacriticalMarks}+".toRegex(), "")
+            .lowercase(Locale.ROOT)
 
     private fun inferQuitoAdminZone(
         lat: Double?, lon: Double?, parish: String?, sector: String?, canton: String?

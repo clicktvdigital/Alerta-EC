@@ -93,7 +93,9 @@ class DetailedLocationProvider @Inject constructor(
                 longitude = longitude,
                 altitudeMeters = elevation ?: address.altitudeMeters,
             )
-            applyUserVerifiedZone(latitude, longitude, enriched)
+            EcuadorAddressMapper.normalizeAtucuchoZone(
+                applyUserVerifiedZone(latitude, longitude, enriched)
+            )
         }
     }
 }

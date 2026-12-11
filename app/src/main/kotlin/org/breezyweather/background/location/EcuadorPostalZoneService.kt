@@ -24,7 +24,7 @@ data class EcuadorPostalZone(
 /**
  * Point → official postal zone, using the public OGC WFS of the Agencia de Regulación y Control Postal
  * (layer arcp_cp:zona_postal, EPSG:4326). This is the authoritative code: OpenStreetMap/Nominatim
- * postcodes can be wrong (e.g. Atucucho: OSM says 170318, the official zone is 170528).
+ * postcodes can be wrong (e.g. Atucucho: OSM says 170308, the official zone is 170528).
  *
  * Blocking: call it off the main thread. Results are cached by rounded coordinates (≈11 m) because postal
  * zones are static; failures are cached briefly so the server is not hammered.
