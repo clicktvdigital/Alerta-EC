@@ -73,6 +73,28 @@ import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
 import org.breezyweather.ui.common.widgets.tvDpadScroll
 
 @Composable
+private fun AlertParagraphs(text: String, html: Boolean = false) {
+    Column {
+        text.replace("\r\n", "\n")
+            .split(Regex("\n\\s*\n"))
+            .map(String::trim)
+            .filter(String::isNotEmpty)
+            .forEach { paragraph ->
+                Text(
+                    text = if (html) {
+                        AnnotatedString.fromHtml(paragraph.replace("\n", "<br />"))
+                    } else {
+                        AnnotatedString(paragraph)
+                    },
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(bottom = dimensionResource(R.dimen.small_margin)),
+                )
+            }
+    }
+}
+
+@Composable
 internal fun AlertScreen(
     onBackPressed: () -> Unit,
     alertViewModel: AlertViewModel = viewModel(),
@@ -179,13 +201,7 @@ internal fun AlertScreen(
                                 Column {
                                     if (!alert.description.isNullOrBlank()) {
                                         Spacer(modifier = Modifier.height(dimensionResource(R.dimen.small_margin)))
-                                        Text(
-                                            text = AnnotatedString.fromHtml(
-                                                alert.description!!.replace("\n", "<br />")
-                                            ),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            style = MaterialTheme.typography.bodyMedium
-                                        )
+                                        AlertParagraphs(alert.description!!, html = true)
                                     }
                                     if (!alert.instruction.isNullOrBlank()) {
                                         if (!alert.description.isNullOrBlank()) {
@@ -193,11 +209,7 @@ internal fun AlertScreen(
                                             HorizontalDivider()
                                         }
                                         Spacer(modifier = Modifier.height(dimensionResource(R.dimen.small_margin)))
-                                        Text(
-                                            text = alert.instruction!!,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            style = MaterialTheme.typography.bodyMedium
-                                        )
+                                        AlertParagraphs(alert.instruction!!)
                                     }
                                 }
                             }

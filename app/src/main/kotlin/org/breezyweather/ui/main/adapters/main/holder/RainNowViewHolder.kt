@@ -20,7 +20,9 @@ import androidx.recyclerview.widget.RecyclerView
 import breezyweather.domain.location.model.Location
 import java.util.Date
 import java.util.Locale
+import java.text.SimpleDateFormat
 import kotlin.math.roundToInt
+import breezyweather.domain.weather.model.Precipitation
 import org.breezyweather.alertaec.observation.InamhiPointForecast
 import org.breezyweather.alertaec.observation.QuitoRainGauges
 import org.breezyweather.ui.main.adapters.main.MainAdapter
@@ -51,7 +53,7 @@ class RainNowViewHolder(
         itemAnimationEnabled: Boolean,
     ) {
         super.onBindView(context, location, provider, listAnimationEnabled, itemAnimationEnabled)
-        val forecastLine = forecastLine(location)
+        val forecastLine = rainSummary(location)
         composeView.setContent {
             BreezyWeatherTheme(!ThemeManager.isLightTheme(context, location)) {
                 RainNowCard(context, location, forecastLine)
@@ -59,25 +61,56 @@ class RainNowViewHolder(
         }
     }
 
-    private fun forecastLine(location: Location): String {
-        val weather = location.weather ?: return "Sin datos de pronóstico todavía"
+    private fun rainSummary(location: Location): String {
+        val weather = location.weather ?: return "Lluvia activa ahora\nSin datos actuales.\n\nLluvia en la próxima hora\nSin datos de pronóstico todavía."
         val now = Date()
         val inHour = Date(now.time + 60 * 60 * 1000L)
-        val minutes = weather.minutelyForecast.filter { it.date >= now && it.date < inHour }
-        val firstWet = minutes.firstOrNull { (it.precipitationIntensity?.inMillimeters ?: 0.0) > 0.0 }
-        val nextHour = weather.hourlyForecast.firstOrNull { it.date >= now }
+        val minutes = weather.minutelyForecast.sortedBy { it.date }
+        val active = minutes.firstOrNull {
+            it.date <= now && now < it.endingDate && (it.precipitationIntensity?.inMillimeters ?: 0.0) > 0.0
+        }
+        val future = minutes.filter { it.date >= now && it.date < inHour }
+        val firstFutureIndex = future.indexOfFirst { (it.precipitationIntensity?.inMillimeters ?: 0.0) > 0.0 }
+        val nextRain = if (firstFutureIndex >= 0) {
+            future.drop(firstFutureIndex).takeWhileIndexed { index, item ->
+                index == 0 || future[firstFutureIndex + index - 1].endingDate == item.date
+            }
+        } else emptyList()
+        val nextHour = weather.hourlyForecast.firstOrNull {
+            it.date <= now && now.time < it.date.time + 60 * 60 * 1000L
+        } ?: weather.hourlyForecast.firstOrNull { it.date >= now }
         val probability = nextHour?.precipitationProbability?.total?.inPercent
             ?.takeIf { it.isFinite() && it in 0.0..100.0 }?.roundToInt()
-        val minuteText = when {
-            minutes.isEmpty() -> null
-            firstWet == null -> "sin lluvia en los próximos 60 min"
-            firstWet.date.time - now.time < 5 * 60 * 1000L -> "lloviendo ahora o en minutos"
-            else -> "lluvia en ~${((firstWet.date.time - now.time) / 60_000L).toInt()} min"
+        val format = SimpleDateFormat("HH:mm", Locale.ROOT).apply { timeZone = location.timeZone }
+        val activeText = active?.let {
+            val intensity = it.precipitationIntensity!!.inMillimeters
+            "Lluvia activa ahora\n${String.format(Locale.getDefault(), "%.1f mm/h", intensity)} · nivel ${rainLevel(intensity)} · hasta ${format.format(it.endingDate)}"
+        } ?: "Lluvia activa ahora\nNo se detecta precipitación en este momento."
+        val hourlyAmount = nextHour?.precipitation?.total?.inMillimeters
+            ?.takeIf { it.isFinite() && it > 0.0 }
+        val nextText = if (nextRain.isNotEmpty() || hourlyAmount != null) {
+            val totalMm = nextRain.takeIf { it.isNotEmpty() }?.sumOf {
+                (it.precipitationIntensity?.inMillimeters ?: 0.0) * it.minuteInterval / 60.0
+            } ?: hourlyAmount!!
+            val start = format.format(nextRain.firstOrNull()?.date ?: nextHour!!.date)
+            val end = format.format(nextRain.lastOrNull()?.endingDate ?: Date(nextHour!!.date.time + 60 * 60 * 1000L))
+            val probabilityText = probability?.let { "$it %" } ?: "sin dato"
+            "Lluvia en la próxima hora\nProbabilidad $probabilityText · inicio estimado $start · fin $end\nAcumulación esperada: ${String.format(Locale.getDefault(), "%.1f mm", totalMm)}"
+        } else {
+            "Lluvia en la próxima hora\nProbabilidad ${probability?.let { "$it %" } ?: "sin dato"} · no se espera lluvia medible"
         }
-        return listOfNotNull(
-            minuteText?.replaceFirstChar { it.uppercase() },
-            probability?.let { "Probabilidad próxima hora: $it %" },
-        ).joinToString(" · ").ifEmpty { "Sin datos de lluvia para la próxima hora" }
+        val microclimate = if (
+            location.latitude in -0.1320..-0.1080 && location.longitude in -78.5320..-78.5060
+        ) {
+            "\n\nMicroclima de Atucucho (Quito, ~2900+ msnm): el relieve puede hacer variar la lluvia frente al promedio de la ciudad."
+        } else ""
+        return activeText + "\n\n" + nextText + microclimate
+    }
+
+    private fun rainLevel(mmPerHour: Double): String = when {
+        mmPerHour >= Precipitation.PRECIPITATION_HOURLY_MEDIUM.millimeters -> "torrencial"
+        mmPerHour >= Precipitation.PRECIPITATION_HOURLY_LIGHT.millimeters -> "moderada"
+        else -> "ligera"
     }
 
     /** Forecast part of the risk index: next 3 h probability (max) and amount (sum), first wet minute. */
@@ -170,11 +203,18 @@ class RainNowViewHolder(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(
-                    text = forecastLine,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    forecastLine.split(Regex("\\n\\s*\\n"))
+                        .map(String::trim)
+                        .filter(String::isNotEmpty)
+                        .forEach { paragraph ->
+                            Text(
+                                text = paragraph,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                }
                 androidx.compose.material3.TextButton(onClick = { showWhy = !showWhy }) {
                     Text(if (showWhy) "Ocultar el porqué ▲" else "¿Por qué este nivel? ▼")
                 }

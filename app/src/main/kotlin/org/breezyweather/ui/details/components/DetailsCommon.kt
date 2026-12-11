@@ -335,12 +335,19 @@ fun DetailsCardText(
             ),
             verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.normal_margin))
         ) {
-            Text(text1)
-            text2?.let {
-                Text(it)
-            }
+            ParagraphText(text1)
+            text2?.let(::ParagraphText)
         }
     }
+}
+
+/** Renders long informational copy as readable paragraphs on phones and TV. */
+@Composable
+fun ParagraphText(text: String) {
+    text.split(Regex("\\n\\s*\\n"))
+        .map(String::trim)
+        .filter(String::isNotEmpty)
+        .forEach { paragraph -> Text(paragraph) }
 }
 
 @Composable
