@@ -645,7 +645,7 @@ class MapFragment : MainModuleFragment() {
                             overlay.apply(layer, time)
                             inamhiStates[layer] = InamhiLayerStatus.State(
                                 if (time == null) InamhiLayerStatus.Phase.NO_DATA
-                                else InamhiLayerStatus.Phase.REQUESTED,
+                                else InamhiLayerStatus.Phase.VISIBLE,
                                 time
                             )
                         } catch (error: Exception) {
@@ -790,22 +790,32 @@ class MapFragment : MainModuleFragment() {
                 setTextColor(android.graphics.Color.WHITE)
                 setPadding(0, 0, 0, (4 * d).toInt())
             })
-            // Highest values on top, like a statistical scale bar.
+            // Horizontal and compact: it stays above the bottom controls and D-pad area.
+            val entries = android.widget.LinearLayout(contexto).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+            }
             leyenda.entries.asReversed().forEach { entrada ->
-                panel.addView(android.widget.LinearLayout(contexto).apply {
+                entries.addView(android.widget.LinearLayout(contexto).apply {
                     orientation = android.widget.LinearLayout.HORIZONTAL
                     gravity = android.view.Gravity.CENTER_VERTICAL
                     addView(View(contexto).apply {
                         setBackgroundColor(entrada.color)
                     }, android.widget.LinearLayout.LayoutParams((14 * d).toInt(), (10 * d).toInt()))
                     addView(android.widget.TextView(contexto).apply {
-                        text = "≥ " + entrada.value
+                        text = if (entrada.value.firstOrNull()?.isDigit() == true) "≥ ${entrada.value}" else entrada.value
                         textSize = 10f
                         setTextColor(android.graphics.Color.rgb(225, 232, 242))
                         setPadding((6 * d).toInt(), 0, 0, 0)
                     })
-                })
+                }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { rightMargin = (8 * d).toInt() })
             }
+            panel.addView(android.widget.HorizontalScrollView(contexto).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(entries)
+            }, android.widget.LinearLayout.LayoutParams(
+                (resources.displayMetrics.widthPixels - 24 * d).toInt().coerceAtLeast(1), -2
+            ))
             if (activas.size > 1) {
                 panel.addView(android.widget.TextView(contexto).apply {
                     text = "También: " + activas.drop(1).joinToString { InamhiLayers.title(it) }
@@ -1080,8 +1090,8 @@ class MapFragment : MainModuleFragment() {
                 contentDescription = "Leyenda de colores de la capa INAMHI activa"
             }
             addView(legendPanel, android.widget.FrameLayout.LayoutParams(
-                -2, -2, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
-            ).apply { leftMargin = (6 * d).toInt() })
+                -2, -2, android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
+            ).apply { topMargin = (8 * d).toInt() })
             // D-pad: neon focus on every control; Up from the satellite row reaches the zoom buttons.
             neonAll(panel)
             neonAll(zoomColumn)
@@ -1212,8 +1222,13 @@ class MapFragment : MainModuleFragment() {
             requestedMapView.addOnDidFailLoadingMapListener(it)
         }
         styleTimeout = Runnable { failed() }.also { gpsHandler.postDelayed(it, 20_000L) }
+        val styleUrl = if (styleState.attempts == 1) {
+            "https://tiles.openfreemap.org/styles/liberty"
+        } else {
+            "asset://map/alerta_ec_base.json"
+        }
         try {
-            map.setStyle("https://tiles.openfreemap.org/styles/liberty") { style ->
+            map.setStyle(styleUrl) { style ->
                 if (view === requestedView && mapView === requestedMapView && isAdded &&
                     styleState.complete(token)) {
                     clearStyleListeners()

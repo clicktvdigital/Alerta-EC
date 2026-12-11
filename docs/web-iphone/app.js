@@ -2,7 +2,7 @@
 "use strict";
 
 const CFG = window.ALERTA_EC_CONFIG || {};
-const DEFAULT_VERSION = "0.1.30";
+const DEFAULT_VERSION = "0.1.31";
 const cleanValue = (value, fallback = "Sin dato disponible") => {
   if (value == null) return fallback;
   const text = String(value).trim();

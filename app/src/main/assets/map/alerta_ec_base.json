@@ -1,1 +1,1 @@
-{"version":8,"name":"Alerta EC Base","sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"#E9EEF2"}}]}
+{"version":8,"name":"Alerta EC Base","sources":{"osm":{"type":"raster","tiles":["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],"tileSize":256,"maxzoom":19,"attribution":"© OpenStreetMap contributors"}},"layers":[{"id":"background","type":"background","paint":{"background-color":"#E9EEF2"}},{"id":"osm-raster","type":"raster","source":"osm","minzoom":0,"maxzoom":19,"paint":{"raster-opacity":1}}]}

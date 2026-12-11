@@ -18,6 +18,8 @@ internal object InamhiWmsTiles {
             "HEIGHT=256",
             "FORMAT=image/png",
             "TRANSPARENT=TRUE",
+            "TILED=TRUE",
+            "EXCEPTIONS=BLANK",
             "TIME=" + URLEncoder.encode(time.toString(), "UTF-8")
         )
         return InamhiLayers.WMS_URL + "?" + params.joinToString("&")

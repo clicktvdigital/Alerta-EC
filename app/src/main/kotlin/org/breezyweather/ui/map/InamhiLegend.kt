@@ -24,6 +24,29 @@ internal object InamhiLegend {
         else -> ""
     }
 
+    /** Se usa solo si GeoServer tarda o devuelve HTML/XML en vez de GetLegendGraphic JSON. */
+    private fun fallback(layer: String): Legend = when (layer) {
+        InamhiLayers.PRECIPITATION_3H -> Legend(
+            InamhiLayers.title(layer), "mm",
+            listOf(Entry("Llovizna", 0xFFB7E3FF.toInt()), Entry("Lluvia ligera", 0xFF55B9FF.toInt()),
+                Entry("Lluvia moderada", 0xFF1976D2.toInt()), Entry("Lluvia fuerte", 0xFF7B1FA2.toInt()),
+                Entry("Tormenta / granizo", 0xFFE53935.toInt()))
+        )
+        InamhiLayers.TEMPERATURE_3H, InamhiLayers.TEMPERATURE_1H -> Legend(
+            InamhiLayers.title(layer), "°C",
+            listOf(Entry("Frío", 0xFF2166AC.toInt()), Entry("Templado", 0xFFFEE08B.toInt()),
+                Entry("Cálido", 0xFFF46D43.toInt()), Entry("Muy cálido", 0xFFD73027.toInt()))
+        )
+        InamhiLayers.WIND_3H -> Legend(
+            InamhiLayers.title(layer), "km/h",
+            listOf(Entry("Calma", 0xFFB3E5FC.toInt()), Entry("Moderado", 0xFF29B6F6.toInt()),
+                Entry("Fuerte", 0xFF1565C0.toInt()))
+        )
+        else -> Legend(InamhiLayers.title(layer), unit(layer), listOf(
+            Entry("Baja", 0xFFB7E3FF.toInt()), Entry("Media", 0xFF42A5F5.toInt()), Entry("Alta", 0xFF1565C0.toInt())
+        ))
+    }
+
     suspend fun load(layer: String): Legend? = withContext(Dispatchers.IO) {
         synchronized(cache) { cache[layer] }?.let { return@withContext it }
         val url = InamhiLayers.WMS_URL + "?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetLegendGraphic" +
@@ -47,6 +70,8 @@ internal object InamhiLegend {
             Legend(InamhiLayers.title(layer), unit(layer), entries)
         }.getOrNull()
         connection.disconnect()
-        legend?.takeIf { it.entries.isNotEmpty() }?.also { synchronized(cache) { cache[layer] = it } }
+        val result = legend?.takeIf { it.entries.isNotEmpty() } ?: fallback(layer)
+        synchronized(cache) { cache[layer] = result }
+        result
     }
 }

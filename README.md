@@ -2,7 +2,7 @@
 
 Alertas de clima, lluvia y riesgos para Ecuador, en celular, Smart TV y TV Box. Paquete `com.clicktvdigital.alertaec` (versión de pruebas `.debug`), rama de trabajo `alerta-ec`.
 
-> 🆕 **Novedades de v0.1.30 (132):** control remoto corregido y probado en Android TV: ABAJO entra desde la barra superior y ARRIBA/ABAJO recorren todas las opciones de Configuración y Acerca de en Smart TV y TV Box, con foco neón y desplazamiento automático.
+> 🆕 **Novedades de v0.1.31 (133):** capas meteorológicas INAMHI con fallback de mapa base y leyenda compacta; control remoto conservado en Android TV y TV Box.
 
 ## Descargas directas
 
@@ -30,7 +30,7 @@ Página con los 4 perfiles: https://clicktvdigital.github.io/Alerta-EC/ · Sumas
 | 📺 Smart TV Full HD | `^alertaec-tv-fhd-armeabi-v7a\.apk$` |
 | 📦 TV Box HD | `^alertaec-tvbox-hd-armeabi-v7a\.apk$` |
 
-3. Deja **desactivadas** «Incluir prereleases» y «Usar la fecha como versión». Obtainium toma la versión de la etiqueta (`v0.1.30` → `0.1.30`) y Android compara el `versionCode` (132).
+3. Deja **desactivadas** «Incluir prereleases» y «Usar la fecha como versión». Obtainium toma la versión de la etiqueta (`v0.1.31` → `0.1.31`) y Android compara el `versionCode` (133).
 4. Firma de producción (SHA-256 del certificado): `06badd26afa4dfe2653209d6d4e9431ef4cffbd535c9d55297aa24f8df7a125e`.
 
 Cada Release estable de GitHub (`vX.Y.Z`) adjunta el APK universal `Alerta-EC-vX.Y.Z.apk` (primero, para las apps 0.1.23 o anteriores) y los 4 perfiles con los mismos nombres que la página de descargas, más `SHA256SUMS.txt`.
