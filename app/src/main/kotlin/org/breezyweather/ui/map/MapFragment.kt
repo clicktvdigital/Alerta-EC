@@ -13,6 +13,7 @@ import org.breezyweather.background.location.ActiveLocationController
 import org.breezyweather.background.location.LocationHumanFormatter
 import org.breezyweather.common.extensions.setSystemBarStyle
 import org.breezyweather.ui.main.fragments.MainModuleFragment
+import org.breezyweather.ui.common.widgets.TvNeonCyanArgb
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapView
@@ -22,9 +23,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import java.time.Instant
+import java.util.WeakHashMap
 
 @dagger.hilt.android.AndroidEntryPoint
 class MapFragment : MainModuleFragment() {
+
+    private val neonFocusRings = WeakHashMap<View, android.graphics.drawable.Drawable>()
 
     @javax.inject.Inject
     lateinit var addressProvider: org.breezyweather.background.location.DetailedLocationProvider
@@ -373,14 +377,14 @@ class MapFragment : MainModuleFragment() {
     }
 
     private fun neonFocus(view: View) {
-        view.setOnFocusChangeListener { v, focused ->
-            v.foreground = if (focused) {
-                android.graphics.drawable.GradientDrawable().apply {
-                    setStroke((4f * v.resources.displayMetrics.density).toInt(), android.graphics.Color.rgb(0, 229, 255))
-                }
-            } else {
-                null
+        val ring = neonFocusRings.getOrPut(view) {
+            android.graphics.drawable.GradientDrawable().apply {
+                setColor(android.graphics.Color.TRANSPARENT)
+                setStroke((4f * view.resources.displayMetrics.density).toInt(), TvNeonCyanArgb)
             }
+        }
+        view.setOnFocusChangeListener { v, focused ->
+            v.foreground = if (focused) ring else null
         }
     }
     private var lastInamhiAttemptAt = -300_000L

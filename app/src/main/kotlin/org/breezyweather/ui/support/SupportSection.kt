@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,10 +20,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,9 +34,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -44,7 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import org.breezyweather.ui.common.widgets.tvFocusIndicator
+import org.breezyweather.ui.common.widgets.NeonButton
 import org.breezyweather.R
 
 // ALERTA_EC_APOYOS_ACCESIBLES_2026_10_16_V2
@@ -87,11 +89,9 @@ private val otrosApoyos = listOf(
 )
 
 /**
- * @param onWhiteBackground «Acerca de» draws this on white: Banco Pichincha then uses its black-lettered mark
- * (the default one has white letters with a grey outline and a white inner mark, made for dark cards).
  */
 @Composable
-internal fun SupportSection(onWhiteBackground: Boolean = false) {
+internal fun SupportSection() {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var qrSeleccionado by rememberSaveable { mutableIntStateOf(-1) }
@@ -177,15 +177,10 @@ internal fun SupportSection(onWhiteBackground: Boolean = false) {
             ) {
                 fila.forEach { (emoji, nombre, monto) ->
                     val seleccionado = montoSeleccionado == monto
-                    Button(
+                    NeonButton(
                         onClick = { montoSeleccionado = monto },
-                        modifier = Modifier.weight(1f).tvFocusIndicator().heightIn(min = 96.dp),
-                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                            containerColor = if (seleccionado) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = if (seleccionado) MaterialTheme.colorScheme.onPrimary
-                            else MaterialTheme.colorScheme.onSecondaryContainer,
-                        ),
+                        selected = seleccionado,
+                        modifier = Modifier.weight(1f).heightIn(min = 96.dp),
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -217,11 +212,12 @@ internal fun SupportSection(onWhiteBackground: Boolean = false) {
                 Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (apoyo.marca != null) {
                         PaymentBrand(
-                            resource = if (onWhiteBackground && apoyo.marca == R.drawable.alertaec_marca_pichincha_profesional) {
+                            resource = if (apoyo.marca == R.drawable.alertaec_marca_pichincha_profesional) {
                                 R.drawable.alertaec_marca_pichincha_sobre_blanco
                             } else {
                                 apoyo.marca
                             },
+                            pichincha = apoyo.marca == R.drawable.alertaec_marca_pichincha_profesional,
                             // Reservar un area comun evita comprimir los textos de marca y
                             // deja que ContentScale.Fit conserve la proporcion de cada logo.
                             modifier = Modifier.fillMaxWidth().height(88.dp)
@@ -232,13 +228,13 @@ internal fun SupportSection(onWhiteBackground: Boolean = false) {
                         style = MaterialTheme.typography.titleLarge,
                     )
                     Text(apoyo.explicacion, style = MaterialTheme.typography.bodyLarge)
-                    Button(
+                    NeonButton(
                         onClick = { abrirPago(apoyo.url) },
-                        modifier = Modifier.fillMaxWidth().tvFocusIndicator().heightIn(min = 54.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)
                     ) { Text("💚 Continuar con ${apoyo.nombre}", style = MaterialTheme.typography.labelLarge) }
-                    OutlinedButton(
+                    NeonButton(
                         onClick = { qrSeleccionado = indice },
-                        modifier = Modifier.fillMaxWidth().tvFocusIndicator().heightIn(min = 52.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
                     ) { Text("📷 Ver QR y copiar enlace", style = MaterialTheme.typography.labelLarge) }
                 }
             }
@@ -246,9 +242,9 @@ internal fun SupportSection(onWhiteBackground: Boolean = false) {
 
         Text("Otras formas de apoyar", style = MaterialTheme.typography.titleMedium)
         otrosApoyos.forEach { (nombre, url, marca) ->
-            OutlinedButton(
+            NeonButton(
                 onClick = { abrirPago(url) },
-                modifier = Modifier.fillMaxWidth().tvFocusIndicator().heightIn(min = 64.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)
             ) {
                 Image(
                     painter = painterResource(marca),
@@ -264,9 +260,9 @@ internal fun SupportSection(onWhiteBackground: Boolean = false) {
                 )
             }
         }
-        Button(
+        NeonButton(
             onClick = { compartirAplicacion(context) },
-            modifier = Modifier.fillMaxWidth().tvFocusIndicator().heightIn(min = 54.dp)
+            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)
         ) { Text("Compartir ALERTA EC con familiares y amigos", style = MaterialTheme.typography.labelLarge) }
     }
 
@@ -288,7 +284,7 @@ internal fun SupportSection(onWhiteBackground: Boolean = false) {
                         onClick = {
                             copiarEnlace(context, seleccionado.url)
                         },
-                        modifier = Modifier.fillMaxWidth().tvFocusIndicator().heightIn(min = 48.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) { Text("Copiar enlace de cobro") }
                 }
             },
@@ -429,11 +425,33 @@ private fun enviarOpinion(context: Context, estrellas: Int) {
 
 // Los recursos de marca ya incluyen transparencia; no modificar pixeles en tiempo de ejecucion.
 @Composable
-private fun PaymentBrand(resource: Int, modifier: Modifier = Modifier) {
-    Image(
-        painter = painterResource(resource),
-        contentDescription = null,
-        modifier = modifier,
-        contentScale = ContentScale.Fit,
-    )
+private fun PaymentBrand(
+    resource: Int,
+    pichincha: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val logo: @Composable () -> Unit = {
+        Image(
+            painter = painterResource(resource),
+            contentDescription = null,
+            modifier = Modifier.fillMaxWidth(),
+            contentScale = ContentScale.Fit,
+        )
+    }
+    if (pichincha) {
+        // El recurso conserva el logotipo oficial y sus proporciones. El marco se
+        // dibuja fuera de la imagen para garantizar contraste en modo claro y TV.
+        androidx.compose.foundation.layout.Box(
+            modifier = modifier
+                .background(Color.White, RoundedCornerShape(12.dp))
+                .border(2.dp, Color.Black, RoundedCornerShape(12.dp))
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) { logo() }
+    } else {
+        androidx.compose.foundation.layout.Box(
+            modifier = modifier,
+            contentAlignment = Alignment.Center,
+        ) { logo() }
+    }
 }

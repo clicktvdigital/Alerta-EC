@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.focusGroup
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,7 +26,10 @@ import androidx.lifecycle.lifecycleScope
 @Composable
 fun AlertaEcFeedbackEntry(context: Context) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .focusGroup(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         ElevatedCard(modifier = Modifier.fillMaxWidth()) {
@@ -136,7 +140,7 @@ private fun severityMark(severity: String) = when (severity) {
     else -> "🟢"
 }
 
-/** Flag a community report: three flags hide it until it is reviewed (database trigger). */
+/** Flag a community report for review; visibility is not changed automatically by the client. */
 private fun flagReport(context: Context, host: FragmentActivity, report: AlertaEcCommunity.Report) {
     val reasons = AlertaEcCommunity.FLAG_REASONS.toTypedArray()
     android.app.AlertDialog.Builder(context)
@@ -144,7 +148,7 @@ private fun flagReport(context: Context, host: FragmentActivity, report: AlertaE
         .setItems(reasons) { _, index ->
             host.lifecycleScope.launch {
                 val message = when (val result = AlertaEcCommunity.flagReport(report.id, reasons[index])) {
-                    is AlertaEcCommunity.Result.Ok -> "Gracias. Con varias denuncias el reporte se oculta y se revisa."
+                    is AlertaEcCommunity.Result.Ok -> "Gracias. La denuncia quedó registrada para revisión."
                     is AlertaEcCommunity.Result.Error -> result.message
                 }
                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()

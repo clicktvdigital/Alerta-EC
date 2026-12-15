@@ -16,6 +16,7 @@ import android.view.accessibility.AccessibilityManager
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
+import org.breezyweather.BuildConfig
 import org.breezyweather.domain.settings.SettingsManager
 import java.lang.ref.WeakReference
 
@@ -110,10 +111,10 @@ object AlertVoice {
             return
         }
         if (!claimUtterance(appCtx, dedupeKey, text, now)) {
-            android.util.Log.i("AlertaEcVoz", "Voz omitida (ya pronunciada): $dedupeKey")
+            if (BuildConfig.DEBUG) android.util.Log.d("AlertaEcVoz", "Voz omitida (ya pronunciada)")
             return
         }
-        android.util.Log.i("AlertaEcVoz", "Voz: $dedupeKey")
+        if (BuildConfig.DEBUG) android.util.Log.d("AlertaEcVoz", "Voz iniciada")
         run {
             lastBgSpokenKey = dedupeKey
             lastBgSpokenAt = now

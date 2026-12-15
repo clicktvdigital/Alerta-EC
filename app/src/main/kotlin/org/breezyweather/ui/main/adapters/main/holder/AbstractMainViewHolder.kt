@@ -19,16 +19,15 @@ package org.breezyweather.ui.main.adapters.main.holder
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.content.Context
-import android.content.pm.PackageManager
-import android.graphics.Color
 import android.view.View
 import androidx.annotation.CallSuper
 import androidx.recyclerview.widget.RecyclerView
 import breezyweather.domain.location.model.Location
 import com.google.android.material.card.MaterialCardView
-import com.google.android.material.color.MaterialColors
 import org.breezyweather.common.utils.helpers.AsyncHelper
 import org.breezyweather.ui.main.utils.MainModuleUtils
+import org.breezyweather.ui.common.widgets.isTelevisionUi
+import org.breezyweather.ui.common.widgets.TvNeonCyanArgb
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
 
 abstract class AbstractMainViewHolder(
@@ -40,6 +39,12 @@ abstract class AbstractMainViewHolder(
     private var mInScreen = false
     private var mItemAnimator: Animator? = null
     private var mDelayController: AsyncHelper.Controller? = null
+
+    /** Entra en los controles Compose internos cuando el bloque recibe OK en Android TV. */
+    open fun openFromRemote(): Boolean = false
+
+    /** Cierra el modo de foco interno sin destruir la composición del bloque. */
+    open fun collapseFromRemote() = Unit
 
     @CallSuper
     open fun onBindView(
@@ -65,7 +70,7 @@ abstract class AbstractMainViewHolder(
      * enter a block's own controls (tabs, buttons). Focus is shown with a border and a slight zoom.
      */
     private fun enableRemoteFocus(context: Context) {
-        if (!context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) return
+        if (!context.isTelevisionUi()) return
         // Compose blocks (map, review/report, support, footer) move focus between their own buttons.
         if (itemView is androidx.compose.ui.platform.ComposeView) return
         itemView.isFocusableInTouchMode = false
@@ -78,9 +83,10 @@ abstract class AbstractMainViewHolder(
             itemView.isFocusable = inner.none { it !== itemView }
         }
         val card = itemView as? MaterialCardView
-        val focusColor = MaterialColors.getColor(itemView, androidx.appcompat.R.attr.colorPrimary, Color.WHITE)
+        val focusColor = TvNeonCyanArgb
         val strokePx = (3 * context.resources.displayMetrics.density).toInt()
         itemView.setOnFocusChangeListener { v, hasFocus ->
+            v.animate().cancel()
             val scale = if (hasFocus) 1.02f else 1f
             v.animate().scaleX(scale).scaleY(scale).setDuration(120L).start()
             card?.apply {
@@ -149,5 +155,10 @@ abstract class AbstractMainViewHolder(
             it.cancel()
             mItemAnimator = null
         }
+        itemView.animate().cancel()
+        itemView.scaleX = 1f
+        itemView.scaleY = 1f
+        (itemView as? MaterialCardView)?.strokeWidth = 0
+        itemView.foreground = null
     }
 }

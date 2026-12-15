@@ -10,11 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,6 +29,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import org.breezyweather.alertaec.info.OfficialInfoCachedItem
 import org.breezyweather.alertaec.info.OfficialInfoFreshness
 import org.breezyweather.alertaec.info.OfficialInfoSelectionReadState
+import org.breezyweather.ui.common.widgets.NeonButton
 import java.net.URI
 import java.time.Instant
 import java.time.ZoneId
@@ -120,7 +119,7 @@ fun EmergencyCenterScreen(
         }
 
         sources.forEach { (title, url) ->
-            OutlinedButton(
+            NeonButton(
                 onClick = {
                     if (url.isValidHttpUrl()) {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -132,7 +131,7 @@ fun EmergencyCenterScreen(
             }
         }
 
-        OutlinedButton(
+        NeonButton(
             onClick = emergencyCenterViewModel::reload,
             modifier = Modifier.fillMaxWidth(),
             enabled = !uiState.isLoading
@@ -140,7 +139,7 @@ fun EmergencyCenterScreen(
             Text("Recargar cache local")
         }
 
-        Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
+        NeonButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
             Text("Volver al pronostico")
         }
     }
@@ -163,7 +162,7 @@ private fun EmergencyInfoCard(item: OfficialInfoCachedItem, context: android.con
             Text("Vigencia: ${item.freshness.label()}")
             Text("Verificacion: ${item.item.verification.label()}")
             sourceUrl?.let { url ->
-                OutlinedButton(
+                NeonButton(
                     onClick = {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                     }

@@ -31,7 +31,11 @@ import com.google.maps.android.model.LatLng
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.breezyweather.BuildConfig
 import org.breezyweather.R
 import org.breezyweather.background.updater.AppUpdateChecker
@@ -50,6 +54,7 @@ import org.breezyweather.sources.SourceManager
 import org.breezyweather.ui.main.utils.RefreshErrorType
 import org.breezyweather.ui.main.utils.StatementManager
 import java.util.Date
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -115,16 +120,17 @@ class MainActivityViewModel @Inject constructor(
 
     private val _initCompleted = MutableStateFlow(false)
     val initCompleted = _initCompleted.asStateFlow()
-    private var updating = false
+    private val updating = AtomicBoolean(false)
+    private var initJob: Job? = null
+    private var weatherUpdateJob: Job? = null
 
     // life cycle.
     fun init(formattedId: String? = null) {
-        onCleared()
-
-        // init live data.
-        // TODO: Not doing that causes blinking, to be investigated
-        runBlocking {
-            val validList = initLocations()
+        initJob?.cancel()
+        _loading.value = true
+        _initCompleted.value = false
+        initJob = viewModelScope.launch {
+            val validList = withContext(Dispatchers.IO) { initLocations() }
 
             val id = formattedId ?: validList.firstOrNull { it.isCurrentPosition }?.formattedId ?: validList.firstOrNull()?.formattedId
             val current = validList.firstOrNull { item -> item.formattedId == id }
@@ -298,11 +304,20 @@ class MainActivityViewModel @Inject constructor(
         location: Location,
         errors: List<RefreshError> = emptyList(),
     ) {
+        viewModelScope.launch(Dispatchers.Main.immediate) {
+            applyUpdateResultOnMain(location, errors)
+        }
+    }
+
+    private fun applyUpdateResultOnMain(
+        location: Location,
+        errors: List<RefreshError>,
+    ) {
         snackbarError.postValue(errors)
         android.util.Log.i(
             "AlertaEcUbicacion",
-            "Actualización terminada: ${location.city.ifEmpty { location.formattedId }} " +
-                "(${location.latitude}, ${location.longitude}) datos=${location.weather != null} errores=${errors.map { it.error }}"
+            "Actualización meteorológica terminada datos=${location.weather != null} " +
+                "errores=${errors.map { it.error }}"
         )
 
         updateInnerData(location)
@@ -314,18 +329,18 @@ class MainActivityViewModel @Inject constructor(
         }
 
         _loading.value = false
-        updating = false
+        updating.set(false)
     }
 
     private fun checkToUpdateCurrentLocation(selectedByUser: Boolean = false) {
         // is not loading
-        if (!updating) {
+        if (!updating.get()) {
             // if already valid, just return.
             if (currentLocationIsValid(strict = selectedByUser || isTelevision)) return
 
             // If we don't have any location yet, just return
             if (currentLocation.value?.location == null) {
-                updating = false
+                updating.set(false)
                 return
             }
 
@@ -344,7 +359,7 @@ class MainActivityViewModel @Inject constructor(
                 )
             } else {
                 _loading.value = true
-                updating = false
+                updating.set(false)
             }
             return
         }
@@ -375,7 +390,6 @@ class MainActivityViewModel @Inject constructor(
         triggeredByUser: Boolean,
         checkPermissions: Boolean,
     ) {
-        if (updating) return
         val locationToCheck = currentLocation.value?.location
         if (locationToCheck == null) {
             _loading.value = true
@@ -397,6 +411,27 @@ class MainActivityViewModel @Inject constructor(
             )
             return
         }
+        // check permissions.
+        val locationPermissionList: MutableList<String> = mutableListOf()
+        if (checkPermissions && locationToCheck.isCurrentPosition) {
+            locationPermissionList.addAll(
+                getLocatePermissionList(getApplication())
+                    .filter { !(getApplication() as Application).hasPermission(it) }
+                    .toMutableList()
+            )
+        }
+        if (checkPermissions && locationPermissionList.isNotEmpty()) {
+            _loading.value = true
+            updating.set(false)
+            locationPermissionsRequest.value = PermissionsRequest(
+                locationPermissionList,
+                locationToCheck,
+                triggeredByUser
+            )
+            return
+        }
+
+        if (!updating.compareAndSet(false, true)) return
         _loading.value = true
 
         if (BuildConfig.FLAVOR != "freenet" && SettingsManager.getInstance(getApplication()).isAppUpdateCheckEnabled) {
@@ -409,58 +444,30 @@ class MainActivityViewModel @Inject constructor(
             }
         }
 
-        if (!checkPermissions) {
-            updating = true
-            SettingsManager.getInstance(getApplication())
-                .weatherManualUpdateLastTimestamp = Date().time
-            SettingsManager.getInstance(getApplication())
-                .weatherManualUpdateLastLocationId = locationToCheck.formattedId
-            viewModelScope.launchIO {
-                getWeather(
-                    getApplication(),
-                    locationToCheck,
-                    this@MainActivityViewModel
-                )
-            }
-            return
-        }
-
-        // check permissions.
-        val locationPermissionList: MutableList<String> = mutableListOf()
-        if (locationToCheck.isCurrentPosition) {
-            locationPermissionList.addAll(
-                getLocatePermissionList(getApplication())
-                    .filter { !(getApplication() as Application).hasPermission(it) }
-                    .toMutableList()
-            )
-        }
-        if (locationPermissionList.isEmpty()) {
-            // already got all permissions -> request data directly.
-            android.util.Log.i("AlertaEcUbicacion", "Actualización iniciada: ${locationToCheck.formattedId}")
-            updating = true
-            SettingsManager.getInstance(getApplication())
-                .weatherManualUpdateLastTimestamp = Date().time
-            SettingsManager.getInstance(getApplication())
-                .weatherManualUpdateLastLocationId = locationToCheck.formattedId
-            viewModelScope.launchIO {
-                getWeather(
-                    getApplication(),
-                    locationToCheck,
-                    this@MainActivityViewModel
-                )
-            }
-        } else {
-            updating = false
-            locationPermissionsRequest.value = PermissionsRequest(
-                locationPermissionList,
+        SettingsManager.getInstance(getApplication())
+            .weatherManualUpdateLastTimestamp = Date().time
+        SettingsManager.getInstance(getApplication())
+            .weatherManualUpdateLastLocationId = locationToCheck.formattedId
+        weatherUpdateJob?.cancel()
+        weatherUpdateJob = viewModelScope.launchIO {
+            getWeather(
+                getApplication(),
                 locationToCheck,
-                triggeredByUser
+                this@MainActivityViewModel
             )
+        }.also { job ->
+            job.invokeOnCompletion {
+                // Normal completion is released by onUpdateResult on Main. A cancellation
+                // has no callback and must release the guard here.
+                if (it != null) updating.compareAndSet(true, false)
+            }
         }
     }
 
     fun cancelRequest() {
-        updating = false
+        weatherUpdateJob?.cancel()
+        weatherUpdateJob = null
+        updating.set(false)
         _loading.value = false
     }
 
@@ -469,21 +476,20 @@ class MainActivityViewModel @Inject constructor(
     }
 
     fun updateLocationFromBackground(location: Location) {
-        if (!initCompleted.value) {
-            return
-        }
+        viewModelScope.launch(Dispatchers.Main.immediate) {
+            if (!initCompleted.value) return@launch
 
-        // Only updates are coming here (no location added or deleted)
-        // If we don't find the formattedId in the current list, it means main source was changed
-        // for currently focused location
-        val oldLocation = validLocationList.value.firstOrNull {
-            it.formattedId == location.formattedId
-        } ?: currentLocation.value?.location
+            // Only updates are coming here (no location added or deleted). Apply the
+            // in-memory list and current location on Main, in the same order as UI edits.
+            val oldLocation = validLocationList.value.firstOrNull {
+                it.formattedId == location.formattedId
+            } ?: currentLocation.value?.location
 
-        if (currentLocation.value?.location?.formattedId == (oldLocation?.formattedId ?: location.formattedId)) {
-            cancelRequest()
+            if (currentLocation.value?.location?.formattedId == (oldLocation?.formattedId ?: location.formattedId)) {
+                cancelRequest()
+            }
+            updateInnerData(location, oldLocation)
         }
-        updateInnerData(location, oldLocation)
     }
 
     // set location.
@@ -550,22 +556,34 @@ class MainActivityViewModel @Inject constructor(
 
         _locationListLoading.value = true
 
-        val locationWithValidTimeZone = if (context != null && location.isTimeZoneInvalid) {
-            location.copy(
-                timeZone = runBlocking {
-                    refreshHelper.getTimeZoneForLocation(context, location)
-                }
-            )
-        } else {
-            location
-        }
-
         val valid = validLocationList.value.toMutableList()
-        valid.add(index ?: valid.size, locationWithValidTimeZone)
+        val insertIndex = (index ?: valid.size).coerceIn(0, valid.size)
+        valid.add(insertIndex, location)
 
         updateInnerData(valid)
         writeLocationList(locationList = valid)
         postUpdate(valid, emptyArray())
+
+        // Time-zone lookup is network/database work. Keep the add operation immediate and
+        // correct the inserted location asynchronously when the lookup completes.
+        if (context != null && location.isTimeZoneInvalid) {
+            val lookupContext = context.applicationContext
+            viewModelScope.launch {
+                val timeZone = runCatching {
+                    withContext(Dispatchers.IO) {
+                        refreshHelper.getTimeZoneForLocation(lookupContext, location)
+                    }
+                }.getOrNull() ?: return@launch
+                val latest = validLocationList.value.toMutableList()
+                val currentIndex = latest.indexOfFirst { it.formattedId == location.formattedId }
+                if (currentIndex < 0) return@launch
+                val corrected = latest[currentIndex].copy(timeZone = timeZone)
+                latest[currentIndex] = corrected
+                updateInnerData(latest)
+                writeLocationList(latest)
+                postUpdate(latest, arrayOf(corrected.formattedId))
+            }
+        }
 
         _locationListLoading.value = false
 
@@ -782,8 +800,9 @@ class MainActivityViewModel @Inject constructor(
                     locationPositionErrors + locationResult.errors
                 )
             }
-        } catch (e: Throwable) {
-            // Should never happen
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
             e.printStackTrace()
             callback.onCompleted(
                 location,

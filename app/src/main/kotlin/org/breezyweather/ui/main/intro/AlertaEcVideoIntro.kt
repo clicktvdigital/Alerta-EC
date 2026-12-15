@@ -19,6 +19,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
@@ -67,6 +68,7 @@ internal object AlertaEcVideoIntro {
     private var pendingTimeout: Runnable? = null
     private var pendingHold: Runnable? = null
     private var pendingAudioFallback: Runnable? = null
+    private var pendingSkipFocus: Runnable? = null
     private var previousWindowState: WindowState? = null
     private var previousSkipMargins: IntArray? = null
 
@@ -283,6 +285,19 @@ internal object AlertaEcVideoIntro {
                 log("Intro omitida por el usuario")
                 stop()
             }
+            skip.setOnKeyListener { _, keyCode, event ->
+                if (event.action == KeyEvent.ACTION_UP && keyCode in setOf(
+                        KeyEvent.KEYCODE_DPAD_CENTER,
+                        KeyEvent.KEYCODE_ENTER,
+                        KeyEvent.KEYCODE_NUMPAD_ENTER,
+                    )
+                ) {
+                    skip.performClick()
+                    true
+                } else {
+                    false
+                }
+            }
 
             log("Etapa 1: logo inicial Full HD (${logo.first}) durante $LOGO_HOLD_MS ms")
             // Los 1300 ms cuentan desde que el logo se dibuja: en Android TV la actividad tarda segundos en
@@ -350,8 +365,11 @@ internal object AlertaEcVideoIntro {
                 Uri.parse("android.resource://${context.packageName}/${video.second}")
             )
             // Android TV: el foco va al botón «Omitir» para que el control remoto (OK) pueda saltar la intro.
-            skip.isFocusable = true
-            skip.requestFocus()
+            // requestFocus() puede ejecutarse antes de que el FrameLayout quede adjunto/medido en algunos TV.
+            // Se reintenta sobre el siguiente frame, sin bloquear el hilo principal ni dejar callbacks tras stop().
+            if (profile != IntroDeviceProfile.PHONE) {
+                scheduleSkipFocus(frame, view, skip)
+            }
         } catch (e: RuntimeException) {
             log("Error al iniciar la intro: ${e.javaClass.simpleName}: ${e.message}")
             stop()
@@ -518,11 +536,40 @@ internal object AlertaEcVideoIntro {
         pendingAudioFallback = null
     }
 
+    private fun scheduleSkipFocus(frame: FrameLayout, view: VideoView, skip: View) {
+        pendingSkipFocus?.let(handler::removeCallbacks)
+        var attempts = 0
+        val focus = object : Runnable {
+            override fun run() {
+                if (activeVideo !== view || activeRoot !== frame || phase == Phase.FINAL_LOGO || skip.visibility != View.VISIBLE) {
+                    pendingSkipFocus = null
+                    return
+                }
+                attempts++
+                skip.isFocusable = true
+                skip.isFocusableInTouchMode = true
+                if (!skip.hasFocus()) {
+                    skip.requestFocus(View.FOCUS_DOWN)
+                }
+                if (!skip.hasFocus() && attempts < 8) {
+                    handler.postDelayed(this, 80L)
+                } else {
+                    pendingSkipFocus = null
+                    log("Foco inicial del botón omitir: ${skip.hasFocus()} intentos=$attempts")
+                }
+            }
+        }
+        pendingSkipFocus = focus
+        skip.post(focus)
+    }
+
     fun stop() {
         cancelTimeout()
         cancelAudioFallback()
         pendingHold?.let(handler::removeCallbacks)
         pendingHold = null
+        pendingSkipFocus?.let(handler::removeCallbacks)
+        pendingSkipFocus = null
         val video = activeVideo
         val root = activeRoot
         val splash = activeSplash

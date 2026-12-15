@@ -28,6 +28,7 @@ import org.breezyweather.alertaec.observation.InamhiPointForecast
 import org.breezyweather.alertaec.observation.QuitoRainGauges
 import org.breezyweather.ui.main.adapters.main.MainAdapter
 import org.breezyweather.ui.map.MapActivity
+import org.breezyweather.ui.support.TvCardActions
 import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
@@ -45,6 +46,23 @@ import androidx.compose.runtime.setValue
 class RainNowViewHolder(
     private val composeView: ComposeView,
 ) : AbstractMainViewHolder(composeView) {
+
+    init {
+        composeView.tag = TvCardActions.TAG_MAP
+        composeView.descendantFocusability = android.view.ViewGroup.FOCUS_AFTER_DESCENDANTS
+    }
+
+    override fun openFromRemote(): Boolean {
+        composeView.isFocusableInTouchMode = true
+        composeView.post {
+            composeView.focusSearch(android.view.View.FOCUS_DOWN)?.requestFocus()
+        }
+        return true
+    }
+
+    override fun collapseFromRemote() {
+        composeView.clearFocus()
+    }
 
     override fun onBindView(
         context: Context,

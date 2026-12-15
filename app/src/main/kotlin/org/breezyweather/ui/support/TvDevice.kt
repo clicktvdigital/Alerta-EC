@@ -1,21 +1,20 @@
 package org.breezyweather.ui.support
 
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.view.View
+import org.breezyweather.ui.common.widgets.TvNeonCyanArgb
+import org.breezyweather.ui.common.widgets.TvNeonGlowArgb
+import org.breezyweather.ui.common.widgets.isTelevisionUi
 
 /**
  * Detección única de Android TV / TV Box. Todo ajuste exclusivo de TV debe pasar por aquí
  * para que los teléfonos y tablets sigan con la experiencia táctil de siempre.
  */
 internal fun Context.isTelevisionDevice(): Boolean =
-    (resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) ==
-        Configuration.UI_MODE_TYPE_TELEVISION ||
-        packageManager.hasSystemFeature("android.software.leanback") ||
-        packageManager.hasSystemFeature("android.hardware.type.television")
+    isTelevisionUi()
 
 /**
  * Borde de foco visible para el mando D-pad. Solo se activa en TV: en teléfono no hace nada.
@@ -45,5 +44,5 @@ internal fun View.applyTvFocusRing() {
     }
 }
 
-private const val TV_RING_OUTER = 0xFF0B1F3A.toInt()
-private const val TV_RING_INNER = 0xFFFFC400.toInt()
+private const val TV_RING_OUTER = TvNeonGlowArgb
+private const val TV_RING_INNER = TvNeonCyanArgb

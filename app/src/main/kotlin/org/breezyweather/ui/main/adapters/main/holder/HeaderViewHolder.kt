@@ -217,4 +217,10 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
             }
         }
     }
+
+    override fun onRecycleView() {
+        ecuadorSourcesJob?.cancel()
+        ecuadorSourcesJob = null
+        super.onRecycleView()
+    }
 }

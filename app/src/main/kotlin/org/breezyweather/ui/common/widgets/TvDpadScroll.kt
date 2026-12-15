@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.focus.FocusDirection
@@ -32,8 +33,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import kotlinx.coroutines.launch
 
-/** Neon cyan of the Alerta EC focus ring (same tone as [NeonButton]). */
-val TvNeonCyan = Color(0xFF00E5FF)
+/** Shared neon focus tokens for Compose and native TV widgets. */
+const val TvNeonCyanArgb: Int = 0xFF00E5FF.toInt()
+const val TvNeonGlowArgb: Int = 0x9900E5FF.toInt()
+val TvNeonCyan = Color(TvNeonCyanArgb)
 
 /**
  * True on Android TV / Google TV and on TV boxes: leanback or television feature, or no touch screen at all
@@ -74,6 +77,7 @@ fun Modifier.tvDpadScroll(state: ScrollableState): Modifier = composed {
     val self = remember { FocusRequester() }
     // Plain fields: onFocusChanged runs synchronously inside moveFocus, so they are current right after it.
     val focus = remember { TvListFocus() }
+    val scrollJob = remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val focusManager = LocalFocusManager.current
 
     this
@@ -81,6 +85,7 @@ fun Modifier.tvDpadScroll(state: ScrollableState): Modifier = composed {
         .onFocusChanged {
             focus.inside = it.hasFocus
             focus.self = it.isFocused
+            TvFocusDiagnostics.focus("compose-list", null, it.hasFocus)
         }
         .onKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
@@ -99,7 +104,15 @@ fun Modifier.tvDpadScroll(state: ScrollableState): Modifier = composed {
             } else if (!focus.self) {
                 runCatching { self.requestFocus() }
             }
-            scope.launch { state.animateScrollBy(if (forward) step else -step) }
+            val delta = if (forward) step else -step
+            TvFocusDiagnostics.scroll("compose-list", delta.toInt())
+            scrollJob.value?.cancel()
+            scrollJob.value = scope.launch {
+                TvFocusDiagnostics.trace("alertaec.compose.animateScroll") {
+                    state.animateScrollBy(delta)
+                }
+                scrollJob.value = null
+            }
             true
         }
         .focusable()
@@ -126,6 +139,7 @@ fun Modifier.tvDpadList(state: ScrollableState): Modifier = composed {
     val focusManager = LocalFocusManager.current
     val group = remember { FocusRequester() }
     val focus = remember { TvListFocus() }
+    val scrollJob = remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val view = LocalView.current
 
     // On the TV, Compose's two-dimensional search does not cross from the top bar (back, about) to the rows below,
@@ -160,11 +174,22 @@ fun Modifier.tvDpadList(state: ScrollableState): Modifier = composed {
                 return@onKeyEvent true
             }
             if (!(if (forward) state.canScrollForward else state.canScrollBackward)) return@onKeyEvent false
-            scope.launch { state.animateScrollBy(if (forward) step else -step) }
+            val delta = if (forward) step else -step
+            TvFocusDiagnostics.scroll("compose-row-list", delta.toInt())
+            scrollJob.value?.cancel()
+            scrollJob.value = scope.launch {
+                TvFocusDiagnostics.trace("alertaec.compose.animateScroll") {
+                    state.animateScrollBy(delta)
+                }
+                scrollJob.value = null
+            }
             true
         }
         .focusRequester(group)
-        .onFocusChanged { focus.inside = it.hasFocus }
+        .onFocusChanged {
+            focus.inside = it.hasFocus
+            TvFocusDiagnostics.focus("compose-row-list", null, it.hasFocus)
+        }
         .focusProperties {
             onExit = {
                 // Never leave downwards (nothing below a full screen list); leave upwards (top bar) only once the

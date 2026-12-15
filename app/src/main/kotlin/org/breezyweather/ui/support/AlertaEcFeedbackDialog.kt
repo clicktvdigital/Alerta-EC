@@ -38,6 +38,7 @@ class AlertaEcFeedbackDialog : DialogFragment() {
     companion object {
         private const val TEMP_REPORT_PREFIX = "alerta_ec_report_"
         private const val TEMP_REPORT_MAX_AGE_MS = 48L * 60L * 60L * 1000L
+        private const val MAX_ATTACHMENT_BYTES = 50L * 1024L * 1024L
 
         fun create(isReport: Boolean) = AlertaEcFeedbackDialog().apply {
             arguments = Bundle().apply { putBoolean("isReport", isReport) }
@@ -51,8 +52,7 @@ class AlertaEcFeedbackDialog : DialogFragment() {
 
     private val pickMedia = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            selectedUri = uri
-            attachedMime = requireContext().contentResolver.getType(uri) ?: "application/octet-stream"
+            if (!acceptAttachment(uri)) return@registerForActivityResult
             runCatching {
                 requireContext().contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
@@ -61,9 +61,15 @@ class AlertaEcFeedbackDialog : DialogFragment() {
     }
     private val takePhoto = registerForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         if (ok && mediaUriPending != null) {
-            selectedUri = mediaUriPending
-            attachedMime = "image/jpeg"
-            showAttached("Fotografía tomada")
+            val uri = mediaUriPending
+            if (uri != null && isWithinAttachmentLimit(uri)) {
+                selectedUri = uri
+                attachedMime = "image/jpeg"
+                showAttached("Fotografía tomada")
+            } else {
+                mediaFilePending?.delete()
+                showMessage("La fotografía supera el límite de 50 MB")
+            }
         } else {
             mediaFilePending?.delete()
             showMessage("La fotografía no se guardó")
@@ -73,9 +79,15 @@ class AlertaEcFeedbackDialog : DialogFragment() {
     }
     private val takeVideo = registerForActivityResult(ActivityResultContracts.CaptureVideo()) { ok ->
         if (ok && mediaUriPending != null) {
-            selectedUri = mediaUriPending
-            attachedMime = "video/mp4"
-            showAttached("Video grabado")
+            val uri = mediaUriPending
+            if (uri != null && isWithinAttachmentLimit(uri)) {
+                selectedUri = uri
+                attachedMime = "video/mp4"
+                showAttached("Video grabado")
+            } else {
+                mediaFilePending?.delete()
+                showMessage("El video supera el límite de 50 MB")
+            }
         } else {
             mediaFilePending?.delete()
             showMessage("El video no se guardó")
@@ -95,6 +107,35 @@ class AlertaEcFeedbackDialog : DialogFragment() {
         attachedLabel?.text = "$label · ${attachedMime ?: "archivo"}" +
             (size?.takeIf { it > 0 }?.let { " · ${it / 1024} KB" } ?: "")
     }
+
+    private fun acceptAttachment(uri: Uri): Boolean {
+        if (!isAdded) return false
+        val context = requireContext()
+        val mime = context.contentResolver.getType(uri)?.lowercase()
+        val allowed = mime != null && (
+            mime.startsWith("image/") || mime.startsWith("video/") || mime.startsWith("audio/")
+        )
+        if (!allowed) {
+            showMessage("Tipo de archivo no compatible")
+            return false
+        }
+        val size = runCatching {
+            context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize }
+        }.getOrNull()
+        if (size != null && size > MAX_ATTACHMENT_BYTES) {
+            showMessage("El archivo supera el límite de 50 MB")
+            return false
+        }
+        selectedUri = uri
+        attachedMime = mime
+        return true
+    }
+
+    private fun isWithinAttachmentLimit(uri: Uri): Boolean = runCatching {
+        requireContext().contentResolver.openFileDescriptor(uri, "r")?.use { descriptor ->
+            descriptor.statSize <= 0L || descriptor.statSize <= MAX_ATTACHMENT_BYTES
+        } ?: false
+    }.getOrDefault(false)
     private fun tempUri(extension: String): Uri? = runCatching {
         val ctx = requireContext()
         val dir = ctx.externalCacheDir ?: error("Almacenamiento temporal no disponible")

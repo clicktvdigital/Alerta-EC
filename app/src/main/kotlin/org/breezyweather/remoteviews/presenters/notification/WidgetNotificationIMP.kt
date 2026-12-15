@@ -108,23 +108,42 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
                 )
             )
             setContentIntent(getWeatherPendingIntent(context, location, Notifications.ID_WIDGET))
-            setCustomBigContentView(
-                buildBigView(
-                    context,
-                    RemoteViews(context.packageName, R.layout.notification_big),
-                    false,
-                    provider,
-                    location,
-                    temperatureUnit,
-                    dayTime,
-                    isWidgetNotificationUsingFeelsLike
-                )
+            // Let Android render the expanded state. A fixed-height RemoteViews
+            // layout can be clipped differently by Android 11, TV launchers and
+            // OEM notification surfaces, hiding the final recommendation.
+            setStyle(
+                NotificationCompat.BigTextStyle()
+                    .bigText(buildExpandedText(context, location))
+                    .setSummaryText(summary.place)
             )
             setOngoing(persistent)
             setOnlyAlertOnce(true)
         }.build()
 
         context.notify(Notifications.ID_WIDGET, notification)
+    }
+
+    private fun buildExpandedText(context: Context, location: Location): String {
+        val summary = NotificationForecastSummary(context, location)
+        val current = location.weather?.current
+        val weatherText = current?.weatherText?.trim().orEmpty()
+        val temperature = summary.temperatureText
+        val recommendation = when {
+            weatherText.contains("tormenta", ignoreCase = true) ->
+                "Recomendación: lleva impermeable y conduce con precaución."
+            weatherText.contains("lluv", ignoreCase = true) ||
+                weatherText.contains("chubasco", ignoreCase = true) ->
+                "Recomendación: lleva paraguas y abrigo ligero."
+            else -> "Recomendación: mantente atento a la evolución del clima."
+        }
+        return buildList {
+            add("${summary.place}: $temperature · ${summary.phenomenon}")
+            summary.metrics?.let { add(it) }
+            // Reserve the final line for the recommendation so it cannot be
+            // pushed below the useful portion of the native expanded card.
+            addAll(summary.details.lineSequence().drop(2).take(5).toList())
+            add(recommendation)
+        }.filter { it.isNotBlank() }.joinToString("\n")
     }
 
     private fun buildBaseView(
@@ -154,7 +173,7 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
             }
             setTextViewText(R.id.notification_base_realtimeTemp, summary.temperatureText)
             setTextViewText(R.id.notification_base_aqiAndWind, summary.phenomenon)
-            setTextViewText(R.id.notification_base_weather, context.getString(R.string.alertaec_notification_name))
+            setTextViewText(R.id.notification_base_weather, summary.compactPlace)
             setViewVisibility(R.id.notification_base_time, android.view.View.GONE)
             setContentDescription(R.id.notification_base, "${summary.phenomenon} · ${summary.place} · ${summary.compact}")
         }
@@ -209,7 +228,6 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
                 }.format(ts)
                 add("Act. $hm")
             }
-            location.forecastSource.takeIf { it.isNotBlank() }?.let { add(it) }
             weather.current?.relativeHumidity?.let {
                 add(context.getString(R.string.humidity) + ": " + it.formatPercent(context, UnitWidth.NARROW))
             }

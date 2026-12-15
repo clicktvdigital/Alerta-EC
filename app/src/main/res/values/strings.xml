@@ -74,6 +74,7 @@
     <string name="temperature_normals_deviation_explanation_minimum">Deviation from %s average minimum temperature for this location</string>
     <!-- Precipitation -->
     <string name="precipitation">Precipitation</string>
+    <string name="precipitation_short">Rain</string>
     <!-- Translate while taking into account it is a text spread on 2 lines (3 may overlap) of about 12 characters each -->
     <string name="precipitation_total_day">Daytime precipitation</string>
     <!-- Translate while taking into account it is a text spread on 2 lines (3 may overlap) of about 12 characters each -->

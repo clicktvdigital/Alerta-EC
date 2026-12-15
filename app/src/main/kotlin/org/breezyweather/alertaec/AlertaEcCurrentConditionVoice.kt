@@ -7,6 +7,7 @@ import android.util.Log
 import breezyweather.domain.location.model.Location
 import breezyweather.domain.weather.reference.WeatherCode
 import org.breezyweather.R
+import org.breezyweather.BuildConfig
 import org.breezyweather.alertaec.accessibility.AlertVoice
 import org.breezyweather.alertaec.accessibility.AlertVoicePolicy
 import org.breezyweather.domain.settings.SettingsManager
@@ -89,10 +90,10 @@ object AlertaEcCurrentConditionVoice {
         prefs.edit().putLong(announcedKey, nowMillis).putLong("${key}_at", nowMillis).apply()
         // Only the first notice of an update cycle sounds (official alerts and imminent rain go first).
         if (!AlertaEcAudibleGate.claim(context, nowMillis = nowMillis)) {
-            Log.i(TAG, "Condición $code$place: este ciclo ya sonó, no se repite")
+            if (BuildConfig.DEBUG) Log.d(TAG, "Condición $code: este ciclo ya sonó, no se repite")
             return
         }
-        Log.i(TAG, "Condición actual con novedad: $code$place")
+        if (BuildConfig.DEBUG) Log.d(TAG, "Condición actual con novedad: $code")
         tone?.let { playTone(context, it) }
         phenomenon?.let { AlertaEcSoundProfile.forPhenomenon(it) }?.let { AlertaEcAudibleGate.vibrate(context, it.vibration) }
         AlertVoice.speakFromBackground(

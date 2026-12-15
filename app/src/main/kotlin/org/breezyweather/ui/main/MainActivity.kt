@@ -87,6 +87,7 @@ import org.breezyweather.common.utils.helpers.LogHelper
 import org.breezyweather.common.utils.helpers.SnackbarHelper
 import org.breezyweather.databinding.ActivityMainBinding
 import org.breezyweather.ui.main.intro.AlertaEcIntroController
+import org.breezyweather.ui.main.intro.AlertaEcReturnIntro
 import org.breezyweather.domain.settings.SettingsChangedMessage
 import org.breezyweather.sources.SourceManager
 import org.breezyweather.ui.common.composables.AlertDialogConfirmOnly
@@ -363,21 +364,16 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
         viewModel.updateWithUpdatingChecking(triggeredByUser = true, checkPermissions = true)
     }
 
-    /** Set when the user leaves the app (HOME / launcher), not when opening another screen of the app. */
-    private var leftAppByUser = false
-
-    override fun onUserLeaveHint() {
-        super.onUserLeaveHint()
-        leftAppByUser = true
-    }
-
     override fun onRestart() {
         super.onRestart()
-        // Android TV keeps the activity alive behind the launcher: replay the intro when the user comes back.
-        if (leftAppByUser && packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)) {
+        // Solo se reproduce al volver desde fuera de la aplicación. Al abrir DetailsActivity
+        // también se llama onUserLeaveHint en algunos firmwares de TV; la bandera anterior
+        // confundía esa navegación interna con el regreso desde el launcher.
+        if (AlertaEcReturnIntro.consume() &&
+            packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
+        ) {
             playAlertaEcIntro()
         }
-        leftAppByUser = false
     }
 
     override fun onResume() {

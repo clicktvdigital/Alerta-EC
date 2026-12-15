@@ -92,7 +92,8 @@ class MainAdapter(
         provider: ResourceProvider,
         listAnimationEnabled: Boolean,
         itemAnimationEnabled: Boolean,
-    ) {
+    ): Boolean {
+        val previousViewTypeList = mViewTypeList.toList()
         mActivity = activity
         mHost = host
         mWeatherView = weatherView
@@ -198,9 +199,10 @@ class MainAdapter(
             mViewTypeList.add(VIEW_TYPE_DONATIONS)
             mViewTypeList.add(ViewType.FOOTER)
         }
-        for (i in 0..mViewTypeList.size) {
+        repeat(mViewTypeList.size) {
             mViewHasAnimatedList.add(false)
         }
+        return previousViewTypeList != mViewTypeList
     }
 
     private fun alertKeys(location: Location): List<String> =
@@ -317,18 +319,34 @@ class MainAdapter(
                     mItemAnimationEnabled && mViewHasAnimatedList.getOrElse(position) { null } != true
                 )
             }
-            mHost!!.post {
+            val expectedPosition = position
+            mHost?.post {
+            if (!holder.itemView.isAttachedToWindow ||
+                holder.bindingAdapterPosition != expectedPosition
+            ) return@post
                 holder.checkEnterScreen(
-                    mHost!!,
+                    mHost ?: return@post,
                     mPendingAnimatorList ?: ArrayList(),
-                    mListAnimationEnabled && mViewHasAnimatedList.getOrElse(position) { null } != true
+                    mListAnimationEnabled && mViewHasAnimatedList.getOrElse(expectedPosition) { null } != true
                 )
             }
-        }
     }
 
     override fun onViewRecycled(holder: AbstractMainViewHolder) {
         holder.onRecycleView()
+    }
+
+    /** Rebinds only holders currently attached to the Home RecyclerView. Off-screen items
+     * will consume the latest mLocation when they are bound later. */
+    fun notifyVisibleWeatherChanged() {
+        val host = mHost ?: return
+        val positions = (0 until host.childCount)
+            .mapNotNull { childIndex ->
+                val holder = host.getChildViewHolder(host.getChildAt(childIndex))
+                holder.bindingAdapterPosition.takeIf { it != RecyclerView.NO_POSITION }
+            }
+            .distinct()
+        positions.forEach { notifyItemChanged(it, "weather-update") }
     }
 
     override fun getItemCount() = mViewTypeList.size

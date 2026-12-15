@@ -34,7 +34,7 @@ class DonationsViewHolder(
     val cardView: ComposeView
         get() = composeView
 
-    fun openFromRemote(): Boolean {
+    override fun openFromRemote(): Boolean {
         composeView.isFocusableInTouchMode = true
         composeView.post {
             composeView.focusSearch(View.FOCUS_DOWN)?.requestFocus()
@@ -42,7 +42,7 @@ class DonationsViewHolder(
         return true
     }
 
-    fun collapseFromRemote() {
+    override fun collapseFromRemote() {
         composeView.clearFocus()
     }
 

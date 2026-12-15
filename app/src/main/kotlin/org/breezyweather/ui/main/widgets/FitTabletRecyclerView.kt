@@ -23,6 +23,7 @@ import android.util.AttributeSet
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.OnChildAttachStateChangeListener
 import org.breezyweather.R
+import org.breezyweather.ui.common.widgets.TvFocusDiagnostics
 import kotlin.math.abs
 
 class FitTabletRecyclerView @JvmOverloads constructor(
@@ -30,6 +31,9 @@ class FitTabletRecyclerView @JvmOverloads constructor(
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0,
 ) : RecyclerView(context, attrs, defStyleAttr) {
+
+    private var focusRetry: Runnable? = null
+    private var focusGeneration = 0L
 
     init {
         // Con mando de TV, cada fila del pronóstico debe poder recibir el foco para
@@ -63,6 +67,10 @@ class FitTabletRecyclerView @JvmOverloads constructor(
         // Con mando de TV: arriba/abajo mueven el foco entre filas y, si no hay más filas
         // en esa dirección, desplazan la lista. Izquierda/derecha mueven el foco de lado.
         if (event != null && event.action == KeyEvent.ACTION_DOWN) {
+            focusRetry?.let { removeCallbacks(it) }
+            focusRetry = null
+            focusGeneration++
+            stopScroll()
             val direction = when (event.keyCode) {
                 KeyEvent.KEYCODE_DPAD_UP -> View.FOCUS_UP
                 KeyEvent.KEYCODE_DPAD_DOWN -> View.FOCUS_DOWN
@@ -77,18 +85,21 @@ class FitTabletRecyclerView @JvmOverloads constructor(
             if (current != null && rowOf(current) is androidx.compose.ui.platform.AbstractComposeView &&
                 super.dispatchKeyEvent(event)
             ) {
+                TvFocusDiagnostics.key(event, true, focused)
                 return true
             }
             // Arriba/abajo: siempre la fila que queda justo debajo o encima en pantalla (no el bloque
             // de al lado en la cuadrícula), desplazando la lista para cargar los bloques siguientes.
             if ((direction == View.FOCUS_UP || direction == View.FOCUS_DOWN) && focused != null && focused !== this) {
-                focusVertically(direction == View.FOCUS_DOWN)
+                    focusVertically(direction == View.FOCUS_DOWN, generation = focusGeneration)
+                TvFocusDiagnostics.key(event, true, focused)
                 return true
             }
             if (direction != null && focused === this) {
                 // La lista tiene el foco sin una fila seleccionada: entra a la primera o última fila visible.
                 (if (direction == View.FOCUS_UP) visibleRows().lastOrNull() else visibleRows().firstOrNull())
                     ?.requestFocus(direction)
+                TvFocusDiagnostics.key(event, true, focused)
                 return true
             }
             if (direction != null && focused != null) {
@@ -100,10 +111,12 @@ class FitTabletRecyclerView @JvmOverloads constructor(
                 if (direction == View.FOCUS_UP || direction == View.FOCUS_DOWN) {
                     val step = resources.displayMetrics.density * 160 *
                         (if (direction == View.FOCUS_DOWN) 1 else -1)
+                    TvFocusDiagnostics.scroll("home-recycler", step.toInt())
                     smoothScrollBy(0, step.toInt())
                 }
                 // La tecla siempre se consume aquí: el foco no debe salir de la lista
                 // hacia otro panel (por ejemplo "Lugares" a la izquierda).
+                TvFocusDiagnostics.key(event, true, focused)
                 return true
             }
         }
@@ -125,7 +138,8 @@ class FitTabletRecyclerView @JvmOverloads constructor(
      * Mueve el foco a la fila visible inmediatamente debajo (down) o encima (!down) de la fila actual.
      * Si no hay ninguna visible en esa dirección, desplaza la lista un tramo y vuelve a intentar.
      */
-    private fun focusVertically(down: Boolean, attempt: Int = 0) {
+    private fun focusVertically(down: Boolean, attempt: Int = 0, generation: Long = focusGeneration) {
+        if (generation != focusGeneration) return
         val focused = findFocus() ?: return
         val row = rowOf(focused) ?: return
         val target = (0 until childCount)
@@ -139,13 +153,29 @@ class FitTabletRecyclerView @JvmOverloads constructor(
                 )
             )
         if (target != null) {
-            target.requestFocus()
+            focusRetry?.let { removeCallbacks(it) }
+            focusRetry = null
+            if (!target.requestFocus()) return
             return
         }
         val direction = if (down) 1 else -1
-        if (attempt < 20 && canScrollVertically(direction)) {
-            smoothScrollBy(0, direction * height * 2 / 3)
-            postDelayed({ focusVertically(down, attempt + 1) }, 250L)
+        if (attempt < 12 && canScrollVertically(direction)) {
+            val delta = direction * height * 2 / 3
+            TvFocusDiagnostics.scroll("home-recycler", delta)
+            TvFocusDiagnostics.trace("alertaec.home.smoothScroll") {
+                // Do not queue an animation for every D-pad repeat. Immediate
+                // scrolling lets RecyclerView attach the next row before the
+                // next focus attempt and avoids competing smooth-scroll jobs.
+                scrollBy(0, delta)
+            }
+            val retry = Runnable {
+                focusRetry = null
+                focusVertically(down, attempt + 1, generation)
+            }
+            focusRetry = retry
+            // One frame is enough for RecyclerView to finish layout; this is a
+            // synchronization point, not an artificial navigation delay.
+            postOnAnimation(retry)
         } else if (!down) {
             // Arriba del todo: la flecha arriba pasa a la barra superior (lista de ubicaciones, editar, etc.).
             row.focusSearch(View.FOCUS_UP)?.requestFocus()
@@ -159,6 +189,14 @@ class FitTabletRecyclerView @JvmOverloads constructor(
 
     /** Lleva el foco a la primera fila visible; útil al volver a la pantalla principal. */
     fun focusFirstVisibleRow(): Boolean = visibleRows().firstOrNull()?.requestFocus() == true
+
+    override fun onDetachedFromWindow() {
+        focusRetry?.let { removeCallbacks(it) }
+        focusRetry = null
+        focusGeneration++
+        stopScroll()
+        super.onDetachedFromWindow()
+    }
 
     private fun isAncestorOf(view: View): Boolean {
         var parent = view.parent

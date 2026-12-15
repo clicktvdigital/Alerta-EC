@@ -86,7 +86,11 @@ object NativeWidgetNotificationIMP : AbstractRemoteViewsPresenter() {
             }
             setContentTitle("${summary.phenomenon} · ${summary.place}")
             setContentText(summary.compact)
-            setStyle(NotificationCompat.BigTextStyle().bigText(summary.details))
+            setStyle(
+                NotificationCompat.BigTextStyle()
+                    .bigText(summary.details)
+                    .setSummaryText(summary.compactPlace)
+            )
             setOngoing(persistent)
             setOnlyAlertOnce(true)
             setContentIntent(getWeatherPendingIntent(context, location, Notifications.ID_WIDGET))

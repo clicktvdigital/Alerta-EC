@@ -48,11 +48,23 @@ jobs:
               output.write(f"version_code={code.group(1)}\n")
           PYVERSION
 
-      - name: Preparar Java 21
+      - name: Preparar Java 17
         uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "17"
+
+      - name: Preparar Android SDK oficial
+        uses: android-actions/setup-android@138b5fb1cf087fdb4c5f3c621466fe304d0cf2e3 # v4.0.3
+
+      - name: Instalar plataforma y Build Tools requeridos
+        run: |
+          set -eu
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37/android.jar"
+          test -x "$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          test -x "$ANDROID_HOME/build-tools/37.0.0/aapt"
 
       - name: Preparar Gradle
         uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
@@ -96,9 +108,9 @@ jobs:
           set -eu
           apk="app/build/outputs/apk/basic/release/app-basic-universal-release.apk"
           test -s "$apk" || { echo "No se encontro el APK universal de Release." >&2; exit 1; }
-          build_tools="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools"
-          apksigner="$(find "$build_tools" -type f -name apksigner -perm -u+x | sort -V | tail -n 1)"
-          aapt="$(find "$build_tools" -type f -name aapt -perm -u+x | sort -V | tail -n 1)"
+          build_tools="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/37.0.0"
+          apksigner="$build_tools/apksigner"
+          aapt="$build_tools/aapt"
           test -x "$apksigner" && test -x "$aapt" || { echo "Faltan apksigner/aapt del Android SDK." >&2; exit 1; }
           "$apksigner" verify --verbose "$apk" >/dev/null
           cert_sha256="$("$apksigner" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"

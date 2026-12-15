@@ -3,7 +3,6 @@ package org.breezyweather.ui.common.widgets
 import android.view.KeyEvent
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.runtime.Composable
@@ -16,6 +15,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Shape
@@ -122,8 +124,14 @@ fun Modifier.tvListFocus(): Modifier {
             target?.let { if (it.requester === listFocus) it.requester = null }
         }
     }
-    LaunchedEffect(Unit) {
-        runCatching { listFocus.requestFocus() }
+    LaunchedEffect(listFocus) {
+        // Lazy content may not be attached during the first composition. Retry on the next
+        // frame instead of losing focus silently when the screen opens on a TV.
+        withFrameNanos { }
+        if (!runCatching { listFocus.requestFocus() }.getOrDefault(false)) {
+            withFrameNanos { }
+            runCatching { listFocus.requestFocus() }
+        }
     }
     return this
         .onFocusChanged { state -> target?.inList = state.hasFocus }
@@ -135,13 +143,18 @@ fun Modifier.tvListFocus(): Modifier {
  * Visible focus ring for a clickable card on TV: a 3 dp primary border while the D-pad focus is on it.
  * It only animates the border width at focus change, so it stays cheap on 1 GB devices.
  */
-fun Modifier.tvFocusIndicator(shape: Shape = RoundedCornerShape(12.dp)): Modifier = composed {
+fun Modifier.tvFocusIndicator(shape: Shape = RoundedCornerShape(20.dp)): Modifier = composed {
     var focused by remember { mutableStateOf(false) }
+    val borderWidth by animateDpAsState(
+        targetValue = if (focused) 3.dp else 0.dp,
+        animationSpec = tween(durationMillis = 120),
+        label = "tv-focus-border",
+    )
     this
         .onFocusChanged { focused = it.isFocused }
         .border(
-            width = if (focused) 3.dp else 0.dp,
-            color = MaterialTheme.colorScheme.primary,
+            width = borderWidth,
+            color = TvNeonCyan,
             shape = shape,
         )
 }

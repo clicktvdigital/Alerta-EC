@@ -58,6 +58,10 @@ import org.breezyweather.databinding.FragmentHomeBinding
 import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.ui.common.widgets.SwipeSwitchLayout
+import org.breezyweather.ui.common.widgets.TvFocusDiagnostics
+import org.breezyweather.ui.common.widgets.TvNeonCyanArgb
+import org.breezyweather.ui.common.widgets.TvNeonGlowArgb
+import org.breezyweather.ui.common.widgets.isTelevisionUi
 import org.breezyweather.ui.main.MainActivity
 import org.breezyweather.ui.main.MainActivityViewModel
 import org.breezyweather.ui.main.adapters.main.MainAdapter
@@ -79,7 +83,7 @@ class HomeFragment : MainModuleFragment() {
     private var remotePendingEdge = 0
     private var remoteOnToolbar = false
     /** Card whose own Compose buttons currently own the D-pad («Apoya ALERTA EC» opened with OK). */
-    private var remoteInner: org.breezyweather.ui.main.adapters.main.holder.DonationsViewHolder? = null
+    private var remoteInner: org.breezyweather.ui.main.adapters.main.holder.AbstractMainViewHolder? = null
 
     private var remoteFocusRingCache: android.graphics.drawable.Drawable? = null
     private lateinit var viewModel: MainActivityViewModel
@@ -129,12 +133,16 @@ class HomeFragment : MainModuleFragment() {
         return binding.root
     }
 
-    private fun isBackgroundAnimationEnabled() =
-        when (SettingsManager.getInstance(requireContext()).backgroundAnimationMode) {
-            BackgroundAnimationMode.SYSTEM -> !requireContext().isMotionReduced
+    private fun isBackgroundAnimationEnabled(): Boolean {
+        val context = requireContext()
+        return when (SettingsManager.getInstance(context).backgroundAnimationMode) {
+            // The default SYSTEM mode must not keep a TV's renderer busy while
+            // the Home screen is idle. ENABLED remains an explicit user choice.
+            BackgroundAnimationMode.SYSTEM -> !context.isTelevisionUi() && !context.isMotionReduced
             BackgroundAnimationMode.ENABLED -> true
             BackgroundAnimationMode.DISABLED -> false
         }
+    }
 
     override fun onResume() {
         super.onResume()
@@ -326,9 +334,10 @@ class HomeFragment : MainModuleFragment() {
                 }
             }
         }
-        // Con mando: mantener más bloques en memoria y precargar los de abajo para que
-        // no se traben al bajar con DPAD_DOWN.
-        binding.recyclerView.setItemViewCacheSize(20)
+        // Con mando: conservar un caché moderado. Un caché de 20 ViewHolders mantenía
+        // demasiadas tarjetas pesadas en TV Box de poca memoria y aumentaba el trabajo de binding.
+        val activityManager = requireContext().getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        binding.recyclerView.setItemViewCacheSize(if (activityManager.isLowRamDevice) 4 else 8)
         (binding.recyclerView.layoutManager as? GridLayoutManager)?.isItemPrefetchEnabled = true
         binding.recyclerView.doOnApplyWindowInsets { view, insets ->
             view.updatePadding(bottom = insets.bottom)
@@ -464,7 +473,7 @@ class HomeFragment : MainModuleFragment() {
         val itemAnimationEnabled = SettingsManager
             .getInstance(requireContext())
             .isElementsAnimationEnabled
-        adapter!!.update(
+        val structureChanged = adapter!!.update(
             (requireActivity() as MainActivity),
             binding.recyclerView,
             weatherView,
@@ -473,7 +482,13 @@ class HomeFragment : MainModuleFragment() {
             listAnimationEnabled,
             itemAnimationEnabled
         )
-        adapter!!.notifyDataSetChanged()
+        if (structureChanged) {
+            adapter!!.notifyDataSetChanged()
+        } else if (adapter!!.itemCount > 0) {
+            // Only attached cards need an immediate rebind. Off-screen cards consume the
+            // latest location when RecyclerView binds them later.
+            adapter!!.notifyVisibleWeatherChanged()
+        }
 
         scrollListener!!.postReset(binding.recyclerView)
 
@@ -614,10 +629,10 @@ class HomeFragment : MainModuleFragment() {
         if (event.action != KeyEvent.ACTION_DOWN) return false
         val name = remoteKeyName(keyCode)
         if (name == null) return false
-        // Inside «Apoya»: Compose moves focus between its buttons and OK presses them; once the real focus has
-        // left the card, the remote selection takes over again.
+        // Mientras un bloque Compose tiene un control interno enfocado, deja que Compose
+        // procese el D-pad; cuando el foco sale del bloque, Home retoma la selección de tarjetas.
         remoteInner?.let { inner ->
-            if (inner.cardView.hasFocus()) return false
+            if (inner.itemView.hasFocus()) return false
             remoteInner = null
         }
         val before = describeRemoteSelection()
@@ -635,6 +650,7 @@ class HomeFragment : MainModuleFragment() {
             "AlertaEcFocus",
             "key=$name handled=$handled from=$before to=${describeRemoteSelection()}"
         )
+        TvFocusDiagnostics.key(event, handled, binding.recyclerView.focusedChild)
         return handled
     }
 
@@ -644,11 +660,11 @@ class HomeFragment : MainModuleFragment() {
      */
     fun handleRemoteBack(): Boolean {
         if (!isAdded || !::binding.isInitialized) return false
-        // BACK inside «Apoya»: fold the options and keep the card selected (do not jump to the top).
+        // BACK dentro de un bloque Compose: cerrar su modo interno y conservar la tarjeta seleccionada.
         remoteInner?.let { inner ->
             remoteInner = null
             inner.collapseFromRemote()
-            selectRemote(inner.cardView)
+            selectRemote(inner.itemView)
             return true
         }
         val recycler = binding.recyclerView
@@ -672,14 +688,14 @@ class HomeFragment : MainModuleFragment() {
         }
         if (target is AbstractComposeView) {
             val tag = target.tag as? String
-            if (tag == TvCardActions.TAG_DONATIONS) {
-                val holder = runCatching { binding.recyclerView.getChildViewHolder(target) }.getOrNull()
-                if (holder is org.breezyweather.ui.main.adapters.main.holder.DonationsViewHolder) {
-                    // Hand the D-pad to the card's own buttons (PayPal, Payphone, Banco Pichincha, Deuna, QR…).
-                    target.foreground = null
-                    remoteInner = holder
-                    return holder.openFromRemote()
-                }
+            val holder = runCatching { binding.recyclerView.getChildViewHolder(target) }.getOrNull()
+            if (holder is org.breezyweather.ui.main.adapters.main.holder.AbstractMainViewHolder &&
+                holder.openFromRemote()
+            ) {
+                // Hand the D-pad to the block's own buttons (mapa, reseña, reporte, comunidad o apoyo).
+                target.foreground = null
+                remoteInner = holder
+                return true
             }
             val shown = tag != null && TvCardActions.show(target.context, tag)
             android.util.Log.i("AlertaEcFocus", "ok: card actions tag=$tag shown=$shown")
@@ -886,6 +902,7 @@ class HomeFragment : MainModuleFragment() {
         val recycler = binding.recyclerView
         if (!recycler.canRemoteScroll(direction)) return false
         val step = (recycler.height * REMOTE_SCROLL_FRACTION).toInt().coerceAtLeast(1)
+        recycler.stopScroll()
         recycler.smoothScrollBy(0, if (direction > 0) step else -step)
         return true
     }
@@ -923,7 +940,10 @@ class HomeFragment : MainModuleFragment() {
             top < listTop -> top - listTop - margin
             else -> 0
         }
-        if (delta != 0) recycler.smoothScrollBy(0, delta)
+        if (delta != 0) {
+            recycler.stopScroll()
+            recycler.smoothScrollBy(0, delta)
+        }
     }
 
     private fun selectRemote(view: View) {
@@ -1089,8 +1109,8 @@ class HomeFragment : MainModuleFragment() {
         /** Vertical slack (dp) to treat two cards as being on the same row. */
         private const val ROW_TOLERANCE_DP = 24f
 
-        /** Remote focus ring colors: dark navy outside + amber inside (contrast on white and dark cards). */
-        private const val REMOTE_RING_OUTER = 0xFF0B1F3A.toInt()
-        private const val REMOTE_RING_INNER = 0xFFFFC400.toInt()
+        /** Shared neon focus ring colors for Home and native TV controls. */
+        private const val REMOTE_RING_OUTER = TvNeonGlowArgb
+        private const val REMOTE_RING_INNER = TvNeonCyanArgb
     }
 }

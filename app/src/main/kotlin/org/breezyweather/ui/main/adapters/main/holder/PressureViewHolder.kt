@@ -24,14 +24,12 @@ import breezyweather.domain.location.model.Location
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.formatMeasure
-import org.breezyweather.common.extensions.formatValue
 import org.breezyweather.common.extensions.getThemeColor
 import org.breezyweather.common.options.appearance.DetailScreen
 import org.breezyweather.common.utils.helpers.IntentHelper
-import org.breezyweather.domain.settings.SettingsManager
+import org.breezyweather.alertaec.AlertaEcPressurePresentation
 import org.breezyweather.ui.common.widgets.ArcProgress
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
-import org.breezyweather.unit.formatting.UnitWidth
 
 class PressureViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
     LayoutInflater.from(parent.context).inflate(R.layout.container_main_pressure, parent, false)
@@ -53,12 +51,11 @@ class PressureViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
 
         val talkBackBuilder = StringBuilder(context.getString(R.string.pressure))
         location.weather!!.current?.pressure?.let {
-            val pressureUnit = SettingsManager.getInstance(context).getPressureUnit(context)
             mPressure = it.inHectopascals.toFloat()
             mEnable = true
             pressureProgress.apply {
                 progress = mPressure.minus(963f)
-                pressureValueView.text = it.formatValue(context)
+                pressureValueView.text = AlertaEcPressurePresentation.hPa(it.inHectopascals)
             }
             val pressureColor = context.getThemeColor(androidx.appcompat.R.attr.colorPrimary)
             pressureProgress.apply {
@@ -67,9 +64,15 @@ class PressureViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                 max = 100f
             }
 
-            pressureUnitView.text = pressureUnit.getNominativeUnit(context)
+            pressureUnitView.text = "hPa\n≈ ${AlertaEcPressurePresentation.mmHg(it.inHectopascals)} mmHg"
             talkBackBuilder.append(context.getString(R.string.colon_separator))
-            talkBackBuilder.append(it.formatMeasure(context, unitWidth = UnitWidth.LONG))
+            talkBackBuilder.append(
+                context.getString(
+                    R.string.alertaec_pressure_accessibility,
+                    AlertaEcPressurePresentation.hPa(it.inHectopascals),
+                    AlertaEcPressurePresentation.mmHg(it.inHectopascals)
+                )
+            )
         }
 
         itemView.contentDescription = talkBackBuilder.toString()

@@ -236,7 +236,9 @@ object MultiCityWidgetNotificationIMP : AbstractRemoteViewsPresenter() {
                     }
                 )
         }
-        return builder.toString()
+        // RemoteViews has a finite notification surface; keep each city line
+        // readable without allowing a reverse-geocoded name to consume the card.
+        return builder.toString().take(52)
     }
 
     fun isEnabled(context: Context): Boolean {

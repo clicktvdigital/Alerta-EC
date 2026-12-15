@@ -21,7 +21,7 @@
 
     </LinearLayout>
 
-    <LinearLayout android:id="@+id/notification_big_hourly" android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="96dp" android:minHeight="96dp" tools:ignore="DisableBaselineAlignment">
+    <LinearLayout android:id="@+id/notification_big_hourly" android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="88dp" android:minHeight="88dp" tools:ignore="DisableBaselineAlignment">
 
         <RelativeLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
 

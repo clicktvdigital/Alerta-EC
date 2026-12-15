@@ -17,9 +17,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-/** Neon cyan used for the focused / pressed state: high contrast on light and dark cards and on a TV. */
-private val NeonCyan = Color(0xFF00E5FF)
-
 /**
  * Alerta EC action button: no solid fill (transparent), a thin outline and a soft shadow at rest; when
  * focused (D-pad / Android TV), selected or pressed it glows with a thick neon outline and a coloured shadow,
@@ -37,6 +34,8 @@ fun NeonButton(
     val focused by interaction.collectIsFocusedAsState()
     val pressed by interaction.collectIsPressedAsState()
     val active = enabled && (focused || pressed || selected)
+    val isTelevision = rememberIsTelevisionUi()
+    val activeElevation = if (isTelevision) 8.dp else 14.dp
     val shape = RoundedCornerShape(50)
     OutlinedButton(
         onClick = onClick,
@@ -45,18 +44,18 @@ fun NeonButton(
         interactionSource = interaction,
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = Color.Transparent,
-            contentColor = if (active) NeonCyan else MaterialTheme.colorScheme.primary,
+            contentColor = if (active) TvNeonCyan else MaterialTheme.colorScheme.primary,
         ),
         border = BorderStroke(
             width = if (active) 3.dp else 1.dp,
-            color = if (active) NeonCyan else MaterialTheme.colorScheme.outline,
+            color = if (active) TvNeonCyan else MaterialTheme.colorScheme.outline,
         ),
         modifier = modifier.shadow(
-            elevation = if (active) 14.dp else 4.dp,
+            elevation = if (active) activeElevation else if (isTelevision) 2.dp else 4.dp,
             shape = shape,
             clip = false,
-            ambientColor = if (active) NeonCyan else Color.Black,
-            spotColor = if (active) NeonCyan else Color.Black,
+            ambientColor = if (active) TvNeonCyan else Color.Black,
+            spotColor = if (active) TvNeonCyan else Color.Black,
         ),
         content = content,
     )
