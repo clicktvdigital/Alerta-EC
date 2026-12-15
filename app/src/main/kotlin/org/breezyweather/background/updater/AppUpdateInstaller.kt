@@ -12,6 +12,8 @@ import java.io.File
 import java.security.MessageDigest
 import java.net.HttpURLConnection
 import java.net.URL
+import android.os.StatFs
+import java.util.zip.ZipFile
 import javax.inject.Inject
 
 /**
@@ -40,24 +42,34 @@ class AppUpdateInstaller @Inject constructor() {
         val target = File(dir, "Alerta-EC-update.apk")
         val partial = File(dir, "Alerta-EC-update.apk.part")
 
+        require(asset.bytes <= 0L || StatFs(context.cacheDir.path).availableBytes > asset.bytes + 5L * 1024L * 1024L) {
+            "No hay espacio suficiente para descargar la actualización"
+        }
+        val existingBytes = partial.takeIf { it.exists() }?.length() ?: 0L
         val connection = (URL(asset.downloadLink).openConnection() as HttpURLConnection).apply {
             // No se siguen redirecciones a dominios no autorizados.
             instanceFollowRedirects = false
             connectTimeout = 15_000
             readTimeout = 30_000
+            if (existingBytes > 0L) setRequestProperty("Range", "bytes=$existingBytes-")
         }
+        var completed = false
         try {
             connection.connect()
             val code = connection.responseCode
             if (code !in 200..299) {
                 error("No se pudo descargar la actualización (HTTP $code)")
             }
-            val total = connection.contentLengthLong
-            partial.delete()
+            val append = existingBytes > 0L && code == HttpURLConnection.HTTP_PARTIAL
+            if (!append) {
+                partial.delete()
+            }
+            val initial = if (append) existingBytes else 0L
+            val total = connection.contentLengthLong + initial
             connection.inputStream.use { raw -> BufferedInputStream(raw).use { input ->
-                partial.outputStream().use { output ->
+                partial.outputStream(append = append).use { output ->
                     val buffer = ByteArray(8 * 1024)
-                    var copied = 0L
+                    var copied = initial
                     while (true) {
                         val read = input.read(buffer)
                         if (read == -1) break
@@ -76,9 +88,10 @@ class AppUpdateInstaller @Inject constructor() {
             validateApk(context, partial, release)
             if (target.exists()) target.delete()
             check(partial.renameTo(target)) { "No se pudo conservar la descarga verificada" }
+            completed = true
         } finally {
             connection.disconnect()
-            if (partial.exists()) partial.delete()
+            if (completed && partial.exists()) partial.delete()
         }
         return target
     }
@@ -88,11 +101,16 @@ class AppUpdateInstaller @Inject constructor() {
         "La descarga sin manifiesto firmado está deshabilitada: $url"
     )
 
+    @Suppress("DEPRECATION")
     private fun validateApk(context: Context, file: File, release: Release) {
-        val info = context.packageManager.getPackageArchiveInfo(
-            file.absolutePath,
-            android.content.pm.PackageManager.GET_META_DATA
-        ) ?: error("El archivo descargado no es una APK válida")
+        val archiveFlags = android.content.pm.PackageManager.GET_META_DATA or
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+            } else {
+                android.content.pm.PackageManager.GET_SIGNATURES
+            }
+        val info = context.packageManager.getPackageArchiveInfo(file.absolutePath, archiveFlags)
+            ?: error("El archivo descargado no es una APK válida")
         require(info.packageName == BuildConfig.APPLICATION_ID) {
             "applicationId inesperado en la APK"
         }
@@ -101,6 +119,7 @@ class AppUpdateInstaller @Inject constructor() {
         }
         val expectedCertificate = release.certificateSha256
             ?.takeIf { it.matches(SHA256_PATTERN) }
+            ?.lowercase()
             ?: error("El manifiesto no contiene el certificado esperado")
         val actualCertificate = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
             info.signingInfo?.apkContentsSigners?.firstOrNull()?.let(::certificateSha256)
@@ -110,6 +129,9 @@ class AppUpdateInstaller @Inject constructor() {
         }
         require(actualCertificate == expectedCertificate) {
             "El certificado de la APK no coincide con producción"
+        }
+        require(hasCompatibleAbi(file)) {
+            "La APK no contiene una ABI compatible con este dispositivo"
         }
         release.minimumVersionCode?.let { minimum ->
             require(BuildConfig.VERSION_CODE >= minimum) { "Esta versión no es compatible con la actualización" }
@@ -132,6 +154,16 @@ class AppUpdateInstaller @Inject constructor() {
     private fun certificateSha256(signature: android.content.pm.Signature): String =
         MessageDigest.getInstance("SHA-256").digest(signature.toByteArray())
             .joinToString("") { "%02x".format(it) }
+
+    private fun hasCompatibleAbi(file: File): Boolean {
+        ZipFile(file).use { zip ->
+            val supported = android.os.Build.SUPPORTED_ABIS.toSet()
+            return zip.entries().asSequence().any { entry ->
+                val abi = entry.name.removePrefix("lib/").substringBefore('/')
+                entry.name.startsWith("lib/") && abi in supported
+            } || zip.entries().asSequence().none { it.name.startsWith("lib/") }
+        }
+    }
 
     companion object {
         private const val ALLOWED_DOWNLOAD_PREFIX = "https://clicktvdigital.github.io/Alerta-EC/apk/"

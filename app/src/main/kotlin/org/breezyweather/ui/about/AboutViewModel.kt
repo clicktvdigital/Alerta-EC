@@ -28,6 +28,11 @@ import org.breezyweather.background.updater.interactor.GetApplicationRelease
 import org.breezyweather.background.updater.model.Release
 import org.breezyweather.common.utils.helpers.IntentHelper
 import java.io.File
+import androidx.work.WorkInfo
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import org.breezyweather.background.updater.AppUpdateDownloadWorker
+import org.breezyweather.common.extensions.workManager
 import javax.inject.Inject
 
 @HiltViewModel
@@ -38,8 +43,18 @@ class AboutViewModel @Inject constructor(
 
     internal fun getApkUrl(release: Release): String? = updateInstaller.getApkUrl(release)
 
-    internal fun downloadUpdate(context: Context, release: Release, onProgress: (Int) -> Unit): File {
-        return updateInstaller.download(context, release, onProgress)
+    internal fun enqueueDownload(context: Context, release: Release) {
+        AppUpdateDownloadWorker.enqueue(context, release)
+    }
+
+    internal fun downloadState(context: Context): Flow<WorkInfo?> {
+        return context.workManager
+            .getWorkInfosForUniqueWorkFlow(AppUpdateDownloadWorker.UNIQUE_NAME)
+            .map { it.firstOrNull() }
+    }
+
+    internal fun cancelDownload(context: Context) {
+        AppUpdateDownloadWorker.cancel(context)
     }
 
     internal fun canInstallUpdates(context: Context): Boolean {

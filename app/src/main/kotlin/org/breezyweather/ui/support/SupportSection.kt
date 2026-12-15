@@ -7,8 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
@@ -34,16 +33,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -216,15 +212,11 @@ internal fun SupportSection() {
                 Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (apoyo.marca != null) {
                         PaymentBrand(
-                            resource = if (apoyo.marca == R.drawable.alertaec_marca_pichincha_profesional) {
-                                R.drawable.alertaec_marca_pichincha_sobre_blanco
-                            } else {
-                                apoyo.marca
-                            },
-                            pichincha = apoyo.marca == R.drawable.alertaec_marca_pichincha_profesional,
-                            // Reservar un area comun evita comprimir los textos de marca y
-                            // deja que ContentScale.Fit conserve la proporcion de cada logo.
-                            modifier = Modifier.fillMaxWidth().height(88.dp)
+                            resource = apoyo.marca,
+                            // Cada marca conserva su relación de aspecto y su escala máxima.
+                            // El límite evita que un TV estire los PNG pequeños y permite que
+                            // PayPhone/Binance sean legibles también en teléfono.
+                            modifier = Modifier.fillMaxWidth().height(if (context.isTelevisionDevice()) 112.dp else 96.dp)
                         )
                     }
                     Text(
@@ -431,31 +423,24 @@ private fun enviarOpinion(context: Context, estrellas: Int) {
 @Composable
 private fun PaymentBrand(
     resource: Int,
-    pichincha: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val logo: @Composable () -> Unit = {
+    val isPayPhone = resource == R.drawable.alertaec_marca_payphone
+    val maxWidth = when {
+        isPayPhone -> 420.dp
+        else -> 520.dp
+    }
+    androidx.compose.foundation.layout.Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center,
+    ) {
         Image(
             painter = painterResource(resource),
             contentDescription = null,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .widthIn(max = maxWidth)
+                .fillMaxWidth(),
             contentScale = ContentScale.Fit,
         )
-    }
-    if (pichincha) {
-        // El recurso conserva el logotipo oficial y sus proporciones. El marco se
-        // dibuja fuera de la imagen para garantizar contraste en modo claro y TV.
-        androidx.compose.foundation.layout.Box(
-            modifier = modifier
-                .background(Color.White, RoundedCornerShape(12.dp))
-                .border(2.dp, Color.Black, RoundedCornerShape(12.dp))
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            contentAlignment = Alignment.Center,
-        ) { logo() }
-    } else {
-        androidx.compose.foundation.layout.Box(
-            modifier = modifier,
-            contentAlignment = Alignment.Center,
-        ) { logo() }
     }
 }

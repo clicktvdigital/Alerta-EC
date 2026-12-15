@@ -45,6 +45,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -58,7 +60,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.work.WorkInfo
 import kotlinx.coroutines.launch
+import java.io.File
 import org.breezyweather.BreezyWeather
 import org.breezyweather.BuildConfig
 import org.breezyweather.R
@@ -100,10 +104,31 @@ internal fun AboutScreen(
     val scope = rememberCoroutineScope()
     val isCheckingUpdates = remember { mutableStateOf(false) }
     val pendingUpdate = remember { mutableStateOf<GetApplicationRelease.Result.NewUpdate?>(null) }
-    val downloadProgress = remember { mutableStateOf<Int?>(null) }
+    val downloadedApk = rememberSaveable { mutableStateOf<String?>(null) }
 
     val context = LocalContext.current
     val activity = LocalActivity.current
+
+    val downloadWorkInfo = produceState<WorkInfo?>(initialValue = null) {
+        aboutViewModel.downloadState(context).collect { value = it }
+    }.value
+    val downloadInProgress = downloadWorkInfo?.state == WorkInfo.State.ENQUEUED ||
+        downloadWorkInfo?.state == WorkInfo.State.RUNNING
+
+    LaunchedEffect(downloadWorkInfo?.state) {
+        when (downloadWorkInfo?.state) {
+            WorkInfo.State.SUCCEEDED -> {
+                downloadedApk.value = downloadWorkInfo?.outputData?.getString("apk_path")
+            }
+            WorkInfo.State.FAILED -> {
+                SnackbarHelper.showSnackbar(
+                    downloadWorkInfo?.outputData?.getString("error")
+                        ?: "No se pudo verificar la actualización"
+                )
+            }
+            else -> Unit
+        }
+    }
 
     val linkToOpen = rememberSaveable { mutableStateOf("") }
     val dialogLinkOpenState = rememberSaveable { mutableStateOf(false) }
@@ -275,8 +300,7 @@ internal fun AboutScreen(
                                     }
                                 }
                             } else {
-                                linkToOpen.value = BuildConfig.RELEASES_LINK
-                                dialogLinkOpenState.value = true
+                                SnackbarHelper.showSnackbar("Las actualizaciones integradas no están disponibles")
                             }
                         }
                     )
@@ -423,7 +447,7 @@ internal fun AboutScreen(
 
         pendingUpdate.value?.let { update ->
             AlertDialog(
-                onDismissRequest = { if (downloadProgress.value == null) pendingUpdate.value = null },
+                onDismissRequest = { if (!downloadInProgress) pendingUpdate.value = null },
                 title = { Text("¡Hay una nueva versión disponible!") },
                 text = {
                     Column {
@@ -432,45 +456,55 @@ internal fun AboutScreen(
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(update.release.info.take(2_000))
                         }
-                        downloadProgress.value?.let { progress ->
+                        update.release.getDownloadAsset()?.bytes?.takeIf { it > 0 }?.let { bytes ->
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text("Tamaño de descarga: ${bytes / 1024 / 1024} MB")
+                        }
+                        downloadWorkInfo?.progress?.getInt("progress", -1)?.takeIf { it >= 0 }?.let { progress ->
                             Spacer(modifier = Modifier.height(12.dp))
                             CircularProgressIndicator()
                             Text("Descargando: $progress%")
+                        }
+                        downloadedApk.value?.let {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text("APK verificada: SHA-256, firma, package, versionCode y ABI")
                         }
                     }
                 },
                 confirmButton = {
                     Button(
-                        enabled = downloadProgress.value == null,
+                        enabled = !downloadInProgress,
                         onClick = {
                             scope.launch {
-                                downloadProgress.value = 0
                                 try {
-                                    val apk = withIOContext {
-                                        aboutViewModel.downloadUpdate(context, update.release) { value ->
-                                            scope.launch { downloadProgress.value = value }
+                                    downloadedApk.value?.let { path ->
+                                        val apk = File(path)
+                                        if (!aboutViewModel.canInstallUpdates(context)) {
+                                            context.startActivity(aboutViewModel.unknownSourcesSettingsIntent(context))
+                                        } else {
+                                            context.startActivity(aboutViewModel.installIntent(context, apk))
                                         }
-                                    }
-                                    if (!aboutViewModel.canInstallUpdates(context)) {
-                                        context.startActivity(aboutViewModel.unknownSourcesSettingsIntent(context))
                                     } else {
-                                        context.startActivity(aboutViewModel.installIntent(context, apk))
+                                        aboutViewModel.enqueueDownload(context, update.release)
                                     }
                                 } catch (error: Exception) {
                                     SnackbarHelper.showSnackbar(error.message ?: "No se pudo preparar la actualización")
-                                } finally {
-                                    downloadProgress.value = null
-                                    pendingUpdate.value = null
                                 }
                             }
                         }
-                    ) { Text("Actualizar ahora") }
+                    ) { Text(if (downloadedApk.value == null) "Descargar y actualizar" else "Instalar actualización") }
                 },
                 dismissButton = {
                     TextButton(
-                        enabled = downloadProgress.value == null,
-                        onClick = { pendingUpdate.value = null }
-                    ) { Text("Más tarde") }
+                        onClick = {
+                            if (downloadInProgress) {
+                                aboutViewModel.cancelDownload(context)
+                            } else {
+                                downloadedApk.value = null
+                                pendingUpdate.value = null
+                            }
+                        }
+                    ) { Text(if (downloadInProgress) "Cancelar descarga" else "Más tarde") }
                 }
             )
         }

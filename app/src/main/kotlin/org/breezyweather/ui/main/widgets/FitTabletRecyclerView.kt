@@ -113,6 +113,11 @@ class FitTabletRecyclerView @JvmOverloads constructor(
                         (if (direction == View.FOCUS_DOWN) 1 else -1)
                     TvFocusDiagnostics.scroll("home-recycler", step.toInt())
                     smoothScrollBy(0, step.toInt())
+                } else if (direction == View.FOCUS_LEFT || direction == View.FOCUS_RIGHT) {
+                    val step = resources.displayMetrics.density * 160 *
+                        (if (direction == View.FOCUS_RIGHT) 1 else -1)
+                    TvFocusDiagnostics.scroll("home-recycler-horizontal", step.toInt())
+                    smoothScrollBy(step.toInt(), 0)
                 }
                 // La tecla siempre se consume aquí: el foco no debe salir de la lista
                 // hacia otro panel (por ejemplo "Lugares" a la izquierda).

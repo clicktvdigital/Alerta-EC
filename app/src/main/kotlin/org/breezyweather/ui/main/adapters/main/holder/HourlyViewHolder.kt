@@ -235,6 +235,8 @@ class HourlyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                         com.google.android.material.R.attr.materialButtonStyle
                     ).apply {
                         text = button.name
+                        contentDescription = button.name
+                        isFocusable = true
                         isCheckable = true
                         isChecked = index == trendAdapter.selectedIndex
                         setOnClickListener {

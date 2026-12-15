@@ -47,7 +47,7 @@ class TvListFocusTarget {
     /** Moves focus into the current list. False when no list is registered. */
     fun enterList(): Boolean {
         val target = requester ?: return false
-        return runCatching { target.requestFocus() }.isSuccess
+        return runCatching { target.requestFocus() }.getOrDefault(false)
     }
 }
 

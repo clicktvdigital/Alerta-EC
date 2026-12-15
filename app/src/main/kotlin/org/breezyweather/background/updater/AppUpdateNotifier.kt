@@ -21,13 +21,13 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
-import androidx.core.net.toUri
 import org.breezyweather.R
 import org.breezyweather.background.receiver.NotificationReceiver
 import org.breezyweather.background.updater.model.Release
 import org.breezyweather.common.extensions.notificationBuilder
 import org.breezyweather.common.extensions.notify
 import org.breezyweather.remoteviews.Notifications
+import org.breezyweather.ui.about.AboutActivity
 
 internal class AppUpdateNotifier(
     private val context: Context,
@@ -67,7 +67,8 @@ internal class AppUpdateNotifier(
             release.version,
         )*/
 
-        val releaseIntent = Intent(Intent.ACTION_VIEW, release.releaseLink.toUri()).run {
+        // La notificación lleva a la pantalla interna de Acerca de; nunca abre la landing.
+        val releaseIntent = Intent(context, AboutActivity::class.java).run {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             PendingIntent.getActivity(
                 context,

@@ -23,6 +23,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -357,6 +358,23 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
             return true
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    /**
+     * Routes TV navigation to HomeFragment before Android's global focus search.
+     * Without this bridge the custom Home D-pad router existed but was never called.
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val home = findHomeFragment()?.takeIf { it.isVisible }
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            if (event.keyCode == KeyEvent.KEYCODE_BACK && home?.handleRemoteBack() == true) {
+                return true
+            }
+            if (home?.handleRemoteKey(event) == true) {
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     fun refreshFromRemote() {

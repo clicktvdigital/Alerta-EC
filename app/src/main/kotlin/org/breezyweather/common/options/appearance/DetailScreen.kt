@@ -32,7 +32,7 @@ enum class DetailScreen(
 ) : BaseEnum {
 
     TAG_CONDITIONS("conditions", R.string.conditions, R.drawable.ic_device_thermostat),
-    TAG_FEELS_LIKE("feels_like", R.string.conditions, R.drawable.ic_device_thermostat),
+    TAG_FEELS_LIKE("feels_like", R.string.temperature_feels_like, R.drawable.ic_device_thermostat),
     TAG_WIND("wind", R.string.wind, R.drawable.ic_wind),
     TAG_AIR_QUALITY("air_quality", R.string.air_quality, R.drawable.weather_haze_mini_xml),
     TAG_POLLEN("pollen", R.string.pollen, R.drawable.ic_allergy),
@@ -42,7 +42,7 @@ enum class DetailScreen(
     TAG_PRESSURE("pressure", R.string.pressure, R.drawable.ic_gauge),
     TAG_CLOUD_COVER("cloud_cover", R.string.cloud_cover, R.drawable.ic_cloud),
     TAG_VISIBILITY("visibility", R.string.visibility, R.drawable.ic_eye),
-    TAG_SUN_MOON("sun_moon", R.string.ephemeris, R.drawable.weather_clear_night_mini_xml),
+    TAG_SUN_MOON("sun_moon", R.string.sunshine, R.drawable.weather_clear_night_mini_xml),
     ;
 
     companion object {
@@ -56,7 +56,13 @@ enum class DetailScreen(
                 .filter { detailScreen ->
                     when (detailScreen) {
                         TAG_CONDITIONS -> true // Always displayed
-                        TAG_FEELS_LIKE -> false // never displayed, it’s actually a sub menu of TAG_CONDITIONS
+                        TAG_FEELS_LIKE -> location.weather?.dailyForecast?.any {
+                            it.day?.temperature?.feelsLikeTemperature != null ||
+                                it.night?.temperature?.feelsLikeTemperature != null
+                        } == true ||
+                            location.weather?.hourlyForecast?.any {
+                                it.temperature?.feelsLikeTemperature != null
+                            } == true
                         TAG_PRECIPITATION -> true // Too many conditions
                         TAG_WIND -> location.weather?.dailyForecast?.any {
                             it.day?.wind?.speed != null || it.night?.wind?.speed != null
