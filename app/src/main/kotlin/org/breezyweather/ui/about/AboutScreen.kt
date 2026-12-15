@@ -477,7 +477,8 @@ internal fun AboutScreen(
                         onClick = {
                             scope.launch {
                                 try {
-                                    downloadedApk.value?.let { path ->
+                                    if (downloadedApk.value != null) {
+                                        val path = downloadedApk.value!!
                                         val apk = File(path)
                                         if (!aboutViewModel.canInstallUpdates(context)) {
                                             context.startActivity(aboutViewModel.unknownSourcesSettingsIntent(context))

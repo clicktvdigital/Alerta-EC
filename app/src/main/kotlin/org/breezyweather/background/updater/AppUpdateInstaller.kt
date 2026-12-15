@@ -9,6 +9,7 @@ import org.breezyweather.BuildConfig
 import org.breezyweather.background.updater.model.Release
 import java.io.BufferedInputStream
 import java.io.File
+import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.net.HttpURLConnection
 import java.net.URL
@@ -67,7 +68,7 @@ class AppUpdateInstaller @Inject constructor() {
             val initial = if (append) existingBytes else 0L
             val total = connection.contentLengthLong + initial
             connection.inputStream.use { raw -> BufferedInputStream(raw).use { input ->
-                partial.outputStream(append = append).use { output ->
+                FileOutputStream(partial, append).use { output ->
                     val buffer = ByteArray(8 * 1024)
                     var copied = initial
                     while (true) {
