@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.platform.LocalContext
@@ -212,8 +215,10 @@ internal fun SupportSection() {
             ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (apoyo.marca != null) {
+                        val pichincha = apoyo.marca == R.drawable.alertaec_marca_pichincha_profesional
                         PaymentBrand(
                             resource = apoyo.marca,
+                            pichincha = pichincha,
                             // Cada marca conserva su relación de aspecto y su escala máxima.
                             // El límite evita que un TV estire los PNG pequeños y permite que
                             // PayPhone/Binance sean legibles también en teléfono.
@@ -424,6 +429,7 @@ private fun enviarOpinion(context: Context, estrellas: Int) {
 @Composable
 private fun PaymentBrand(
     resource: Int,
+    pichincha: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -439,7 +445,12 @@ private fun PaymentBrand(
         else -> 520.dp
     }
     androidx.compose.foundation.layout.Box(
-        modifier = modifier,
+        modifier = modifier.then(
+            if (pichincha) Modifier
+                .background(Color.White)
+                .border(2.dp, Color.Black)
+            else Modifier
+        ),
         contentAlignment = Alignment.Center,
     ) {
         Image(
