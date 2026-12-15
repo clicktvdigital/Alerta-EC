@@ -62,6 +62,21 @@ class DailyTrendDisplayTest {
     }
 
     @Test
+    fun completeKeepsConfiguredOrderAndAppendsMissingVariables() = runTest {
+        DailyTrendDisplay.complete(
+            listOf(DailyTrendDisplay.TAG_FEELS_LIKE, DailyTrendDisplay.TAG_WIND)
+        ) shouldBe listOf(
+            DailyTrendDisplay.TAG_FEELS_LIKE,
+            DailyTrendDisplay.TAG_WIND,
+            DailyTrendDisplay.TAG_TEMPERATURE,
+            DailyTrendDisplay.TAG_AIR_QUALITY,
+            DailyTrendDisplay.TAG_UV_INDEX,
+            DailyTrendDisplay.TAG_PRECIPITATION,
+            DailyTrendDisplay.TAG_SUNSHINE,
+        )
+    }
+
+    @Test
     fun getSummary() = runTest {
         val context = mockk<Context>()
         every { context.getString(any()) } returns "Name"

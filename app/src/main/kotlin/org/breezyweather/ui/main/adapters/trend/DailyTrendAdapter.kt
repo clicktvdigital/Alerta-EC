@@ -45,7 +45,7 @@ class DailyTrendAdapter(
 
     var selectedIndex: Int = 0
         set(value) {
-            field = value
+            field = value.coerceIn(0, (adapters.size - 1).coerceAtLeast(0))
             notifyDataSetChanged()
         }
     private var selectedIndexCache = -1
@@ -58,9 +58,7 @@ class DailyTrendAdapter(
         // misma lista de variables válidas; el grupo decide qué queda en
         // primera fila y qué aparece en el menú de overflow.
         val configuredDisplays = SettingsManager.getInstance(activity).dailyTrendDisplayList
-        val displayOrder = (configuredDisplays + DailyTrendDisplay.entries.filter {
-            it !in configuredDisplays
-        }).distinct()
+        val displayOrder = DailyTrendDisplay.complete(configuredDisplays)
         adapters = displayOrder.map {
             when (it) {
                 DailyTrendDisplay.TAG_TEMPERATURE -> DailyTemperatureAdapter(activity, location, provider, tempUnit)
@@ -71,9 +69,9 @@ class DailyTrendAdapter(
                 DailyTrendDisplay.TAG_SUNSHINE -> DailySunshineAdapter(activity, location)
                 DailyTrendDisplay.TAG_FEELS_LIKE -> DailyFeelsLikeAdapter(activity, location, provider, tempUnit)
             }
-        }.filter {
-            it.isValid(location)
         }.toTypedArray()
+        selectedIndex = selectedIndex.coerceIn(0, (adapters.size - 1).coerceAtLeast(0))
+        selectedIndexCache = -1
         notifyDataSetChanged()
     }
 

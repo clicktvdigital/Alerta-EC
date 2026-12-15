@@ -1,0 +1,14 @@
+Respaldo verificable previo a modificaciones de Fase 10.31
+
+69865548858103e2a22203ae6a92e9c74049ecaf17f1c5252800eb2fffca4df7  app/src/main/kotlin/org/breezyweather/ui/main/adapters/main/holder/DailyViewHolder.kt
+ec2b88348593810b0f1895af1e91566c0aa20d11b862977a412d270c1a1a8121  app/src/main/kotlin/org/breezyweather/ui/main/adapters/main/holder/HourlyViewHolder.kt
+f92dc686797bedc146fa0cd3599650c295afd34b230b6616510128f9f69e3f6e  app/src/main/kotlin/org/breezyweather/ui/main/adapters/main/holder/RainNowViewHolder.kt
+d148e9becff366f111c8673abada69c742a1162ee1dd68a8e4189c063c1f960a  app/src/main/kotlin/org/breezyweather/ui/main/adapters/trend/DailyTrendAdapter.kt
+02a5cbd0cfe8cd4f186f1555a6b9ddf9e42781ffc48e5d1a8f4afe32eb57a7c9  app/src/main/kotlin/org/breezyweather/ui/main/adapters/trend/HourlyTrendAdapter.kt
+926495736023734823ee6bbb2f34e3ec3db0087acbbce65507ea4f29d977cdb3  app/src/main/kotlin/org/breezyweather/ui/map/InamhiWmsTiles.kt
+8461e828058fd273c345ee82739541c1d90095d72d74f2130402f2498286c4d3  app/src/main/kotlin/org/breezyweather/ui/map/MapFragment.kt
+
+Archivos que estaban limpios antes de esta fase: SHA-256 del blob correspondiente a HEAD inicial.
+4f1fea0b1e1457b682747935c6c3d7569bcc61bc2d92a0b1d79298c633046c54  app/src/main/kotlin/org/breezyweather/common/options/appearance/DailyTrendDisplay.kt
+90944cc107c8b3b14fc9c958749e73a9b2ff85c1c54f9059c06e0e2e088caebd  app/src/main/kotlin/org/breezyweather/common/options/appearance/HourlyTrendDisplay.kt
+7302287bbce72c155d5ac050c3ead8ccc3375a9133b5a4cb7f1f756bdeb1be27  app/src/main/kotlin/org/breezyweather/remoteviews/presenters/notification/NotificationForecastSummary.kt

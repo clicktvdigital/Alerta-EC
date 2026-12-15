@@ -57,6 +57,11 @@ enum class DailyTrendDisplay(
             }
         }
 
+        /** Completes legacy preferences without changing the user's configured order. */
+        fun complete(configured: List<DailyTrendDisplay>): List<DailyTrendDisplay> {
+            return (configured + entries.filter { it !in configured }).distinct()
+        }
+
         fun getSummary(context: Context, list: List<DailyTrendDisplay>): String {
             return list.joinToString(context.getString(org.breezyweather.unit.R.string.locale_separator)) { item ->
                 item.getName(context)

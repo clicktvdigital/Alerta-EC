@@ -653,14 +653,30 @@ class MapFragment : MainModuleFragment() {
                         try {
                             check(layer !in catalog.errors) { "Invalid WMS time dimension: $layer" }
                             val time = pickInamhiTime(layer, catalog.times[layer].orEmpty(), now)
+                            val center = currentMap?.cameraPosition?.target
+                            val probe = if (time != null && center != null) {
+                                InamhiWmsTiles.probe(layer, time, center.latitude, center.longitude)
+                            } else {
+                                null
+                            }
+                            if (time != null && probe?.hasMeteorologicalPixels != true) {
+                                clearInamhiLayer(layer)
+                                inamhiStates[layer] = InamhiLayerStatus.State(
+                                    InamhiLayerStatus.Phase.NO_DATA,
+                                    time
+                                )
+                                android.util.Log.w(
+                                    "AlertaEcINAMHI",
+                                    "GetMap sin píxeles meteorológicos: $layer " +
+                                        "http=${probe?.httpCode} type=${probe?.contentType} " +
+                                        "bytes=${probe?.byteCount} decoded=${probe?.decoded}"
+                                )
+                                return@forEach
+                            }
                             overlay.apply(layer, time)
-                            // Añadir la fuente y la capa solo demuestra que la solicitud
-                            // fue registrada en el estilo. No demuestra que el proveedor
-                            // haya entregado píxeles meteorológicos; mantener REQUESTED
-                            // evita presentar una capa vacía como visible.
                             inamhiStates[layer] = InamhiLayerStatus.State(
                                 if (time == null) InamhiLayerStatus.Phase.NO_DATA
-                                else InamhiLayerStatus.Phase.REQUESTED,
+                                else InamhiLayerStatus.Phase.DATA_RECEIVED,
                                 time
                             )
                         } catch (error: Exception) {

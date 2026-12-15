@@ -60,6 +60,11 @@ enum class HourlyTrendDisplay(
             }
         }
 
+        /** Completes legacy preferences without changing the user's configured order. */
+        fun complete(configured: List<HourlyTrendDisplay>): List<HourlyTrendDisplay> {
+            return (configured + entries.filter { it !in configured }).distinct()
+        }
+
         fun getSummary(context: Context, list: List<HourlyTrendDisplay>): String {
             return list.joinToString(context.getString(org.breezyweather.unit.R.string.locale_separator)) { item ->
                 item.getName(context)

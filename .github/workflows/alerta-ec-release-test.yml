@@ -1,16 +1,31 @@
-name: Alerta EC - Prueba Release firmada sin publicar
+name: ALERTA EC - Validación cloud Release sin publicar
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - validation/phase-10-4
 
 permissions:
   contents: read
 
+concurrency:
+  group: alerta-ec-release-test-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPECTED_PACKAGE: com.clicktvdigital.alertaec
+  EXPECTED_VERSION: "0.1.33"
+  EXPECTED_VERSION_CODE: "135"
+  EXPECTED_CERT_SHA256: 06badd26afa4dfe2653209d6d4e9431ef4cffbd535c9d55297aa24f8df7a125e
+  ANDROID_PLATFORM: "android-37"
+  ANDROID_BUILD_TOOLS: "37.0.0"
+
 jobs:
   build-and-release:
     if: github.repository == 'clicktvdigital/Alerta-EC'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
     steps:
       - name: Descargar codigo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,25 +63,49 @@ jobs:
               output.write(f"version_code={code.group(1)}\n")
           PYVERSION
 
-      - name: Preparar Java 17
+      - name: Detectar y validar toolchain del proyecto
+        run: |
+          set -eu
+          python3 - <<'PY'
+          from pathlib import Path
+          versions = Path("gradle/libs.versions.toml").read_text(encoding="utf-8")
+          for line in ("agp = \"9.4.0\"", "kotlin = \"2.4.20\""):
+              if line not in versions:
+                  raise SystemExit(f"No se encontró la versión esperada: {line}")
+          android = Path("buildSrc/src/main/kotlin/breezy/buildlogic/AndroidConfig.kt").read_text(encoding="utf-8")
+          for line in ("COMPILE_SDK = 37", "TARGET_SDK = 37", "MIN_SDK = 24"):
+              if line not in android:
+                  raise SystemExit(f"No se encontró la configuración Android esperada: {line}")
+          print("AGP=9.4.0 Kotlin=2.4.20 compileSdk=37 targetSdk=37 minSdk=24")
+          PY
+          test "$(sed -n 's/^distributionUrl=.*gradle-\([^/-]*\)-bin.zip$/\1/p' gradle/wrapper/gradle-wrapper.properties)" = "9.7.1"
+
+      - name: Preparar Java del proyecto
         uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
-          java-version: "17"
+          java-version-file: .github/.java-version
+          cache: gradle
 
       - name: Preparar Android SDK oficial
         uses: android-actions/setup-android@138b5fb1cf087fdb4c5f3c621466fe304d0cf2e3 # v4.0.3
+
+      - name: Cachear plataforma y Build Tools Android
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.android
+            /usr/local/lib/android/sdk/platforms
+            /usr/local/lib/android/sdk/build-tools
+            /usr/local/lib/android/sdk/platform-tools
+          key: android-sdk-${{ runner.os }}-${{ env.ANDROID_PLATFORM }}-${{ env.ANDROID_BUILD_TOOLS }}-v1
 
       - name: Instalar plataforma y Build Tools requeridos
         run: |
           set -eu
           yes | sdkmanager --licenses >/dev/null
-          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
-          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
-          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
-            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
-          fi
-          test -f "$ANDROID_HOME/platforms/android-37/android.jar"
+          sdkmanager "platform-tools" "platforms;${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}"
+          test -f "$ANDROID_HOME/platforms/${ANDROID_PLATFORM}/android.jar"
           test -x "$ANDROID_HOME/build-tools/37.0.0/apksigner"
           test -x "$ANDROID_HOME/build-tools/37.0.0/aapt"
 
@@ -75,7 +114,33 @@ jobs:
         with:
           cache-provider: basic
 
+      - name: Registrar versiones del entorno cloud
+        run: |
+          set -eu
+          mkdir -p build/cloud-logs
+          java -version 2> build/cloud-logs/java-version.txt
+          ./gradlew --version > build/cloud-logs/gradle-version.txt
+          {
+            echo "Java:"; cat build/cloud-logs/java-version.txt
+            echo "Gradle:"; cat build/cloud-logs/gradle-version.txt
+            echo "AGP=9.4.0 Kotlin=2.4.20 compileSdk=37"
+          } > build/cloud-logs/toolchain.txt
+
+      - name: Validar scripts y formato
+        id: static
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mkdir -p build/cloud-logs
+          {
+            python3 scripts/validate_alerta_ec.py
+            python3 scripts/test_alerta_ec_phase6.py
+            python3 -m py_compile scripts/*.py
+            git diff --check
+          } 2>&1 | tee build/cloud-logs/static-validation.log
+
       - name: Comprobar y configurar secretos de firma
+        id: signing
         env:
           KEYSTORE_B64: ${{ secrets.ALERTAEC_KEYSTORE_B64 }}
           STORE_PASSWORD: ${{ secrets.ALERTAEC_STORE_PASSWORD }}
@@ -97,12 +162,44 @@ jobs:
           } >> local.properties
 
       - name: Compilar APK Release
+        id: assemble
+        if: always()
+        continue-on-error: true
         env:
           ALERTAEC_SUPABASE_ANON_KEY: ${{ secrets.ALERTAEC_SUPABASE_ANON_KEY }}
-        run: ./gradlew :app:assembleBasicRelease --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+        run: |
+          set -o pipefail
+          mkdir -p build/cloud-logs
+          ./gradlew :app:assembleBasicRelease --no-daemon --max-workers=2 \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
+            2>&1 | tee build/cloud-logs/assembleBasicRelease.log
+
+      - name: Ejecutar pruebas unitarias BasicDebug
+        id: unit_tests
+        if: always()
+        continue-on-error: true
+        env:
+          ALERTAEC_SUPABASE_ANON_KEY: ${{ secrets.ALERTAEC_SUPABASE_ANON_KEY }}
+        run: |
+          set -o pipefail
+          mkdir -p build/cloud-logs
+          ./gradlew :app:testBasicDebugUnitTest --no-daemon --max-workers=2 \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
+            2>&1 | tee build/cloud-logs/testBasicDebugUnitTest.log
+
+      - name: Ejecutar lint BasicRelease
+        id: lint
+        if: always()
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mkdir -p build/cloud-logs
+          ./gradlew :app:lintBasicRelease --no-daemon --max-workers=2 \
+            2>&1 | tee build/cloud-logs/lintBasicRelease.log
 
       - name: Verificar APK, firma, certificado e identidad
         id: apk
+        if: steps.assemble.outcome == 'success'
         env:
           EXPECTED_CERT_SHA256: 06badd26afa4dfe2653209d6d4e9431ef4cffbd535c9d55297aa24f8df7a125e
           EXPECTED_PACKAGE: com.clicktvdigital.alertaec
@@ -147,6 +244,7 @@ jobs:
             printf '%s\n' "$line" | grep -F "package: name='$EXPECTED_PACKAGE'" >/dev/null || { echo "applicationId inesperado en $split" >&2; exit 1; }
             printf '%s\n' "$line" | grep -F "versionCode='$EXPECTED_VERSION_CODE'" >/dev/null || { echo "versionCode inesperado en $split" >&2; exit 1; }
             printf '%s\n' "$line" | grep -F "versionName='$EXPECTED_VERSION'" >/dev/null || { echo "versionName inesperado en $split" >&2; exit 1; }
+            unzip -l "$split" | grep -E 'ic_launcher|tv_banner|AndroidManifest.xml' >/dev/null || { echo "Recursos de identidad ausentes en $split" >&2; exit 1; }
           done
           cp "$a64" release-assets/alertaec-phone-arm64-v8a.apk
           cp "$v7"  release-assets/alertaec-phone-armeabi-v7a.apk
@@ -154,14 +252,59 @@ jobs:
           cp "$v7"  release-assets/alertaec-tvbox-hd-armeabi-v7a.apk
           (cd release-assets && sha256sum alertaec-phone-arm64-v8a.apk alertaec-phone-armeabi-v7a.apk alertaec-tv-fhd-armeabi-v7a.apk alertaec-tvbox-hd-armeabi-v7a.apk > SHA256SUMS.txt)
 
-      - name: Entregar APK de prueba sin publicar Release
-        uses: actions/upload-artifact@v4
+          "$aapt" dump xmltree "$apk" AndroidManifest.xml > build/cloud-validation-manifest.xml
+          unzip -l "$apk" > build/cloud-apk-contents.txt
+
+      - name: Crear resumen de ejecución cloud
+        if: always()
+        run: |
+          set -eu
+          mkdir -p build/cloud-validation
+          {
+            echo "# ALERTA EC — ejecución cloud Fase 10.32"
+            echo
+            echo "- Repository: $GITHUB_REPOSITORY"
+            echo "- Ref: $GITHUB_REF"
+            echo "- SHA: $GITHUB_SHA"
+            echo "- Runner: $RUNNER_OS"
+            echo "- Java: .github/.java-version"
+            echo "- Gradle: 9.7.1"
+            echo "- AGP: 9.4.0"
+            echo "- Kotlin: 2.4.20"
+            echo "- compileSdk: 37"
+            echo "- Tests: ${{ steps.unit_tests.outcome }}"
+            echo "- Lint: ${{ steps.lint.outcome }}"
+            echo "- Assemble: ${{ steps.assemble.outcome }}"
+            echo "- APK verification: ${{ steps.apk.outcome }}"
+          } > build/cloud-validation/ALERTA_EC_PHASE10_32_CLOUD_BUILD_RUN.md
+
+      - name: Entregar APK, checksums, JUnit, informes y logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ALERTA-EC-v${{ steps.version.outputs.version }}-RELEASE-PRUEBA
+          name: alerta-ec-phase10-32-${{ github.run_number }}
           path: |
             release-assets/Alerta-EC-v${{ steps.version.outputs.version }}.apk
             release-assets/Alerta-EC-v${{ steps.version.outputs.version }}.apk.sha256
             release-assets/alertaec-*.apk
             release-assets/SHA256SUMS.txt
-          if-no-files-found: error
-          retention-days: 7
+            app/build/test-results/**
+            app/build/reports/**
+            build/cloud-logs/**
+            build/cloud-validation/**
+            build/cloud-validation-manifest.xml
+            build/cloud-apk-contents.txt
+            docs/validation/ALERTA_EC_PHASE10_32_CLOUD_BUILD_REPORT.md
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Fallar si la validación cloud no fue completamente exitosa
+        if: always()
+        run: |
+          set -eu
+          test "${{ steps.static.outcome }}" = success
+          test "${{ steps.signing.outcome }}" = success
+          test "${{ steps.unit_tests.outcome }}" = success
+          test "${{ steps.lint.outcome }}" = success
+          test "${{ steps.assemble.outcome }}" = success
+          test "${{ steps.apk.outcome }}" = success

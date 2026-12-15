@@ -23,4 +23,22 @@ class HourlyTrendDisplayTest {
             HourlyTrendDisplay.TAG_FEELS_LIKE
         )
     }
+
+    @Test
+    fun completeKeepsConfiguredOrderAndAppendsMissingVariables() {
+        HourlyTrendDisplay.complete(
+            listOf(HourlyTrendDisplay.TAG_WIND, HourlyTrendDisplay.TAG_PRECIPITATION)
+        ).shouldContainExactly(
+            HourlyTrendDisplay.TAG_WIND,
+            HourlyTrendDisplay.TAG_PRECIPITATION,
+            HourlyTrendDisplay.TAG_TEMPERATURE,
+            HourlyTrendDisplay.TAG_AIR_QUALITY,
+            HourlyTrendDisplay.TAG_UV_INDEX,
+            HourlyTrendDisplay.TAG_FEELS_LIKE,
+            HourlyTrendDisplay.TAG_HUMIDITY,
+            HourlyTrendDisplay.TAG_PRESSURE,
+            HourlyTrendDisplay.TAG_CLOUD_COVER,
+            HourlyTrendDisplay.TAG_VISIBILITY,
+        )
+    }
 }

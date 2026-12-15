@@ -75,13 +75,15 @@ class DailyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
         val trendAdapter = DailyTrendAdapter(activity, trendRecyclerView).apply {
             bindData(location)
         }
-        val buttonList: MutableList<ButtonAdapter.Button> = trendAdapter.adapters.map {
+        val baseNames = trendAdapter.adapters.map { it.getDisplayName(activity) }
+        val buttonList: MutableList<ButtonAdapter.Button> = trendAdapter.adapters.map { adapter ->
             object : ButtonAdapter.Button {
-                override val name = it.getDisplayName(activity)
+                override val name = adapter.getDisplayName(activity) +
+                    if (adapter.isValid(location)) "" else " · sin datos"
             }
         }.toMutableList()
         selectedTab?.let { tab ->
-            buttonList.indexOfFirst { it.name == tab }.let {
+            baseNames.indexOf(tab).let {
                 if (it >= 0) {
                     trendAdapter.selectedIndex = it
                 } else {
@@ -125,7 +127,7 @@ class DailyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                         isChecked = index == trendAdapter.selectedIndex
                         setOnClickListener {
                             trendAdapter.selectedIndex = index
-                            setSelectedTab(button.name)
+                            setSelectedTab(baseNames[index])
                             buttonGroup.children
                                 .filter { it is MaterialButton && it.tag != MaterialButtonGroup.OVERFLOW_BUTTON_TAG }
                                 .forEach { button ->

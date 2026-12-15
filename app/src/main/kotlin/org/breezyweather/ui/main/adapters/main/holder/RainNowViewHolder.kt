@@ -258,6 +258,19 @@ class RainNowViewHolder(
                     risk.reasons.forEach {
                         Text("• $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
                     }
+                    val forecastUpdatedAt = location.weather?.base?.forecastUpdateTime
+                    val updateText = forecastUpdatedAt?.let {
+                        SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).apply {
+                            timeZone = location.timeZone
+                        }.format(it)
+                    } ?: "sin fecha de actualización"
+                    Text(
+                        "Fuente del pronóstico: ${location.forecastSource}; " +
+                            "actualizado: $updateText; " +
+                            "coordenadas: ${String.format(Locale.US, "%.5f, %.5f", location.latitude, location.longitude)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Text(
                         AlertaEcRainRisk.Level.entries.joinToString("\n") { "${it.emoji} ${it.label}: ${it.advice}" },
                         style = MaterialTheme.typography.bodySmall,

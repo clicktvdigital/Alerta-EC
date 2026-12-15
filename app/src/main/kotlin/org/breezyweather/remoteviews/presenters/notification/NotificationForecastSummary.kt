@@ -65,8 +65,14 @@ internal class NotificationForecastSummary(context: Context, location: Location)
     }.ifBlank { compact }
     val recommendation: String = when {
         phenomenon.contains("tormenta", ignoreCase = true) -> "Precaución: evita espacios abiertos durante la tormenta."
-        (hour?.precipitation?.total?.inMillimeters ?: 0.0) >= 3.0 -> "Lleva paraguas o impermeable y conduce con precaución."
-        (hour?.precipitationProbability?.total?.inPercent ?: 0.0) >= 60.0 -> "Lleva paraguas por la probabilidad de lluvia."
+        hour?.precipitation?.total?.inMillimeters
+            ?.takeIf { it.isFinite() && it >= 0.0 }
+            ?.let { it >= 3.0 } == true ->
+            "Lleva paraguas o impermeable y conduce con precaución."
+        hour?.precipitationProbability?.total?.inPercent
+            ?.takeIf { it.isFinite() && it in 0.0..100.0 }
+            ?.let { it >= 60.0 } == true ->
+            "Lleva paraguas por la probabilidad de lluvia."
         uvIndex != null && uvIndex >= 3.0 -> AlertaEcUvGuidance.recommendation(uvIndex)!!
         actualTemperature?.inCelsius?.let { it <= 13.0 } == true -> "Noche fresca: lleva una chompa o chaqueta ligera."
         else -> "Condiciones normales: mantente atento a la evolución del clima."
