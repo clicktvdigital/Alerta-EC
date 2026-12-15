@@ -19,7 +19,10 @@ internal object InamhiWmsTiles {
             "FORMAT=image/png",
             "TRANSPARENT=TRUE",
             "TILED=TRUE",
-            "EXCEPTIONS=BLANK",
+            // No ocultar errores del proveedor como teselas transparentes:
+            // MapLibre debe recibir una respuesta diagnóstica si INAMHI no
+            // puede generar la imagen solicitada.
+            "EXCEPTIONS=INIMAGE",
             "TIME=" + URLEncoder.encode(time.toString(), "UTF-8")
         )
         return InamhiLayers.WMS_URL + "?" + params.joinToString("&")

@@ -13,15 +13,14 @@ class HourlyTrendDisplayTest {
     }
 
     @Test
-    fun storedSelectorDropsUnknownEntriesWithoutDuplicatingKnownOnes() {
+    fun storedSelectorDropsUnknownEntriesAndDeduplicatesKnownOnes() {
         val list = HourlyTrendDisplay.toHourlyTrendDisplayList(
             "precipitation&feels_like&unknown&precipitation"
         )
 
         list shouldBe listOf(
             HourlyTrendDisplay.TAG_PRECIPITATION,
-            HourlyTrendDisplay.TAG_FEELS_LIKE,
-            HourlyTrendDisplay.TAG_PRECIPITATION
+            HourlyTrendDisplay.TAG_FEELS_LIKE
         )
     }
 }

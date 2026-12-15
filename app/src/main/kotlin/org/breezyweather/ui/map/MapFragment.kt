@@ -792,7 +792,9 @@ class MapFragment : MainModuleFragment() {
             val d = resources.displayMetrics.density
             panel.removeAllViews()
             panel.addView(android.widget.TextView(contexto).apply {
-                text = leyenda.title + if (leyenda.unit.isNotEmpty()) " (${leyenda.unit})" else ""
+                text = leyenda.title +
+                    (if (leyenda.unit.isNotEmpty()) " (${leyenda.unit})" else "") +
+                    (if (leyenda.official) "" else " · orientativa")
                 textSize = 11f
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(android.graphics.Color.WHITE)
@@ -834,6 +836,20 @@ class MapFragment : MainModuleFragment() {
                 })
             }
             panel.visibility = View.VISIBLE
+            positionLegendPanel()
+        }
+    }
+
+    /** Mantiene la leyenda debajo de la dirección, respetando su altura real. */
+    private fun positionLegendPanel() {
+        val panel = legendPanel ?: return
+        val address = addressLabel ?: return
+        val params = panel.layoutParams as? android.widget.FrameLayout.LayoutParams ?: return
+        val gap = (8f * resources.displayMetrics.density).toInt()
+        val top = address.bottom + gap
+        if (params.topMargin != top) {
+            params.topMargin = top
+            panel.layoutParams = params
         }
     }
 
@@ -1100,6 +1116,9 @@ class MapFragment : MainModuleFragment() {
             addView(legendPanel, android.widget.FrameLayout.LayoutParams(
                 -2, -2, android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
             ).apply { topMargin = (8 * d).toInt() })
+            addressLabel?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                positionLegendPanel()
+            }
             // D-pad: neon focus on every control; Up from the satellite row reaches the zoom buttons.
             neonAll(panel)
             neonAll(zoomColumn)

@@ -7,8 +7,9 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 EXPECTED_PACKAGE = "com.clicktvdigital.alertaec"
-EXPECTED_VERSION = "0.1.31"
-EXPECTED_CODE = 133
+EXPECTED_VERSION = "0.1.33"
+EXPECTED_CODE = 135
+EXPECTED_CERTIFICATE = "06badd26afa4dfe2653209d6d4e9431ef4cffbd535c9d55297aa24f8df7a125e"
 PROFILES = {"celular", "celular-v7", "tv", "tvbox"}
 
 
@@ -48,6 +49,8 @@ def main() -> int:
             return 2
         check("version pública esperada", manifest.get("version") == EXPECTED_VERSION, str(manifest.get("version")))
         check("versionCode público esperado", manifest.get("version_code") == EXPECTED_CODE, str(manifest.get("version_code")))
+        check("certificado de producción publicado", manifest.get("certificate_sha256") == EXPECTED_CERTIFICATE)
+        check("min_version_code presente", isinstance(manifest.get("min_version_code"), int) and manifest.get("min_version_code") > 0)
         profiles = {item.get("perfil"): item for item in manifest.get("perfiles", [])}
         check("cuatro perfiles publicados", set(profiles) == PROFILES, repr(sorted(profiles)))
         for profile, item in profiles.items():

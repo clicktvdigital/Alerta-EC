@@ -13,7 +13,12 @@ import org.json.JSONObject
  */
 internal object InamhiLegend {
     data class Entry(val value: String, val color: Int)
-    data class Legend(val title: String, val unit: String, val entries: List<Entry>)
+    data class Legend(
+        val title: String,
+        val unit: String,
+        val entries: List<Entry>,
+        val official: Boolean = true,
+    )
 
     private val cache = HashMap<String, Legend>()
 
@@ -83,7 +88,8 @@ internal object InamhiLegend {
         } finally {
             connection.disconnect()
         }
-        val result = legend?.takeIf { it.entries.isNotEmpty() } ?: fallback(layer)
+        val result = legend?.takeIf { it.entries.isNotEmpty() }
+            ?: fallback(layer).copy(official = false)
         synchronized(cache) { cache[layer] = result }
         result
     }

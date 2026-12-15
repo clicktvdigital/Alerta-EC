@@ -45,7 +45,7 @@ enum class DailyTrendDisplay(
             try {
                 value.split("&").toTypedArray().mapNotNull { cardId ->
                     entries.firstOrNull { it.id == cardId }
-                }
+                }.distinct()
             } catch (e: Exception) {
                 entries.toMutableList()
             }

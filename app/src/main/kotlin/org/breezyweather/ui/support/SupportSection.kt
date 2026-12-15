@@ -217,7 +217,7 @@ internal fun SupportSection() {
                             // Cada marca conserva su relación de aspecto y su escala máxima.
                             // El límite evita que un TV estire los PNG pequeños y permite que
                             // PayPhone/Binance sean legibles también en teléfono.
-                            modifier = Modifier.fillMaxWidth().height(if (context.isTelevisionDevice()) 112.dp else 96.dp)
+                            modifier = Modifier.fillMaxWidth().height(if (context.isTelevisionDevice()) 156.dp else 128.dp)
                         )
                     }
                     Text(
@@ -447,7 +447,8 @@ private fun PaymentBrand(
             contentDescription = null,
             modifier = Modifier
                 .widthIn(max = maxWidth)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .heightIn(min = if (isTelevision) 88.dp else 72.dp),
             contentScale = ContentScale.Fit,
         )
     }

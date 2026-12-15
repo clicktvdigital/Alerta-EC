@@ -41,6 +41,19 @@ class InamhiLayerStatusTest {
         assertFalse(text.contains("18/10/2026"))
         assertFalse(text.contains("pronóstico para"))
     }
+
+    @Test
+    fun receivedDataDoesNotClaimRenderedPixels() {
+        val text = InamhiLayerStatus.describe(
+            "Lluvia",
+            true,
+            InamhiLayerStatus.State(InamhiLayerStatus.Phase.DATA_RECEIVED, now),
+            now,
+        )
+        assertTrue(text.contains("datos WMS recibidos"))
+        assertTrue(text.contains("renderizado pendiente"))
+        assertFalse(text.contains("teselas WMS activas"))
+    }
     @Test
     fun refreshAndErrorRetainOnlyUnexpiredForecasts() {
         val initial = InamhiLayerStatus.State(InamhiLayerStatus.Phase.REQUESTED, now.plusSeconds(30))

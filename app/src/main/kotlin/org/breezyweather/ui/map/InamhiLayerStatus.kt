@@ -6,7 +6,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 internal object InamhiLayerStatus {
-    enum class Phase { WAITING, LOADING, REQUESTED, VISIBLE, NO_DATA, EXPIRED, ERROR }
+    enum class Phase { WAITING, LOADING, REQUESTED, DATA_RECEIVED, VISIBLE, NO_DATA, EXPIRED, ERROR }
 
     data class State(val phase: Phase = Phase.WAITING, val forecastTime: Instant? = null)
 
@@ -29,6 +29,8 @@ internal object InamhiLayerStatus {
                     "teselas solicitadas, visualización no confirmada"
             state.phase == Phase.VISIBLE && time != null ->
                 "visible para ${formatter.format(time)} (UTC−5, hora continental); teselas WMS activas"
+            state.phase == Phase.DATA_RECEIVED && time != null ->
+                "datos WMS recibidos para ${formatter.format(time)} (UTC−5); renderizado pendiente"
             state.phase == Phase.REQUESTED && time != null ->
                 "pronóstico para ${formatter.format(time)} (UTC−5, hora continental); " +
                     "teselas solicitadas, visualización no confirmada"

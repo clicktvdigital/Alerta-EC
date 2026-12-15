@@ -54,7 +54,14 @@ class DailyTrendAdapter(
         val provider = ResourcesProviderFactory.newInstance
         val tempUnit = SettingsManager.getInstance(activity).getTemperatureUnit(activity)
 
-        adapters = SettingsManager.getInstance(activity).dailyTrendDisplayList.map {
+        // Completar preferencias antiguas para que teléfono y TV reciban la
+        // misma lista de variables válidas; el grupo decide qué queda en
+        // primera fila y qué aparece en el menú de overflow.
+        val configuredDisplays = SettingsManager.getInstance(activity).dailyTrendDisplayList
+        val displayOrder = (configuredDisplays + DailyTrendDisplay.entries.filter {
+            it !in configuredDisplays
+        }).distinct()
+        adapters = displayOrder.map {
             when (it) {
                 DailyTrendDisplay.TAG_TEMPERATURE -> DailyTemperatureAdapter(activity, location, provider, tempUnit)
                 DailyTrendDisplay.TAG_AIR_QUALITY -> DailyAirQualityAdapter(activity, location)

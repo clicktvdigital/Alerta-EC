@@ -54,6 +54,14 @@ class DailyTrendDisplayTest {
     }
 
     @Test
+    fun storedSelectorDeduplicatesKnownEntries() = runTest {
+        DailyTrendDisplay.toDailyTrendDisplayList("temperature&wind&temperature") shouldBe listOf(
+            DailyTrendDisplay.TAG_TEMPERATURE,
+            DailyTrendDisplay.TAG_WIND,
+        )
+    }
+
+    @Test
     fun getSummary() = runTest {
         val context = mockk<Context>()
         every { context.getString(any()) } returns "Name"

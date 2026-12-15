@@ -61,9 +61,16 @@ class HourlyTrendAdapter(
         val provider = ResourcesProviderFactory.newInstance
         val tempUnit = SettingsManager.getInstance(activity).getTemperatureUnit(activity)
 
-        adapters = SettingsManager.getInstance(activity).hourlyTrendDisplayList.sortedBy {
+        // Las versiones anteriores podían guardar solo dos variables. No debemos
+        // interpretar esa preferencia histórica como una lista exclusiva: las
+        // variables válidas restantes deben seguir disponibles en overflow.
+        val configuredDisplays = SettingsManager.getInstance(activity).hourlyTrendDisplayList
+        val displayOrder = (configuredDisplays + HourlyTrendDisplay.entries.filter {
+            it !in configuredDisplays
+        }).distinct().sortedBy {
             if (it == HourlyTrendDisplay.TAG_PRECIPITATION) 0 else 1
-        }.map {
+        }
+        adapters = displayOrder.map {
             when (it) {
                 HourlyTrendDisplay.TAG_TEMPERATURE -> HourlyTemperatureAdapter(activity, location, provider, tempUnit)
                 HourlyTrendDisplay.TAG_AIR_QUALITY -> HourlyAirQualityAdapter(activity, location)

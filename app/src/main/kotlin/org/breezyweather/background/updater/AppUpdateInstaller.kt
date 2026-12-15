@@ -39,6 +39,18 @@ class AppUpdateInstaller @Inject constructor() {
         require(asset.sha256.matches(SHA256_PATTERN)) {
             "El manifiesto no contiene un SHA-256 válido"
         }
+        require(asset.bytes > 0L) {
+            "El manifiesto no contiene el tamaño de la APK"
+        }
+        require(release.version.isNotBlank()) {
+            "El manifiesto no contiene una versión"
+        }
+        require(release.versionCode != null && release.versionCode > BuildConfig.VERSION_CODE) {
+            "El manifiesto no contiene un versionCode superior"
+        }
+        require(release.certificateSha256?.lowercase() == PRODUCTION_CERTIFICATE_SHA256) {
+            "El manifiesto no contiene el certificado de producción fijado"
+        }
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
         val target = File(dir, "Alerta-EC-update.apk")
         val partial = File(dir, "Alerta-EC-update.apk.part")
@@ -118,17 +130,18 @@ class AppUpdateInstaller @Inject constructor() {
         require(info.longVersionCode > BuildConfig.VERSION_CODE) {
             "La actualización no tiene un versionCode superior"
         }
-        val expectedCertificate = release.certificateSha256
-            ?.takeIf { it.matches(SHA256_PATTERN) }
-            ?.lowercase()
-            ?: error("El manifiesto no contiene el certificado esperado")
+        val declaredVersionCode = release.versionCode
+            ?: error("El manifiesto no contiene versionCode")
+        require(info.longVersionCode == declaredVersionCode) {
+            "El versionCode de la APK no coincide con el manifiesto"
+        }
         val actualCertificate = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
             info.signingInfo?.apkContentsSigners?.firstOrNull()?.let(::certificateSha256)
         } else {
             @Suppress("DEPRECATION")
             info.signatures?.firstOrNull()?.let(::certificateSha256)
         }
-        require(actualCertificate == expectedCertificate) {
+        require(actualCertificate == PRODUCTION_CERTIFICATE_SHA256) {
             "El certificado de la APK no coincide con producción"
         }
         require(hasCompatibleAbi(file)) {
@@ -169,6 +182,9 @@ class AppUpdateInstaller @Inject constructor() {
     companion object {
         private const val ALLOWED_DOWNLOAD_PREFIX = "https://clicktvdigital.github.io/Alerta-EC/apk/"
         private val SHA256_PATTERN = Regex("[0-9a-f]{64}")
+        // Pin local de confianza; nunca se sustituye por el valor recibido del manifiesto.
+        private const val PRODUCTION_CERTIFICATE_SHA256 =
+            "06badd26afa4dfe2653209d6d4e9431ef4cffbd535c9d55297aa24f8df7a125e"
     }
 
     fun canInstallPackages(context: Context): Boolean {
