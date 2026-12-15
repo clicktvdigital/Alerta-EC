@@ -6,7 +6,9 @@ Package: `com.clicktvdigital.alertaec`
 
 ## Causa identificada
 
-Los dos presenters de la notificación de widget (`WidgetNotificationIMP` y `NativeWidgetNotificationIMP`) enviaban un bitmap dinámico de temperatura como `smallIcon`, o usaban el recurso del launcher monocromático como fallback. Android y algunos launchers OEM pueden enmascarar esos recursos como icono genérico. El launcher es un camino separado: el manifest declara `@mipmap/ic_launcher` y `@mipmap/ic_launcher_round`, con recursos adaptativos en `res_fork`; no se modificó sin evidencia de un APK nuevo.
+Los dos presenters de la notificación de widget (`WidgetNotificationIMP` y `NativeWidgetNotificationIMP`) enviaban un bitmap dinámico de temperatura como `smallIcon`, o usaban el recurso del launcher monocromático como fallback. Android y algunos launchers OEM pueden enmascarar esos recursos como icono genérico.
+
+La comprobación de la APK cloud `49586811356` demostró además que `BasicRelease` toma `src/res_breezy` (`Config.isBreezy=true`), no `src/res_fork`. Ese source set todavía empaquetaba el icono meteorológico genérico. En Samsung, la captura real `artifacts/phase-10-28-evidence/samsung/alerta_10_28_samsung_postback.png` mostró el robot Android en el launcher.
 
 ## Corrección aplicada
 
@@ -23,6 +25,8 @@ Los dos presenters de la notificación de widget (`WidgetNotificationIMP` y `Nat
 - `app/src/res_fork/mipmap-anydpi-v26/ic_launcher.xml` y `ic_launcher_round.xml`.
 - `app/src/res_fork/drawable/ic_launcher_foreground.png` y `ic_launcher_foreground_safe.xml`.
 - `app/src/res_fork/drawable/ic_launcher_monochrome.xml`.
+- `app/src/res_breezy/mipmap-anydpi-v26/ic_launcher.xml` y `ic_launcher_round.xml` ahora apuntan al foreground seguro del cóndor.
+- `app/src/res_breezy/drawable/ic_launcher_foreground.png`, `ic_launcher_foreground_safe.xml`, `ic_launcher_background.xml` y los fallbacks por densidad reutilizan el arte existente de `res_fork`.
 - `app/src/main/res/drawable/ic_notification_weather.xml` y los iconos meteorológicos monocromáticos por fenómeno.
 
 ## Validación
@@ -32,8 +36,10 @@ Los dos presenters de la notificación de widget (`WidgetNotificationIMP` y `Nat
 - `git diff --check`: APROBADO.
 - `scripts/validate_alerta_ec.py`: APROBADO.
 - JVM local: BLOQUEADA por `SDK location not found`; no se declaró aprobada.
-- APK nueva: PENDIENTE de compilación cloud.
-- Instalación física de esta corrección: PENDIENTE; la APK 0.1.33/135 instalada es anterior a estos cambios.
+- APK cloud `49586811356`: APROBADA antes de esta corrección de recursos; package/version/firma/ABI/hash verificados.
+- Instalación física de `49586811356`: APROBADA con `adb install -r` en Samsung y Skyworth, pero la captura de Samsung confirmó que el icono seguía genérico.
+- Nueva compilación que contiene esta corrección: PENDIENTE.
+- Nueva comprobación física del launcher, small icon y notificación expandida: PENDIENTE.
 
 ## Evidencia física
 
@@ -49,4 +55,4 @@ No se modificaron package, versionCode, certificado, keystore, secretos ni manif
 
 ## Estado
 
-**PARCIALMENTE IMPLEMENTADO / PENDIENTE DE COMPILACIÓN EVIDENCIA FÍSICA.**
+**CORRECCIÓN DE CÓDIGO PREPARADA / VALIDACIÓN FÍSICA DEL ICONO PENDIENTE.**

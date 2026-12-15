@@ -61,4 +61,16 @@ El `smallIcon` ya no usa bitmaps de temperatura ni el icono adaptativo. Usa `ic_
 
 ## Dictamen
 
-**IMPLEMENTACIÓN LOCAL PARCIALMENTE APROBADA; VALIDACIÓN FÍSICA Y CLOUD PENDIENTES.**
+## Validación cloud y física actualizada
+
+- Workflow exclusivo `alerta-ec-release-test.yml`, ejecución `49586811356`, commit `bafd7a663`: APROBADO.
+- APK ARM64: hash `fff76eca84e7fe9977b898e277a61be21a384a219011d7de45a45d062a1fac7d`; APK ARMv7: hash `3ac1fd3ee264737c85bbb6604c7233e1c8179329ce79b6fce115b2b98d4fec45`.
+- Package `com.clicktvdigital.alertaec`, versión `0.1.33`, versionCode `135`, certificado SHA-256 de producción verificado: `06badd26afa4dfe2653209d6d4e9431ef4cffbd535c9d55297aa24f8df7a125e`.
+- Instalación `adb install -r`: Samsung y Skyworth APROBADA, conservando datos.
+- Home y datos meteorológicos visibles: Skyworth APROBADO; Samsung quedó en launcher tras la secuencia de prueba y no se declara aprobado el flujo de introducción/Omitir.
+- TTS real y notificación meteorológica visual expandida: PENDIENTES; no se ejecutó una emisión controlada que permita aprobarlas.
+- Icono launcher: FALLIDO en la APK `49586811356`; Samsung mostró el robot Android. Se corrigió el source set `res_breezy` después de esa evidencia; requiere nueva APK y nueva instalación.
+
+## Dictamen
+
+**IMPLEMENTACIÓN DEL MOTOR UV/VOZ/NOTIFICACIÓN PARCIALMENTE APROBADA; VALIDACIÓN DEL ICONO, TTS REAL Y NOTIFICACIÓN VISUAL PENDIENTES.**
