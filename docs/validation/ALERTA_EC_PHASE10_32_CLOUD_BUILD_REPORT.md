@@ -17,7 +17,7 @@ Se mejoró exclusivamente `.github/workflows/alerta-ec-release-test.yml`:
 - Kotlin `2.4.20`.
 - Android Gradle Plugin `9.4.0`.
 - `compileSdk`/`targetSdk` 37 y `minSdk` 24.
-- Android SDK platform `android-37` y Build Tools `37.0.0`.
+- Android SDK package `platforms;android-37.0`, con alias local `android-37`, y Build Tools `37.0.0`.
 - Caché de Gradle y caché de plataforma/Build Tools Android.
 - Instalación automática de licencias y dependencias Android.
 - Pruebas `:app:testBasicDebugUnitTest`.
