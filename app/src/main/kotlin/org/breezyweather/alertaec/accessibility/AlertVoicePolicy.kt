@@ -113,7 +113,7 @@ internal object AlertVoicePolicy {
         val futureRain = rainStartMillis?.takeIf { it > nowMillis }
         if (futureRain != null && zone != null) {
             val time = SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).apply {
-                timeZone = zone
+                this.timeZone = zone
             }.format(Date(futureRain))
             val hours = ((futureRain - nowMillis) / 3_600_000.0).let { String.format(java.util.Locale.ROOT, "%.1f", it) }
             parts += "Se prevé lluvia aproximadamente a las $time, en unas $hours horas."
