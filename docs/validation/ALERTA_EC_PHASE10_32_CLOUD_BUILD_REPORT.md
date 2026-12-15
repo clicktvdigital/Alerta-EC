@@ -1,6 +1,6 @@
 # ALERTA EC — Fase 10.32: migración de compilación y validación a la nube
 
-Estado del cambio local: **CONFIGURADO; ejecución remota pendiente**
+Estado del cambio local: **VALIDADO EN GITHUB ACTIONS; VALIDACIÓN FÍSICA PENDIENTE**
 Rama: `validation/phase-10-4`
 Versión conservada: `0.1.33` / `versionCode 135`
 Informe base: `docs/validation/ALERTA_EC_PHASE10_31_FINAL_REPORT.md`
@@ -48,18 +48,33 @@ Los secretos de firma sólo se leen en GitHub Actions, se escriben en `local.pro
 
 ## Resultado de compilación remota
 
-**PENDIENTE.** Todavía no se ha ejecutado el workflow en GitHub Actions, por lo que no existe resultado remoto, APK candidata ni SHA-256 verificable en esta fase local.
+**APROBADO.** Run [49639941771](https://github.com/clicktvdigital/Alerta-EC/actions/runs/49639941771), commit `8b122a615822aaa99e2974bfa41586be5bdeaa8f`.
+
+- Validación estática: **40/40 APROBADA**.
+- `assembleBasicRelease`: **APROBADO**.
+- `testBasicDebugUnitTest`: **APROBADO**, 342 pruebas completadas.
+- `lintBasicRelease`: **APROBADO**.
+- Firma, certificado, manifest, package, versiones, iconos y splits ABI: **APROBADOS por el workflow**.
+- Artefactos cloud: **APROBADOS y retenidos 14 días**.
 
 ## APK generado y SHA-256
 
-**PENDIENTE.** Se generarán y publicarán únicamente cuando el workflow cloud complete `assembleBasicRelease` y la verificación de firma. No se inventan hashes ni se reutilizan artefactos históricos.
+**APROBADO.** Artefacto `alerta-ec-phase10-32-143`:
+
+```text
+90385b76bdb396f8b24191f51013d75b9660b3c9cb4fdf3d84a92f1085eda5a5  alertaec-phone-arm64-v8a.apk
+832062be28d2e68fad784efc635e0c15f80e62cccf8ed31425a9691722c91f7c  alertaec-phone-armeabi-v7a.apk
+832062be28d2e68fad784efc635e0c15f80e62cccf8ed31425a9691722c91f7c  alertaec-tv-fhd-armeabi-v7a.apk
+832062be28d2e68fad784efc635e0c15f80e62cccf8ed31425a9691722c91f7c  alertaec-tvbox-hd-armeabi-v7a.apk
+```
+
+El APK universal verificado conserva `com.clicktvdigital.alertaec`, `versionName 0.1.33`, `versionCode 135` y el certificado de producción esperado `06badd26afa4dfe2653209d6d4e9431ef4cffbd535c9d55297aa24f8df7a125e`.
 
 ## Bloqueos
 
-- Requiere ejecutar el workflow en GitHub Actions con los secretos existentes de firma configurados.
-- Si falta cualquiera de `ALERTAEC_KEYSTORE_B64`, `ALERTAEC_STORE_PASSWORD` o `ALERTAEC_KEY_PASSWORD`, la compilación se marcará como fallida y conservará logs/reportes.
 - La validación física Samsung/Skyworth no forma parte de GitHub Actions y sigue pendiente.
+- El runner mostró la advertencia deprecación de Node.js 20 para `actions/cache@v4`; no bloqueó la ejecución.
 
 ## Protección aplicada
 
-No se ejecutó Gradle en Termux, no se instaló SDK local, no se usó `clean`, `git reset` ni `git clean`, no se modificaron versiones, package, firma, secretos ni archivos funcionales de la fase 10.30/10.31. No se hizo push ni publicación.
+No se ejecutó Gradle en Termux, no se instaló SDK local, no se usó `clean`, `git reset` ni `git clean`, no se modificaron versiones, package, firma, secretos ni OTA. Se hicieron pushes explícitamente autorizados a `validation/phase-10-4`; no se publicó Release.
