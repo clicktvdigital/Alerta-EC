@@ -68,7 +68,7 @@ private val apoyos = listOf(
     ),
     Apoyo(
         "Banco Pichincha", "Cuenta de Banco Pichincha · cobro por Deuna",
-        R.drawable.alertaec_qr_pichincha, R.drawable.alertaec_marca_pichincha_profesional,
+        R.drawable.alertaec_qr_pichincha, R.drawable.alertaec_marca_pichincha_sobre_blanco,
         "https://pagar.deuna.app/H92p/person?id=v1e_WT373U4AKPZ46YWW"
     ),
     Apoyo(
@@ -215,7 +215,8 @@ internal fun SupportSection() {
             ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (apoyo.marca != null) {
-                        val pichincha = apoyo.marca == R.drawable.alertaec_marca_pichincha_profesional
+                        val pichincha = apoyo.marca == R.drawable.alertaec_marca_pichincha_profesional ||
+                            apoyo.marca == R.drawable.alertaec_marca_pichincha_sobre_blanco
                         PaymentBrand(
                             resource = apoyo.marca,
                             pichincha = pichincha,
