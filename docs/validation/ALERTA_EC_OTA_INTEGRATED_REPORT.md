@@ -9,7 +9,7 @@ Versión local: `0.1.33` / `versionCode 135`
 
 Se implementó el flujo OTA interno sobre el código local, sin abrir la landing page desde la notificación ni desde el botón de actualización. La descarga se ejecuta mediante WorkManager, conserva una descarga parcial para reanudación y valida el archivo antes de entregar el APK al instalador oficial de Android.
 
-La validación no puede declararse completa todavía: el entorno no tiene un Android SDK válido (`ANDROID_HOME` no definido y no existe `local.properties` con `sdk.dir`). Por ello no se pudo compilar la aplicación Android, generar una APK corregida ni instalarla en los dispositivos. No se publicó ninguna Release y no se modificaron applicationId, firma, secretos, keystores ni datos físicos.
+La validación local no podía compilar por falta de SDK, pero la compilación cloud posterior generó y verificó la APK candidata. La validación OTA completa sigue pendiente porque el manifiesto oficial no ofrece una versión superior a `0.1.33`; no se publicó ninguna Release y no se modificaron applicationId, firma, secretos, keystores ni datos físicos.
 
 ## Cambios implementados
 
@@ -52,7 +52,7 @@ No se implementó instalación silenciosa, downgrade, bypass de Play Protect ni 
 | JVM aislada | APROBADA | `cd alerta-ec-jvm-validation && ../gradlew test --console=plain`; `BUILD SUCCESSFUL`. |
 | Pruebas Android `:app:testBasicDebugUnitTest` | BLOQUEADA | Falló antes de compilar por SDK ausente: `SDK location not found`; no se sustituyó silenciosamente el SDK. |
 | Compilación `assembleBasicRelease` | PENDIENTE/BLOQUEADA | No ejecutada satisfactoriamente por la misma ausencia del SDK. |
-| Verificación de APK OTA corregida | PENDIENTE | No existe una APK nueva generada por esta implementación para verificar. |
+| Verificación de APK OTA corregida | APROBADA parcialmente | La candidata cloud fue verificada por SHA-256, firma, package, versionCode y ABI; falta ejecutar el flujo contra una versión superior. |
 | Descarga correcta, reanudación y cancelación | PENDIENTE | Requiere ejecutar el código Android compilado. |
 | APK corrupto, SHA incorrecto, firma incorrecta, package/ABI/versionCode incompatibles | PENDIENTE | La lógica está implementada; falta ejecución en pruebas Android. |
 | Instalación confirmada/cancelada | PENDIENTE | No se instaló ninguna APK por la restricción del SDK y por no disponer de una candidata corregida. |
@@ -87,13 +87,10 @@ No se declaran aprobadas las simulaciones de actualización, descarga, corrupci�
 
 ## Pendientes obligatorios
 
-1. Proporcionar/configurar un Android SDK válido sin modificar secretos ni versiones silenciosamente.
-2. Ejecutar `:app:testBasicDebugUnitTest` y `:app:assembleBasicRelease`.
-3. Verificar package, versionCode/versionName, ABI, SHA-256 del APK y certificado original.
-4. Ejecutar las simulaciones OTA con una fuente de pruebas controlada y manifiesto firmado.
-5. Instalar únicamente con `adb install -r` la APK verificada en Skyworth y Samsung, si se autoriza y después de verificarla.
-6. Probar visualmente descarga, progreso, cancelación, instalación oficial y resultado posterior en ambos equipos.
-7. Generar evidencias antes/después y repetir `git diff --check` antes de cualquier commit/push.
+1. Ejecutar `:app:testBasicDebugUnitTest` cuando el SDK local esté disponible.
+2. Ejecutar las simulaciones OTA con una fuente de pruebas controlada y manifiesto firmado superior a versionCode 135.
+3. Completar descarga, progreso, cancelación, reanudación, PackageInstaller y comprobación posterior en ambos equipos.
+4. Repetir `git diff --check` antes de cualquier nuevo commit/push.
 
 ## Recomendación
 
