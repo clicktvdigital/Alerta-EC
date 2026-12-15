@@ -132,7 +132,7 @@ class AppUpdateInstaller @Inject constructor() {
         }
         val declaredVersionCode = release.versionCode
             ?: error("El manifiesto no contiene versionCode")
-        require(info.longVersionCode == declaredVersionCode) {
+        require(info.longVersionCode == declaredVersionCode.toLong()) {
             "El versionCode de la APK no coincide con el manifiesto"
         }
         val actualCertificate = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
