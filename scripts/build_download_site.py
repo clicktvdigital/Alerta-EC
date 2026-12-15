@@ -170,7 +170,15 @@ def main() -> None:
     news = ("<h2>Novedades de esta versión</h2><ul>" +
             "".join(f"<li>{html.escape(n)}</li>" for n in notes) + "</ul>") if notes else ""
     apk_dir = out / "apk"
-    manifest = {"version": version, "version_code": version_code, "commit": commit, "perfiles": []}
+    manifest = {
+        "version": version,
+        "version_code": version_code,
+        "commit": commit,
+        "release_notes": notes,
+        "min_version_code": None,
+        "certificate_sha256": "06badd26afa4dfe2653209d6d4e9431ef4cffbd535c9d55297aa24f8df7a125e",
+        "perfiles": [],
+    }
     sums = []
     for slug, filename, label, about in PROFILES:
         apk = apk_dir / filename

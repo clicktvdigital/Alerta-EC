@@ -36,6 +36,10 @@ data class Release(
     private val assets: List<String>,
     /** versionCode of the published build (download site); null for GitHub Releases. */
     val versionCode: Int? = null,
+    val publishedAt: String? = null,
+    val minimumVersionCode: Int? = null,
+    val certificateSha256: String? = null,
+    val assetMetadata: List<ReleaseAsset> = emptyList(),
 ) {
 
     /**
@@ -43,6 +47,15 @@ data class Release(
      * @return download link of latest release.
      */
     fun getDownloadLink(): String? {
+        if (assetMetadata.isNotEmpty()) {
+            val compatible = assetMetadata.filter { it.downloadLink.endsWith(".apk", ignoreCase = true) }
+            for (abi in Build.SUPPORTED_ABIS.orEmpty()) {
+                compatible.firstOrNull { it.fileName.contains(abi, ignoreCase = true) }?.let {
+                    return it.downloadLink
+                }
+            }
+            return compatible.singleOrNull()?.downloadLink
+        }
         // Solo APK del mismo flavor y arquitectura compatible para actualizar sobre la firma instalada.
         val isFreenet = BuildConfig.FLAVOR.equals("freenet", ignoreCase = true)
         val apks = assets.filter { url ->
@@ -61,8 +74,21 @@ data class Release(
         return if (apks.size == 1) apks.first() else null
     }
 
+    fun getDownloadAsset(): ReleaseAsset? {
+        val link = getDownloadLink() ?: return null
+        return assetMetadata.firstOrNull { it.downloadLink == link }
+    }
+
     /**
      * Assets class containing download url.
      */
     data class Assets(val downloadLink: String)
 }
+
+data class ReleaseAsset(
+    val profile: String,
+    val fileName: String,
+    val downloadLink: String,
+    val sha256: String,
+    val bytes: Long,
+)

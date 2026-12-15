@@ -166,6 +166,9 @@ object AlertVoice {
                         override fun onDone(utteranceId: String?) { bgHandler.post { if (bgEngine === tts) releaseBackgroundEngine() } }
                         @Deprecated("Required by Android")
                         override fun onError(utteranceId: String?) { bgHandler.post { if (bgEngine === tts) releaseBackgroundEngine() } }
+                        override fun onError(utteranceId: String?, errorCode: Int) {
+                            bgHandler.post { if (bgEngine === tts) releaseBackgroundEngine() }
+                        }
                     })
                     val params = android.os.Bundle().apply {
                         putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_ALARM)
@@ -305,6 +308,9 @@ object AlertVoice {
                     override fun onDone(utteranceId: String?) { finish("Prueba de voz finalizada.") }
                     @Deprecated("Required by Android")
                     override fun onError(utteranceId: String?) { finish("El motor de voz no pudo completar la lectura.") }
+                    override fun onError(utteranceId: String?, errorCode: Int) {
+                        finish("El motor de voz no pudo completar la lectura.")
+                    }
                 })
                 if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "alerta-ec-$token") == TextToSpeech.ERROR) {
                     finish("No se pudo iniciar la lectura.")

@@ -37,6 +37,8 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -51,7 +53,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -98,11 +99,12 @@ internal fun AboutScreen(
 
     val scope = rememberCoroutineScope()
     val isCheckingUpdates = remember { mutableStateOf(false) }
+    val pendingUpdate = remember { mutableStateOf<GetApplicationRelease.Result.NewUpdate?>(null) }
+    val downloadProgress = remember { mutableStateOf<Int?>(null) }
 
     val context = LocalContext.current
     val activity = LocalActivity.current
 
-    val uriHandler = LocalUriHandler.current
     val linkToOpen = rememberSaveable { mutableStateOf("") }
     val dialogLinkOpenState = rememberSaveable { mutableStateOf(false) }
 
@@ -239,14 +241,7 @@ internal fun AboutScreen(
                                                     }
                                                 ) {
                                                     is GetApplicationRelease.Result.NewUpdate -> {
-                                                        SnackbarHelper.showSnackbar(
-                                                            context.getString(
-                                                                R.string.notification_app_update_available
-                                                            ),
-                                                            context.getString(R.string.action_download)
-                                                        ) {
-                                                            uriHandler.openUri(result.release.releaseLink)
-                                                        }
+                                                        pendingUpdate.value = result
                                                     }
 
                                                     is GetApplicationRelease.Result.NoNewUpdate -> {
@@ -423,6 +418,60 @@ internal fun AboutScreen(
             AlertDialogLink(
                 onClose = { dialogLinkOpenState.value = false },
                 linkToOpen = linkToOpen.value
+            )
+        }
+
+        pendingUpdate.value?.let { update ->
+            AlertDialog(
+                onDismissRequest = { if (downloadProgress.value == null) pendingUpdate.value = null },
+                title = { Text("¡Hay una nueva versión disponible!") },
+                text = {
+                    Column {
+                        Text("ALERTA EC ${update.release.version}")
+                        if (update.release.info.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(update.release.info.take(2_000))
+                        }
+                        downloadProgress.value?.let { progress ->
+                            Spacer(modifier = Modifier.height(12.dp))
+                            CircularProgressIndicator()
+                            Text("Descargando: $progress%")
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        enabled = downloadProgress.value == null,
+                        onClick = {
+                            scope.launch {
+                                downloadProgress.value = 0
+                                try {
+                                    val apk = withIOContext {
+                                        aboutViewModel.downloadUpdate(context, update.release) { value ->
+                                            scope.launch { downloadProgress.value = value }
+                                        }
+                                    }
+                                    if (!aboutViewModel.canInstallUpdates(context)) {
+                                        context.startActivity(aboutViewModel.unknownSourcesSettingsIntent(context))
+                                    } else {
+                                        context.startActivity(aboutViewModel.installIntent(context, apk))
+                                    }
+                                } catch (error: Exception) {
+                                    SnackbarHelper.showSnackbar(error.message ?: "No se pudo preparar la actualización")
+                                } finally {
+                                    downloadProgress.value = null
+                                    pendingUpdate.value = null
+                                }
+                            }
+                        }
+                    ) { Text("Actualizar ahora") }
+                },
+                dismissButton = {
+                    TextButton(
+                        enabled = downloadProgress.value == null,
+                        onClick = { pendingUpdate.value = null }
+                    ) { Text("Más tarde") }
+                }
             )
         }
     }

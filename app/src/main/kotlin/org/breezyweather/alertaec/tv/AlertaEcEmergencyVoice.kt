@@ -80,6 +80,9 @@ object AlertaEcEmergencyVoice {
                 override fun onError(utteranceId: String?) {
                     done()
                 }
+                override fun onError(utteranceId: String?, errorCode: Int) {
+                    done()
+                }
             })
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 focus?.let { audio.requestAudioFocus(it) }

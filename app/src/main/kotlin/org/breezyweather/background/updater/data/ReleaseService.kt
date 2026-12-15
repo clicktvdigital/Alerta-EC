@@ -17,6 +17,7 @@
 package org.breezyweather.background.updater.data
 
 import org.breezyweather.background.updater.model.Release
+import org.breezyweather.background.updater.model.ReleaseAsset
 import retrofit2.Retrofit
 import javax.inject.Inject
 import javax.inject.Named
@@ -54,11 +55,25 @@ class ReleaseService @Inject constructor(
         }
         val json = org.json.JSONObject(body)
         val version = json.getString("version")
+        val notes = json.optJSONArray("release_notes")?.let { values ->
+            (0 until values.length()).mapNotNull { values.optString(it).takeIf(String::isNotBlank) }
+        }.orEmpty()
         val profiles = json.getJSONArray("perfiles")
         val pages = (0 until profiles.length()).associate {
             profiles.getJSONObject(it).let { p -> p.getString("perfil") to p.getString("pagina") }
         }
         val apks = (0 until profiles.length()).map { profiles.getJSONObject(it).getString("apk") }
+        val metadata = (0 until profiles.length()).map { index ->
+            profiles.getJSONObject(index).let { p ->
+                ReleaseAsset(
+                    profile = p.getString("perfil"),
+                    fileName = p.optString("archivo", ""),
+                    downloadLink = p.getString("apk"),
+                    sha256 = p.optString("sha256", "").lowercase(),
+                    bytes = p.optLong("bytes", 0L),
+                )
+            }
+        }
         val isTv = runCatching {
             org.breezyweather.BreezyWeather.instance.packageManager
                 .hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
@@ -70,10 +85,14 @@ class ReleaseService @Inject constructor(
         }
         return Release(
             version = version,
-            info = "",
+            info = notes.joinToString("\n") { "• $it" },
             releaseLink = pages[profile] ?: "$DOWNLOAD_SITE_URL/",
             assets = apks,
             versionCode = json.optInt("version_code", 0).takeIf { it > 0 },
+            publishedAt = json.optString("published_at", null),
+            minimumVersionCode = json.optInt("min_version_code", 0).takeIf { it > 0 },
+            certificateSha256 = json.optString("certificate_sha256", "").lowercase().takeIf { it.isNotBlank() },
+            assetMetadata = metadata,
         )
     }
 

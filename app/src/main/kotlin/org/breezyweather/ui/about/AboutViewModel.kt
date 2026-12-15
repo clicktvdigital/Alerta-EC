@@ -38,8 +38,8 @@ class AboutViewModel @Inject constructor(
 
     internal fun getApkUrl(release: Release): String? = updateInstaller.getApkUrl(release)
 
-    internal fun downloadUpdate(context: Context, url: String, onProgress: (Int) -> Unit): File {
-        return updateInstaller.download(context, url, onProgress)
+    internal fun downloadUpdate(context: Context, release: Release, onProgress: (Int) -> Unit): File {
+        return updateInstaller.download(context, release, onProgress)
     }
 
     internal fun canInstallUpdates(context: Context): Boolean {
