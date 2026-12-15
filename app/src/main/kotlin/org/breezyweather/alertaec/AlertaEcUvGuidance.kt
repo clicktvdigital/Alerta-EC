@@ -21,7 +21,7 @@ internal object AlertaEcUvGuidance {
         "bajo" -> "Protección habitual; permanece atento a cambios del índice UV."
         "moderado" -> "Busca sombra, cubre la piel, usa gafas UV y protector solar de amplio espectro SPF 30 o superior."
         "alto" -> "Usa protector solar de amplio espectro SPF 30 o superior, gorra y gafas UV; limita la exposición prolongada."
-        "muy alto" -> "Reduce la exposición directa, busca sombra y refuerza la protección con SPF 30 o superior, gorra y gafas UV."
-        else -> "Evita permanecer bajo el sol; busca sombra y refuerza la protección durante las horas de mayor radiación."
+        "muy alto" -> "Reduce la exposición directa, busca sombra y refuerza la protección con protector solar SPF 30 o superior, gorra y gafas UV."
+        else -> "Evita permanecer bajo el sol; busca sombra y refuerza la protección con protector solar durante las horas de mayor radiación."
     }
 }
