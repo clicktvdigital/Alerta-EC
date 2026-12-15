@@ -49,13 +49,33 @@ internal class NotificationForecastSummary(context: Context, location: Location)
     ).joinToString(" · ")
     val compact = "$temperatureText · $phenomenon"
     val metrics = values.takeIf { it.isNotBlank() }
+    private val actualTemperature = current?.temperature?.temperature ?: hour?.temperature?.temperature
+    private val feelsLikeTemperature = current?.temperature?.feelsLikeTemperature
+    private val temperatureLine = buildString {
+        actualTemperature?.takeIf { it.inCelsius.isFinite() }?.let {
+            append("Temperatura ")
+            append(it.formatMeasure(context, settings.getTemperatureUnit(context), unitWidth = UnitWidth.NARROW))
+        }
+        feelsLikeTemperature?.takeIf { it.inCelsius.isFinite() }?.let {
+            if (isNotEmpty()) append(" · ")
+            append("Sensación ")
+            append(it.formatMeasure(context, settings.getTemperatureUnit(context), unitWidth = UnitWidth.NARROW))
+        }
+    }.ifBlank { compact }
+    val recommendation: String = when {
+        phenomenon.contains("tormenta", ignoreCase = true) -> "Precaución: evita espacios abiertos durante la tormenta."
+        (hour?.precipitation?.total?.inMillimeters ?: 0.0) >= 3.0 -> "Lleva paraguas o impermeable y conduce con precaución."
+        (hour?.precipitationProbability?.total?.inPercent ?: 0.0) >= 60.0 -> "Lleva paraguas por la probabilidad de lluvia."
+        actualTemperature?.inCelsius?.let { it <= 13.0 } == true -> "Noche fresca: lleva una chompa o chaqueta ligera."
+        else -> "Condiciones normales: mantente atento a la evolución del clima."
+    }
     val details = buildList {
         // Keep the native expanded notification short enough for Android 11's
         // notification surface. The first lines are the information that must
         // remain visible when the system reduces the available height.
-        add("$place · $compact")
-        add("$phenomenon · $interval")
-        if (settings.isWidgetNotificationUsingFeelsLike) add("Temperatura mostrada: sensación térmica si está disponible.")
+        add(place)
+        add(temperatureLine)
+        add("Condición: $phenomenon · $interval")
         val windText = buildList {
             wind?.speed?.inKilometersPerHour?.takeIf { it.isFinite() && it >= 0 }
                 ?.let { add(String.format(Locale.ROOT, "Viento %.1f km/h", it)) }
@@ -80,6 +100,7 @@ internal class NotificationForecastSummary(context: Context, location: Location)
         }
         hour?.precipitation?.total?.inMillimeters?.takeIf { it.isFinite() && it >= 0 }
             ?.let { add(String.format(Locale.ROOT, "Lluvia horaria %.1f mm", it)) }
+        add("Recomendación: $recommendation")
         val acquiredMillis = hour?.acquiredAt?.time?.takeIf { it in 1..now }
         if (acquiredMillis != null) {
             val fmt = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).apply {

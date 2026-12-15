@@ -93,9 +93,7 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
                     )
                 )
             } else {
-                setSmallIcon(
-                    ResourceHelper.getDefaultMinimalXmlIconId(current.weatherCode, dayTime)
-                )
+                setSmallIcon(R.drawable.ic_launcher_monochrome)
             }
             setContent(
                 buildBaseView(

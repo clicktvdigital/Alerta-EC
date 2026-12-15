@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -129,7 +130,10 @@ internal fun SupportSection() {
         }
     }
 
-    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        modifier = Modifier.padding(16.dp).focusGroup(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         // ALERTA_EC_APOYOS_VISUALES_V017: portada cercana y sin prometer servicios de emergencia.
         ElevatedCard(
             modifier = Modifier.fillMaxWidth(),

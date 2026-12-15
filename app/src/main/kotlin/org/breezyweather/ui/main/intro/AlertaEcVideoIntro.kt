@@ -176,18 +176,10 @@ internal object AlertaEcVideoIntro {
         val frame = root as? FrameLayout ?: return false
         val context = frame.context
         val preferences = context.getSharedPreferences("alerta_ec_intro", Context.MODE_PRIVATE)
-        val animatorScale = Settings.Global.getFloat(
-            context.contentResolver,
-            Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f,
-        )
-        val animationsEnabled = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
-            ValueAnimator.areAnimatorsEnabled()
-        val reduceMotion = IntroPlaybackPolicy.shouldReduceMotion(
-            preferences.getBoolean("reduced_motion", false),
-            animatorScale,
-            animationsEnabled,
-        )
+        // A TV may disable system animations while still being fully capable of
+        // showing the branded video. Do not interpret that accessibility setting
+        // as "skip the introduction"; only the explicit user preference may do so.
+        val reduceMotion = preferences.getBoolean("reduced_motion", false)
         stop()
         if (reduceMotion) {
             log("Intro omitida: movimiento reducido activo")

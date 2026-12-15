@@ -64,9 +64,7 @@ object NativeWidgetNotificationIMP : AbstractRemoteViewsPresenter() {
                     )
                 )
             } else {
-                setSmallIcon(
-                    ResourceHelper.getDefaultMinimalXmlIconId(current.weatherCode, daytime)
-                )
+                setSmallIcon(R.drawable.ic_launcher_monochrome)
             }
             current.weatherCode?.let { weatherCode ->
                 setLargeIcon(
@@ -84,8 +82,8 @@ object NativeWidgetNotificationIMP : AbstractRemoteViewsPresenter() {
             } else {
                 setSubText(summary.interval)
             }
-            setContentTitle("${summary.phenomenon} · ${summary.place}")
-            setContentText(summary.compact)
+            setContentTitle(context.getString(R.string.alertaec_notification_name))
+            setContentText("${summary.compactPlace} · ${summary.compact}")
             setStyle(
                 NotificationCompat.BigTextStyle()
                     .bigText(summary.details)
