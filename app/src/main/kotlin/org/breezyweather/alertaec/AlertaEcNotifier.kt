@@ -183,7 +183,9 @@ object AlertaEcNotifier {
             AlertaEcNotificationText.probabilityPercent(event.precipitationProbabilityPercent?.toDouble()),
             AlertaEcNotificationText.accumulationMm(event.precipitationAccumulationMm)
         ).joinToString(" · ")
+        val locationLabel = event.locationName?.takeIf { it.isNotBlank() } ?: "Ubicación no disponible"
         val details = buildList {
+            add(locationLabel)
             add("$stateLabel · ${event.headline}")
             add("$interval · $compact")
             event.feelsLikeCelsius?.takeIf { it.isFinite() }?.let {
@@ -208,7 +210,8 @@ object AlertaEcNotifier {
             }
         }.joinToString("\n")
 
-        val title = "${event.headline} · ${event.locationName ?: "Ubicación no disponible"}"
+        // Keep the collapsed title stable and short; the location is the first expanded line.
+        val title = "ALERTA EC"
         val advice = AlertaEcRecommendations.forEvent(event)
         val content = listOfNotNull(
             details.ifBlank { event.description ?: event.phenomenon.spokenName },
@@ -291,6 +294,11 @@ object AlertaEcNotifier {
                 phenomenon = event.phenomenon,
                 degrees = spokenDegrees(event.temperatureCelsius, temperatureUnit),
                 celsius = event.feelsLikeCelsius?.takeIf { it.isFinite() } ?: event.temperatureCelsius,
+                uvIndex = event.uvIndex,
+                locationName = locationLabel,
+                rainStartMillis = event.startTimeMillis,
+                nowMillis = nowMillis,
+                timeZone = location.timeZone,
             ),
             dedupeKey = "event_${event.id}"
         )

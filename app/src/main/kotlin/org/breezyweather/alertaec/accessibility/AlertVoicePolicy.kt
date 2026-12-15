@@ -3,7 +3,11 @@ package org.breezyweather.alertaec.accessibility
 import org.breezyweather.alertaec.AlertaEcEvent
 import org.breezyweather.alertaec.AlertaEcPhenomenon
 import org.breezyweather.alertaec.AlertaEcSeverity
+import org.breezyweather.alertaec.AlertaEcUvGuidance
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.time.Instant
+import java.util.TimeZone
 
 /** No backlog: an alert suppressed by Android or initial setup is never replayed later. */
 internal object AlertVoicePolicy {
@@ -64,8 +68,18 @@ internal object AlertVoicePolicy {
      * (what to wear, whether to drive carefully, one brief tip). No locations, sources or figures.
      * [degrees] is already converted to the user's unit; [celsius] drives the clothing advice.
      */
-    fun conciseSpeech(phenomenon: AlertaEcPhenomenon, degrees: Int?, celsius: Double?): String {
+    fun conciseSpeech(
+        phenomenon: AlertaEcPhenomenon,
+        degrees: Int?,
+        celsius: Double?,
+        uvIndex: Double? = null,
+        locationName: String? = null,
+        rainStartMillis: Long? = null,
+        nowMillis: Long = System.currentTimeMillis(),
+        timeZone: TimeZone? = null,
+    ): String {
         val parts = mutableListOf<String>()
+        locationName?.takeIf { it.isNotBlank() }?.let { parts += "En $it." }
         degrees?.let { parts += if (it == 1 || it == -1) "$it grado." else "$it grados." }
         val temp = celsius?.takeIf { it.isFinite() }
         when {
@@ -88,6 +102,22 @@ internal object AlertVoicePolicy {
             AlertaEcPhenomenon.TSUNAMI -> "Sube a zonas altas."
             else -> null
         }?.let(parts::add)
+        AlertaEcUvGuidance.valid(uvIndex)?.let { uv ->
+            val level = AlertaEcUvGuidance.level(uv)
+            val advice = AlertaEcUvGuidance.recommendation(uv)
+            if (level != null && advice != null) {
+                parts += "Índice UV ${String.format(java.util.Locale.ROOT, "%.0f", uv)}, nivel $level. $advice"
+            }
+        }
+        val zone = timeZone
+        val futureRain = rainStartMillis?.takeIf { it > nowMillis }
+        if (futureRain != null && zone != null) {
+            val time = SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).apply {
+                timeZone = zone
+            }.format(Date(futureRain))
+            val hours = ((futureRain - nowMillis) / 3_600_000.0).let { String.format(java.util.Locale.ROOT, "%.1f", it) }
+            parts += "Se prevé lluvia aproximadamente a las $time, en unas $hours horas."
+        }
         if (phenomenon in drivingRisk) parts += "Si conduces, hazlo con precaución."
         return parts.joinToString(" ")
     }

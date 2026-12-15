@@ -8,7 +8,6 @@ internal object AlertaEcRecommendations {
     private const val RAIN_PROBABILITY_THRESHOLD = 50
     private const val BOOTS_ACCUMULATION_MM = 10.0
     private const val BOOTS_INTENSITY_MM_PER_HOUR = 5.0
-    private const val UV_PROTECTIVE_THRESHOLD = 6.0
     private const val NIGHT_COLD_HOUR = 18
     private const val MORNING_COLD_HOUR = 6
 
@@ -51,8 +50,8 @@ internal object AlertaEcRecommendations {
             temp != null && temp >= 28.0 -> tips += "Lleva agua y ropa ligera; busca sombra."
         }
         val uv = event.uvIndex?.takeIf { it.isFinite() && it >= 0.0 }
-        if (uv != null && uv >= UV_PROTECTIVE_THRESHOLD && isDaytime(localHour)) {
-            tips += "Usa sombrero y protector solar durante las horas de sol."
+        if (uv != null && uv >= 3.0 && isDaytime(localHour)) {
+            AlertaEcUvGuidance.recommendation(uv)?.let(tips::add)
         }
         if (strongWind) {
             tips += "Aléjate de objetos inestables y evita usar sombrilla con ráfagas intensas."

@@ -23,10 +23,17 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.WeakHashMap
 
 @dagger.hilt.android.AndroidEntryPoint
 class MapFragment : MainModuleFragment() {
+
+    private val legendTimeFormatter = DateTimeFormatter.ofPattern(
+        "dd/MM HH:mm", Locale.forLanguageTag("es-EC")
+    ).withZone(ZoneId.of("America/Guayaquil"))
 
     private val neonFocusRings = WeakHashMap<View, android.graphics.drawable.Drawable>()
 
@@ -798,6 +805,17 @@ class MapFragment : MainModuleFragment() {
                 textSize = 11f
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(android.graphics.Color.WHITE)
+                setPadding(0, 0, 0, (4 * d).toInt())
+            })
+            panel.addView(android.widget.TextView(contexto).apply {
+                val forecastTime = inamhiStates[capa]?.forecastTime
+                text = buildString {
+                    append("Fuente: INAMHI · ")
+                    append(if (leyenda.official) "leyenda del proveedor" else "rango orientativo")
+                    forecastTime?.let { append(" · fecha WMS: ").append(legendTimeFormatter.format(it)) }
+                }
+                textSize = 9f
+                setTextColor(android.graphics.Color.rgb(190, 202, 218))
                 setPadding(0, 0, 0, (4 * d).toInt())
             })
             // Horizontal and compact: it stays above the bottom controls and D-pad area.

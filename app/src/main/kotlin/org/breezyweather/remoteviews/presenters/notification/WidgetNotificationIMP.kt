@@ -4,7 +4,6 @@ import android.content.Context
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.graphics.drawable.IconCompat
 import breezyweather.domain.location.model.Location
 import org.breezyweather.R
 import org.breezyweather.alertaec.AlertaEcNotificationText
@@ -73,28 +72,12 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
             return
         }
 
-        val temperature = if (tempIcon) {
-            if (isWidgetNotificationUsingFeelsLike) {
-                current.temperature?.feelsLikeTemperature ?: current.temperature?.temperature
-            } else {
-                current.temperature?.temperature
-            }
-        } else {
-            null
-        }
-
         val notification = context.notificationBuilder(Notifications.CHANNEL_WIDGET).apply {
             priority = NotificationCompat.PRIORITY_LOW
             setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            if (temperature != null) {
-                setSmallIcon(
-                    IconCompat.createWithBitmap(
-                        ResourceHelper.createTempBitmap(context, temperature, temperatureUnit)
-                    )
-                )
-            } else {
-                setSmallIcon(R.drawable.ic_launcher_monochrome)
-            }
+            // Status-bar icons must be stable monochrome drawables. The temperature and
+            // weather artwork remain in the notification body/large content.
+            setSmallIcon(R.drawable.ic_notification_weather)
             setContent(
                 buildBaseView(
                     context,

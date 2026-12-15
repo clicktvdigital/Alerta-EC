@@ -3,6 +3,7 @@ package org.breezyweather.remoteviews.presenters.notification
 import android.content.Context
 import breezyweather.domain.location.model.Location
 import org.breezyweather.alertaec.AlertaEcNotificationText
+import org.breezyweather.alertaec.AlertaEcUvGuidance
 import org.breezyweather.common.extensions.formatMeasure
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.unit.formatting.UnitWidth
@@ -66,6 +67,7 @@ internal class NotificationForecastSummary(context: Context, location: Location)
         phenomenon.contains("tormenta", ignoreCase = true) -> "Precaución: evita espacios abiertos durante la tormenta."
         (hour?.precipitation?.total?.inMillimeters ?: 0.0) >= 3.0 -> "Lleva paraguas o impermeable y conduce con precaución."
         (hour?.precipitationProbability?.total?.inPercent ?: 0.0) >= 60.0 -> "Lleva paraguas por la probabilidad de lluvia."
+        uvIndex != null && uvIndex >= 3.0 -> AlertaEcUvGuidance.recommendation(uvIndex)!!
         actualTemperature?.inCelsius?.let { it <= 13.0 } == true -> "Noche fresca: lleva una chompa o chaqueta ligera."
         else -> "Condiciones normales: mantente atento a la evolución del clima."
     }

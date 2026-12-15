@@ -21,7 +21,6 @@ import org.breezyweather.common.extensions.getFormattedMediumDayAndMonthInAdditi
 import java.util.Date
 import android.content.Context
 import androidx.core.app.NotificationCompat
-import androidx.core.graphics.drawable.IconCompat
 import breezyweather.domain.location.model.Location
 import org.breezyweather.R
 import org.breezyweather.common.extensions.notificationBuilder
@@ -46,27 +45,14 @@ object NativeWidgetNotificationIMP : AbstractRemoteViewsPresenter() {
         val settings = SettingsManager.getInstance(context)
         val temperatureUnit = settings.getTemperatureUnit(context)
 
-        val tempFeelsLikeOrAir = if (settings.isWidgetNotificationUsingFeelsLike) {
-            current.temperature?.feelsLikeTemperature ?: current.temperature?.temperature
-        } else {
-            current.temperature?.temperature
-        }
-        val temperature = if (tempIcon) tempFeelsLikeOrAir else null
-
         val summary = NotificationForecastSummary(context, location)
 
         val notification = context.notificationBuilder(Notifications.CHANNEL_WIDGET).apply {
             priority = NotificationCompat.PRIORITY_MAX
             setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            if (temperature != null) {
-                setSmallIcon(
-                    IconCompat.createWithBitmap(
-                        ResourceHelper.createTempBitmap(context, temperature, temperatureUnit)
-                    )
-                )
-            } else {
-                setSmallIcon(R.drawable.ic_launcher_monochrome)
-            }
+            // The status bar accepts a monochrome icon. Do not pass a coloured
+            // temperature bitmap or adaptive launcher icon as smallIcon.
+            setSmallIcon(R.drawable.ic_notification_weather)
             current.weatherCode?.let { weatherCode ->
                 setLargeIcon(
                     ResourceHelper.getWidgetNotificationIcon(
