@@ -6,7 +6,7 @@ import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.ScrollableState
-import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -108,8 +108,10 @@ fun Modifier.tvDpadScroll(state: ScrollableState): Modifier = composed {
             TvFocusDiagnostics.scroll("compose-list", delta.toInt())
             scrollJob.value?.cancel()
             scrollJob.value = scope.launch {
-                TvFocusDiagnostics.trace("alertaec.compose.animateScroll") {
-                    state.animateScrollBy(delta)
+                TvFocusDiagnostics.trace("alertaec.compose.scroll") {
+                    // Las flechas del mando son una interacción de alta frecuencia:
+                    // no encadenar animaciones que retrasen el foco en Android TV.
+                    state.scrollBy(delta)
                 }
                 scrollJob.value = null
             }
@@ -178,8 +180,10 @@ fun Modifier.tvDpadList(state: ScrollableState): Modifier = composed {
             TvFocusDiagnostics.scroll("compose-row-list", delta.toInt())
             scrollJob.value?.cancel()
             scrollJob.value = scope.launch {
-                TvFocusDiagnostics.trace("alertaec.compose.animateScroll") {
-                    state.animateScrollBy(delta)
+                TvFocusDiagnostics.trace("alertaec.compose.scroll") {
+                    // Desplazamiento inmediato para que la siguiente tecla opere sobre
+                    // el layout ya actualizado y no sobre una animación intermedia.
+                    state.scrollBy(delta)
                 }
                 scrollJob.value = null
             }

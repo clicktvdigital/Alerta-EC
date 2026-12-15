@@ -81,7 +81,7 @@ class RainNowViewHolder(
     }
 
     private fun rainSummary(location: Location): String {
-        val weather = location.weather ?: return "Lluvia activa ahora\nSin datos actuales.\n\nLluvia en la próxima hora\nSin datos de pronóstico todavía."
+        val weather = location.weather ?: return "Datos insuficientes para determinar la lluvia actual y el pronóstico de la próxima hora."
         val now = Date()
         val inHour = Date(now.time + 60 * 60 * 1000L)
         val nowMillis = now.time
@@ -121,7 +121,7 @@ class RainNowViewHolder(
         val activeText = active?.let {
             val intensity = it.precipitationIntensity?.inMillimeters ?: 0.0
             "Lluvia activa ahora\n${String.format(Locale.getDefault(), "%.1f mm/h", intensity)} · nivel ${rainLevel(intensity)} · hasta ${format.format(it.endingDate)}"
-        } ?: "Lluvia activa ahora\nNo se detecta precipitación en este momento."
+        } ?: "No está lloviendo en este momento."
         val hourlyAmount = nextHour?.precipitation?.total?.inMillimeters
             ?.takeIf { it.isFinite() && it > 0.0 }
         val nextText = if (nextRain.isNotEmpty() || hourlyAmount != null) {
@@ -322,7 +322,7 @@ class RainNowViewHolder(
     private fun showSupportBlock() {
         val list = itemView.parent as? RecyclerView ?: return
         val position = (list.adapter as? MainAdapter)?.supportPosition()?.takeIf { it >= 0 } ?: return
-        list.smoothScrollToPosition(position)
-        list.postDelayed({ list.findViewHolderForAdapterPosition(position)?.itemView?.requestFocus() }, 600L)
+        list.scrollToPosition(position)
+        list.postOnAnimation { list.findViewHolderForAdapterPosition(position)?.itemView?.requestFocus() }
     }
 }

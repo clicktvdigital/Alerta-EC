@@ -647,9 +647,13 @@ class MapFragment : MainModuleFragment() {
                             check(layer !in catalog.errors) { "Invalid WMS time dimension: $layer" }
                             val time = pickInamhiTime(layer, catalog.times[layer].orEmpty(), now)
                             overlay.apply(layer, time)
+                            // Añadir la fuente y la capa solo demuestra que la solicitud
+                            // fue registrada en el estilo. No demuestra que el proveedor
+                            // haya entregado píxeles meteorológicos; mantener REQUESTED
+                            // evita presentar una capa vacía como visible.
                             inamhiStates[layer] = InamhiLayerStatus.State(
                                 if (time == null) InamhiLayerStatus.Phase.NO_DATA
-                                else InamhiLayerStatus.Phase.VISIBLE,
+                                else InamhiLayerStatus.Phase.REQUESTED,
                                 time
                             )
                         } catch (error: Exception) {

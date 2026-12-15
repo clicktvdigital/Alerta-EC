@@ -514,7 +514,11 @@ class HomeFragment : MainModuleFragment() {
     }
 
     private fun updatePreviewSubviews() {
+        // During startup currentLocation is published just before validLocationList. A direct
+        // getValidLocation(0) can therefore return null on the first collector emission even
+        // though the persisted location and its weather are already available.
         val location = viewModel.getValidLocation(previewOffset.value)
+            ?: viewModel.currentLocation.value?.location
         val daylight = WeatherViewController.isDaylight(location)
         val backgroundWeatherKind = if (SettingsManager.getInstance(requireContext()).mainScreenBackgroundEnabled) {
             WeatherViewController.getWeatherKind(location)
@@ -525,10 +529,19 @@ class HomeFragment : MainModuleFragment() {
         // Show "current position" icon:
         // - On the left on mobile because it might not be visible on small displays otherwise
         // - On the right on tablet because on the left it would be confused with the action icon
-        binding.toolbar.title =
-            (if (location?.isCurrentPosition == true && !requireContext().isTabletDevice) "⊙ " else "") +
-            (location?.getPlace(requireContext()) ?: "") +
-            (if (location?.isCurrentPosition == true && requireContext().isTabletDevice) " ⊙" else "")
+        val place = location?.getPlace(requireContext()).orEmpty()
+        val maxPlaceLength = if (requireContext().isTabletDevice) 48 else 32
+        val visiblePlace = if (place.length > maxPlaceLength) {
+            place.take(maxPlaceLength - 1).trimEnd() + "…"
+        } else {
+            place
+        }
+        binding.toolbar.title = when {
+            visiblePlace.isEmpty() -> ""
+            location?.isCurrentPosition == true && !requireContext().isTabletDevice -> "⊙ $visiblePlace"
+            location?.isCurrentPosition == true -> "$visiblePlace ⊙"
+            else -> visiblePlace
+        }
 
         weatherView.setWeather(backgroundWeatherKind, daylight, requireContext().isDarkMode)
         binding.refreshLayout.setColorSchemeColors(
@@ -674,7 +687,7 @@ class HomeFragment : MainModuleFragment() {
         remoteSelection = null
         remoteOnToolbar = false
         remotePendingEdge = 0
-        if (scrolled) recycler.smoothScrollToPosition(0)
+        if (scrolled) recycler.scrollToPosition(0)
         return true
     }
 
@@ -903,7 +916,10 @@ class HomeFragment : MainModuleFragment() {
         if (!recycler.canRemoteScroll(direction)) return false
         val step = (recycler.height * REMOTE_SCROLL_FRACTION).toInt().coerceAtLeast(1)
         recycler.stopScroll()
-        recycler.smoothScrollBy(0, if (direction > 0) step else -step)
+        // El D-pad debe reaccionar inmediatamente. La animación suave mantenía una
+        // cola de desplazamientos en el Skyworth y hacía que el foco pareciera tardar
+        // segundos en responder durante ráfagas de teclas.
+        recycler.scrollBy(0, if (direction > 0) step else -step)
         return true
     }
 
@@ -942,7 +958,9 @@ class HomeFragment : MainModuleFragment() {
         }
         if (delta != 0) {
             recycler.stopScroll()
-            recycler.smoothScrollBy(0, delta)
+            // Revelar el elemento de forma síncrona evita que una nueva tecla se
+            // procese sobre una posición intermedia de la animación anterior.
+            recycler.scrollBy(0, delta)
         }
     }
 
@@ -950,12 +968,13 @@ class HomeFragment : MainModuleFragment() {
         remoteSelection?.foreground = null
         remoteSelection = view
         view.foreground = remoteFocusRing()
-        // Top bar: move the real focus along with the selection, so no stale real focus (the gear) stays behind
-        // and the native focus highlight matches what OK will press.
-        if (remoteOnToolbar && view.isFocusable) view.requestFocus()
+        // Mantener sincronizados el anillo dibujado y el foco nativo: de lo contrario
+        // InputDispatcher puede conservar el foco en la barra mientras la tarjeta
+        // parece seleccionada, especialmente durante el primer movimiento del mando.
+        if (view.isAttachedToWindow && view.isFocusable) view.requestFocus()
         // Keep the selected hour/day visible in its horizontal list (automatic horizontal scroll).
         nestedCellOf(view)?.let { (list, cell) ->
-            list.getChildAdapterPosition(cell).takeIf { it >= 0 }?.let { list.smoothScrollToPosition(it) }
+            list.getChildAdapterPosition(cell).takeIf { it >= 0 }?.let { list.scrollToPosition(it) }
         }
     }
 
@@ -1042,7 +1061,7 @@ class HomeFragment : MainModuleFragment() {
         val bar = toolbarCandidates()
         if (bar.isEmpty()) return false
         val recycler = binding.recyclerView
-        if (recycler.canRemoteScroll(-1)) recycler.smoothScrollToPosition(0)
+        if (recycler.canRemoteScroll(-1)) recycler.scrollToPosition(0)
         remotePendingEdge = 0
         remoteOnToolbar = true
         selectRemote(bar.first())

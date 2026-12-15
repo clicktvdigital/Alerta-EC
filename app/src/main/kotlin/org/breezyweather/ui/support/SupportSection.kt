@@ -426,9 +426,16 @@ private fun PaymentBrand(
     resource: Int,
     modifier: Modifier = Modifier,
 ) {
-    val isPayPhone = resource == R.drawable.alertaec_marca_payphone
+    val context = LocalContext.current
+    val isTelevision = context.isTelevisionDevice()
     val maxWidth = when {
-        isPayPhone -> 420.dp
+        resource == R.drawable.alertaec_marca_payphone -> 420.dp
+        // Binance tiene una marca horizontal más baja; darle más ancho solo en TV
+        // mejora la lectura a distancia sin cambiar su relación de aspecto.
+        resource == R.drawable.alertaec_marca_binance_limpia ->
+            if (isTelevision) 640.dp else 420.dp
+        resource == R.drawable.alertaec_marca_pichincha_profesional ->
+            if (isTelevision) 600.dp else 520.dp
         else -> 520.dp
     }
     androidx.compose.foundation.layout.Box(

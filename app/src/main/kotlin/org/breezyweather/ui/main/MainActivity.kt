@@ -254,9 +254,12 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
         initModel(savedInstanceState == null)
         initView()
 
-        if (viewModel.validLocationList.value.isEmpty()) {
-            setManagementFragmentVisibility(true)
-        } else if (viewModel.validLocationList.value.size == 1 && isLandscape && isDrawerLayoutVisible) {
+        // `init()` carga las ubicaciones persistidas de forma asíncrona. Durante el primer
+        // fotograma `validLocationList` todavía puede estar vacío aunque el usuario sí tenga
+        // ubicaciones guardadas; abrir ManagementFragment aquí enviaba el arranque directamente
+        // a "Lugares" (especialmente después de omitir la introducción en Samsung). El Home
+        // permanece como destino inicial y el usuario conserva el acceso manual al gestor.
+        if (viewModel.validLocationList.value.size == 1 && isLandscape && isDrawerLayoutVisible) {
             setManagementFragmentVisibility(false)
         }
 

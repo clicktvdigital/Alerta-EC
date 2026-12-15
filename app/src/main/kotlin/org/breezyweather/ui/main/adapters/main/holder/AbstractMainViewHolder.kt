@@ -88,7 +88,10 @@ abstract class AbstractMainViewHolder(
         itemView.setOnFocusChangeListener { v, hasFocus ->
             v.animate().cancel()
             val scale = if (hasFocus) 1.02f else 1f
-            v.animate().scaleX(scale).scaleY(scale).setDuration(120L).start()
+            // El foco del D-pad es una interacción repetitiva: no encadenar una
+            // animación por tecla ni dejar el estado nativo entre dos posiciones.
+            v.scaleX = scale
+            v.scaleY = scale
             card?.apply {
                 strokeColor = focusColor
                 strokeWidth = if (hasFocus) strokePx else 0
