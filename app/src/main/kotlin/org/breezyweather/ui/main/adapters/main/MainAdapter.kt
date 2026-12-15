@@ -321,15 +321,16 @@ class MainAdapter(
             }
             val expectedPosition = position
             mHost?.post {
-            if (!holder.itemView.isAttachedToWindow ||
-                holder.bindingAdapterPosition != expectedPosition
-            ) return@post
+                if (!holder.itemView.isAttachedToWindow ||
+                    holder.bindingAdapterPosition != expectedPosition
+                ) return@post
                 holder.checkEnterScreen(
                     mHost ?: return@post,
                     mPendingAnimatorList ?: ArrayList(),
                     mListAnimationEnabled && mViewHasAnimatedList.getOrElse(expectedPosition) { null } != true
                 )
             }
+        }
     }
 
     override fun onViewRecycled(holder: AbstractMainViewHolder) {

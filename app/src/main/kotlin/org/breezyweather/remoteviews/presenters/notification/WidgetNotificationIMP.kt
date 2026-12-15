@@ -52,6 +52,7 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
         val tempIcon = settings.isWidgetNotificationTemperatureIconEnabled
         val persistent = settings.isWidgetNotificationPersistent
         val isWidgetNotificationUsingFeelsLike = settings.isWidgetNotificationUsingFeelsLike
+        val summary = NotificationForecastSummary(context, location)
         if (settings.widgetNotificationStyle === NotificationStyle.NATIVE) {
             NativeWidgetNotificationIMP.buildNotificationAndSendIt(
                 context,

@@ -351,6 +351,7 @@
     <string name="dew_point_from_to_number">%1$s to %2$s</string>
     <string name="pressure">Pressure</string>
     <string name="pressure_short">Pressure</string>
+    <string name="alertaec_pressure_accessibility">%1$s hPa; approximate equivalent: %2$s mmHg</string>
     <string name="pressure_average" translatable="false">@string/chart_average</string>
     <string name="pressure_rising">Rising</string>
     <string name="pressure_steady">Steady</string>
