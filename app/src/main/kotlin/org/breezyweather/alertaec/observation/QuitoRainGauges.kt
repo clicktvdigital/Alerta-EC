@@ -27,7 +27,13 @@ import kotlinx.coroutines.withContext
  */
 object QuitoRainGauges {
     data class Station(val id: Int, val code: String, val name: String, val x: Double, val y: Double)
-    data class Reading(val station: Station, val distanceKm: Double, val lastHourMm: Double)
+    data class Reading(
+        val station: Station,
+        val distanceKm: Double,
+        val lastHourMm: Double,
+        /** Hora de consulta de la última lectura disponible; no es la hora exacta de precipitación. */
+        val retrievedAtMillis: Long,
+    )
 
     private const val BASE = "https://paramh2o.aguaquito.gob.ec"
     private const val FORM = "$BASE/telemetria/multiestacion_precipitacion/"
@@ -123,17 +129,17 @@ object QuitoRainGauges {
     }
 
     /** Rain measured in the last 2 hours at the nearest station within 5 km; null outside Quito or on error. */
-    fun cachedNear(latitude: Double, longitude: Double, nowMillis: Long = System.currentTimeMillis()): Reading? { val (st, d) = nearest(latitude, longitude) ?: return null; val e = synchronized(cache) { cache[st.id] } ?: return null; if (nowMillis - e.first >= CACHE_MS || !e.second.isFinite() || e.second < 0.0) return null; return Reading(st, d, e.second) }
+    fun cachedNear(latitude: Double, longitude: Double, nowMillis: Long = System.currentTimeMillis()): Reading? { val (st, d) = nearest(latitude, longitude) ?: return null; val e = synchronized(cache) { cache[st.id] } ?: return null; if (nowMillis - e.first >= CACHE_MS || !e.second.isFinite() || e.second < 0.0) return null; return Reading(st, d, e.second, e.first) }
 
     suspend fun lastHour(latitude: Double, longitude: Double): Reading? = withContext(Dispatchers.IO) {
         val (station, distance) = nearest(latitude, longitude) ?: return@withContext null
         val now = System.currentTimeMillis()
         synchronized(cache) { cache[station.id] }?.takeIf { now - it.first < CACHE_MS }?.let {
-            return@withContext Reading(station, distance, it.second)
+            return@withContext Reading(station, distance, it.second, it.first)
         }
         val mm = runCatching { fetch(station.id, now) }.getOrNull() ?: return@withContext null
         synchronized(cache) { cache[station.id] = now to mm }
-        Reading(station, distance, mm)
+        Reading(station, distance, mm, now)
     }
 
     private fun fetch(stationId: Int, now: Long): Double? {

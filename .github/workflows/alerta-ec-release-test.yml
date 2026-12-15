@@ -16,7 +16,7 @@ concurrency:
 env:
   EXPECTED_PACKAGE: com.clicktvdigital.alertaec
   EXPECTED_VERSION: "0.1.33"
-  EXPECTED_VERSION_CODE: "135"
+  EXPECTED_VERSION_CODE: "136"
   EXPECTED_CERT_SHA256: 06badd26afa4dfe2653209d6d4e9431ef4cffbd535c9d55297aa24f8df7a125e
   ANDROID_PLATFORM: "android-37.0"
   ANDROID_BUILD_TOOLS: "37.0.0"
@@ -97,8 +97,9 @@ jobs:
             ~/.android
             /usr/local/lib/android/sdk/platforms
             /usr/local/lib/android/sdk/build-tools
-            /usr/local/lib/android/sdk/platform-tools
-          key: android-sdk-${{ runner.os }}-${{ env.ANDROID_PLATFORM }}-${{ env.ANDROID_BUILD_TOOLS }}-v1
+          # platform-tools contiene permisos que actions/cache no puede restaurar
+          # de forma portable en el runner; sdkmanager lo instala en cada ejecución.
+          key: android-sdk-${{ runner.os }}-${{ env.ANDROID_PLATFORM }}-${{ env.ANDROID_BUILD_TOOLS }}-v2
 
       - name: Instalar plataforma y Build Tools requeridos
         run: |
@@ -223,6 +224,8 @@ jobs:
           badging="$("$aapt" dump badging "$apk")"
           package_line="$(printf '%s\n' "$badging" | sed -n '1p')"
           printf '%s\n' "$package_line" | grep -F "package: name='$EXPECTED_PACKAGE'" >/dev/null || { echo "applicationId del APK no coincide con produccion." >&2; exit 1; }
+          printf '%s\n' "$badging" | grep -F "application-icon" >/dev/null || { echo "El APK no declara un application-icon." >&2; exit 1; }
+          unzip -l "$apk" | grep -E 'ic_launcher|tv_banner|AndroidManifest.xml' >/dev/null || { echo "El APK no empaqueta recursos de identidad." >&2; exit 1; }
           apk_version="$(printf '%s\n' "$package_line" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")"
           apk_code="$(printf '%s\n' "$package_line" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")"
           test "$apk_version" = "$EXPECTED_VERSION" || { echo "versionName del APK no coincide con la etiqueta." >&2; exit 1; }
@@ -262,7 +265,7 @@ jobs:
           set -eu
           mkdir -p build/cloud-validation
           {
-            echo "# ALERTA EC — ejecución cloud Fase 10.32"
+            echo "# ALERTA EC — ejecución cloud Fase 10.33"
             echo
             echo "- Repository: $GITHUB_REPOSITORY"
             echo "- Ref: $GITHUB_REF"
@@ -277,13 +280,13 @@ jobs:
             echo "- Lint: ${{ steps.lint.outcome }}"
             echo "- Assemble: ${{ steps.assemble.outcome }}"
             echo "- APK verification: ${{ steps.apk.outcome }}"
-          } > build/cloud-validation/ALERTA_EC_PHASE10_32_CLOUD_BUILD_RUN.md
+          } > build/cloud-validation/ALERTA_EC_PHASE10_33_CLOUD_BUILD_RUN.md
 
       - name: Entregar APK, checksums, JUnit, informes y logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: alerta-ec-phase10-32-${{ github.run_number }}
+          name: alerta-ec-phase10-33-${{ github.run_number }}
           path: |
             release-assets/Alerta-EC-v${{ steps.version.outputs.version }}.apk
             release-assets/Alerta-EC-v${{ steps.version.outputs.version }}.apk.sha256
@@ -296,6 +299,7 @@ jobs:
             build/cloud-validation-manifest.xml
             build/cloud-apk-contents.txt
             docs/validation/ALERTA_EC_PHASE10_32_CLOUD_BUILD_REPORT.md
+            docs/validation/ALERTA_EC_PHASE10_33_FINAL_REPORT.md
           if-no-files-found: warn
           retention-days: 14
 

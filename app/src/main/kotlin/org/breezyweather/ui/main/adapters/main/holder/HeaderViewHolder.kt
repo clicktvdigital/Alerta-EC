@@ -190,12 +190,14 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
             }
             val parts = buildList {
                 gauge.await()?.let { r ->
-                    val where = r.station.code + " a " + String.format(es, "%.1f km", r.distanceKm)
+                    val where = r.station.code + " · " + r.station.name + " · a " + String.format(es, "%.1f km", r.distanceKm)
+                    val measuredAt = java.text.SimpleDateFormat("HH:mm", es).apply { timeZone = location.timeZone }
+                        .format(java.util.Date(r.retrievedAtMillis))
                     add(
                         if (r.lastHourMm > 0.0) {
-                            "EPMAPS: " + String.format(es, "%.1f", r.lastHourMm) + " mm medidos · $where"
+                            "EPMAPS: " + String.format(es, "%.1f", r.lastHourMm) + " mm medidos · $where · consulta $measuredAt. La estación es cercana; no representa automáticamente toda tu zona."
                         } else {
-                            "EPMAPS: sin lluvia medida · $where"
+                            "EPMAPS: 0.0 mm medidos · $where · consulta $measuredAt. Esto describe la estación, no garantiza que no llueva en tu sector."
                         }
                     )
                 }

@@ -22,7 +22,9 @@ notification_widget = read("app/src/main/kotlin/org/breezyweather/remoteviews/pr
 notification_native = read("app/src/main/kotlin/org/breezyweather/remoteviews/presenters/notification/NativeWidgetNotificationIMP.kt")
 notification_multi = read("app/src/main/kotlin/org/breezyweather/remoteviews/presenters/notification/MultiCityWidgetNotificationIMP.kt")
 launcher = read("app/src/res_fork/mipmap-anydpi-v26/ic_launcher.xml")
+manifest = read("app/src/main/AndroidManifest.xml")
 home = read("app/src/main/kotlin/org/breezyweather/ui/main/fragments/HomeFragment.kt")
+rain_holder = read("app/src/main/kotlin/org/breezyweather/ui/main/adapters/main/holder/RainNowViewHolder.kt")
 tv_recycler = read("app/src/main/kotlin/org/breezyweather/ui/main/widgets/FitTabletRecyclerView.kt")
 main_activity = read("app/src/main/kotlin/org/breezyweather/ui/main/MainActivity.kt")
 pressure_presentation = read("app/src/main/kotlin/org/breezyweather/alertaec/AlertaEcPressurePresentation.kt")
@@ -57,6 +59,7 @@ checks: list[tuple[str, bool, str]] = [
     ("Botón Omitir acepta OK del mando", "KEYCODE_DPAD_CENTER" in intro and "performClick()" in intro, "falta ruta explícita para OK"),
     ("Notificación no expone proveedor interno", "forecastSource" not in notification_summary and "forecastSource" not in notification_widget, "el proveedor interno sigue visible"),
     ("Notificación usa expansión nativa", "NotificationCompat.BigTextStyle" in notification_widget and "setCustomBigContentView" not in notification_widget, "la expansión sigue atada a RemoteViews"),
+    ("Launcher usa identidad ALERTA EC", "@drawable/ic_launcher_foreground_safe" in manifest, "el manifest puede resolver el icono genérico de res_fork"),
     ("Launcher conserva zona segura adaptativa", "ic_launcher_foreground_safe" in launcher, "falta foreground seguro"),
     ("Contenido nativo de notificación está limitado", "MAX_DETAIL_LINES" in notification_summary and ".take(MAX_DETAIL_LINES)" in notification_summary and ".setSummaryText(summary.compactPlace)" in notification_native, "la ruta nativa no limita el contenido"),
     ("MultiCity limita líneas largas", ".take(52)" in notification_multi, "MultiCity permite texto sin límite"),
@@ -68,8 +71,10 @@ checks: list[tuple[str, bool, str]] = [
     ("Preferencias no duplican el anillo de foco", "collectIsFocusedAsState" not in preference and ".border(" not in preference, "la preferencia conserva un segundo borde"),
     ("Indicador TV conserva esquinas de botón", "RoundedCornerShape(20.dp)" in tv_focus and "TvNeonCyan" in tv_focus, "el anillo no coincide con los botones o pierde cyan"),
     ("NeonButton conserva una sola geometría redondeada", "val shape = RoundedCornerShape(50)" in neon_button and "BorderStroke" in neon_button, "el botón neon no define borde y forma coherentes"),
-    ("Pichincha usa logotipo negro sobre blanco", "alertaec_marca_pichincha_sobre_blanco" in support and "background(Color.White" in support, "Pichincha puede perder contraste en modo claro"),
-    ("Pichincha tiene marco negro controlado", "pichincha = apoyo.marca == R.drawable.alertaec_marca_pichincha_profesional" in support and ".border(2.dp, Color.Black" in support, "falta el marco solicitado"),
+    ("Pichincha usa PNG profesional transparente", "alertaec_marca_pichincha_profesional" in support and "alertaec_marca_pichincha_sobre_blanco" not in support, "sigue seleccionado el recurso con panel blanco"),
+    ("Pichincha no añade rectángulo blanco", "background(Color.White" not in support and "border(2.dp, Color.Black" not in support, "la UI aún tapa la transparencia"),
+    ("Recomendaciones no usan salida genérica como único consejo", "Verifica la fuente y vigencia" not in read("app/src/main/kotlin/org/breezyweather/alertaec/AlertaEcRecommendations.kt"), "queda el consejo genérico de OTHER"),
+    ("Pluviómetro expone hora de consulta y limitación espacial", "retrievedAtMillis" in read("app/src/main/kotlin/org/breezyweather/alertaec/observation/QuitoRainGauges.kt") and "no confirma por sí sola" in rain_holder, "falta distinguir estación y ubicación"),
     ("Tarjeta es la capa única de foco de lista", "border = if (glow) BorderStroke(3.dp, TvNeonCyan)" in card_widgets, "falta el indicador centralizado de la tarjeta"),
     ("Intro no se reproduce al volver de una pantalla interna", "AlertaEcReturnIntro.consume()" in main_activity and "leftAppByUser" not in main_activity, "onRestart confunde DetailsActivity con el launcher"),
     ("Tarjeta de lluvia adapta el título al ancho", "precipitation_short" in precipitation_layout and "autoSizeTextType=\"uniform\"" in precipitation_layout, "el título largo vuelve a truncarse en celular"),

@@ -68,7 +68,7 @@ private val apoyos = listOf(
     ),
     Apoyo(
         "Banco Pichincha", "Cuenta de Banco Pichincha · cobro por Deuna",
-        R.drawable.alertaec_qr_pichincha, R.drawable.alertaec_marca_pichincha_sobre_blanco,
+        R.drawable.alertaec_qr_pichincha, R.drawable.alertaec_marca_pichincha_profesional,
         "https://pagar.deuna.app/H92p/person?id=v1e_WT373U4AKPZ46YWW"
     ),
     Apoyo(
@@ -215,8 +215,7 @@ internal fun SupportSection() {
             ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (apoyo.marca != null) {
-                        val pichincha = apoyo.marca == R.drawable.alertaec_marca_pichincha_profesional ||
-                            apoyo.marca == R.drawable.alertaec_marca_pichincha_sobre_blanco
+                        val pichincha = apoyo.marca == R.drawable.alertaec_marca_pichincha_profesional
                         PaymentBrand(
                             resource = apoyo.marca,
                             pichincha = pichincha,
@@ -447,10 +446,9 @@ private fun PaymentBrand(
     }
     androidx.compose.foundation.layout.Box(
         modifier = modifier.then(
-            if (pichincha) Modifier
-                .background(Color.White)
-                .border(2.dp, Color.Black)
-            else Modifier
+            // El PNG profesional ya tiene transparencia real. No añadir un rectángulo
+            // de fondo: el panel de la tarjeta proporciona el contraste necesario.
+            if (pichincha) Modifier else Modifier
         ),
         contentAlignment = Alignment.Center,
     ) {

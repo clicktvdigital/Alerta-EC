@@ -93,9 +93,10 @@
         </intent>
     </queries>
 
+    <!-- Evita los webp heredados de res_fork que contenían el robot Android. -->
     <application
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:icon="@drawable/ic_launcher_foreground_safe"
+        android:roundIcon="@drawable/ic_launcher_foreground_safe"
         android:banner="@drawable/tv_banner"
         android:label="@string/brand_name"
         android:name=".BreezyWeather"

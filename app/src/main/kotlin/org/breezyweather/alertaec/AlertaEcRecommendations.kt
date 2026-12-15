@@ -120,6 +120,8 @@ internal object AlertaEcRecommendations {
         AlertaEcPhenomenon.EXTREME_COLD -> "Usa chompa abrigada, ropa por capas, gorro y calzado cerrado. Protege especialmente a niños y adultos mayores."
         AlertaEcPhenomenon.TROPICAL_CYCLONE -> "Consulta avisos oficiales, evita zonas costeras expuestas y prepara agua, medicinas, documentos y teléfono cargado si se indica evacuación."
         AlertaEcPhenomenon.TSUNAMI -> "Ante alerta oficial de tsunami o señales naturales de peligro en la costa, evacúa inmediatamente hacia zonas altas siguiendo rutas seguras; no esperes a ver la ola."
-        AlertaEcPhenomenon.OTHER -> "Verifica la fuente y vigencia de la información. Sigue las recomendaciones de las autoridades competentes."
+        // Si no hay un fenómeno clasificado no afirmar lluvia, calor ni peligro:
+        // el usuario recibe una instrucción accionable para decidir si esperar datos.
+        AlertaEcPhenomenon.OTHER -> "No hay un fenómeno meteorológico confirmado para emitir una alerta específica. Revisa la hora de actualización antes de salir y consulta los avisos oficiales si cambia el tiempo."
     }
 }

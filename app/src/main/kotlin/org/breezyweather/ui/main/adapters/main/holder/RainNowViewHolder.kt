@@ -112,9 +112,10 @@ class RainNowViewHolder(
             }
             contiguous
         } else emptyList()
-        val nextHour = weather.hourlyForecast.firstOrNull {
-            it.date <= now && now.time < it.date.time + 60 * 60 * 1000L
-        } ?: weather.hourlyForecast.firstOrNull { it.date >= now }
+        // El bloque horario actual no se reutiliza como "próxima hora": son
+        // ventanas distintas y mezclarlo producía lluvia prevista cuando la
+        // observación/minuto actual indicaba cielo seco.
+        val nextHour = weather.hourlyForecast.firstOrNull { it.date >= now }
         val probability = nextHour?.precipitationProbability?.total?.inPercent
             ?.takeIf { it.isFinite() && it in 0.0..100.0 }?.roundToInt()
         val format = SimpleDateFormat("HH:mm", Locale.ROOT).apply { timeZone = location.timeZone }
@@ -197,8 +198,11 @@ class RainNowViewHolder(
             value = EcuadorData(
                 lines = listOfNotNull(
                     gauge?.let {
-                        "EPMAPS " + it.station.code + ": " +
-                            if (it.lastHourMm > 0.0) String.format(es, "%.1f mm medidos", it.lastHourMm) else "sin lluvia medida"
+                        "EPMAPS ${it.station.code} · ${it.station.name} · " +
+                            String.format(es, "%.1f km", it.distanceKm) + ": " +
+                            (if (it.lastHourMm > 0.0) String.format(es, "%.1f mm medidos", it.lastHourMm) else "0.0 mm medidos") +
+                            ". Consulta " + SimpleDateFormat("HH:mm", es).apply { timeZone = location.timeZone }.format(Date(it.retrievedAtMillis)) +
+                            ". La estación es cercana: su medición no confirma por sí sola la lluvia exacta de tu sector."
                     },
                     inamhi?.precipitation3hMm?.let { String.format(es, "INAMHI WRF: %.1f mm en 3 h", it) },
                 ),
