@@ -4,9 +4,9 @@ Fecha de preparación: 2026-12-15
 Rama: `validation/phase-10-4`  
 Package: `com.clicktvdigital.alertaec`
 
-## Dictamen provisional
+## Dictamen
 
-**PARCIAL.** Se implementaron correcciones de código y recursos, y las verificaciones ligeras locales pasan. La aprobación funcional final depende de una ejecución exitosa del workflow cloud y de observar el APK en el Samsung autorizado. No se declara aprobada ninguna validación física todavía.
+**APROBADO para compilación y validación estática cloud; PARCIAL para validación funcional multidispositivo.**
 
 ## Correcciones implementadas
 
@@ -42,20 +42,24 @@ Package: `com.clicktvdigital.alertaec`
 | Graphify | **APROBADO** | 13.323 nodos y 37.610 relaciones después de la actualización |
 | Gradle unit tests | **PENDIENTE** | Debe ejecutarse en GitHub Actions |
 | Lint BasicRelease | **PENDIENTE** | Debe ejecutarse en GitHub Actions |
-| APK BasicRelease | **PENDIENTE** | Debe ejecutarse en GitHub Actions |
-| Firma, certificado, package, ABI, icono empaquetado y SHA-256 | **PENDIENTE** | Depende del APK cloud |
+| APK BasicRelease | **APROBADO** | Run `49681072145` |
+| Firma, certificado, package, ABI, iconos declarados y SHA-256 | **APROBADO** | Run `49681072145`; artefacto `alerta-ec-phase10-33-147` |
 
 No se ejecutó Gradle ni se instaló Android SDK en Termux.
 
 ## Resultado cloud y APK
 
-La primera ejecución cloud de esta fase fue `49652171884`. Compilación, pruebas unitarias y lint pasaron; falló la verificación añadida del icono porque suponía que `aapt dump badging` conservaría el nombre simbólico del recurso. La comprobación se corrigió para validar la declaración `application-icon` y el recurso compilado dentro del APK. Debe repetirse el workflow.
+Run aprobado: `49681072145` — [GitHub Actions](https://github.com/clicktvdigital/Alerta-EC/actions/runs/49681072145). Artefacto: `alerta-ec-phase10-33-147`.
 
-Estado final: **PENDIENTE** de la nueva ejecución de `.github/workflows/alerta-ec-release-test.yml`.
+- APK universal: `Alerta-EC-v0.1.33.apk`.
+- SHA-256 universal: `c3c40d4dbbff3d04fb5e528165de0110d3af88298c270d2909775bd815c95428`.
+- SHA-256 ARM64: `ef173777115b0b9094a90ee14126871448c2baecf8b3b136ee866ff027f4bb63`.
+- SHA-256 ARMv7: `e3df18a816f620cd0dda05aec066685b87e2244697f6debec48984059fc17084`.
+- Certificado de producción: `06badd26afa4dfe2653209d6d4e9431ef4cffbd535c9d55297aa24f8df7a125e`.
+- Resultado: `assembleBasicRelease`, `testBasicDebugUnitTest`, `lintBasicRelease` y validación APK **APROBADOS**.
+- El manifest desempaquetado confirma package, versionName `0.1.33`, versionCode hexadecimal `0x88` (136), `android:icon`, `android:roundIcon` y banner.
 
-La segunda ejecución `49674271793` quedó **FALLIDA** antes de compilar por restauración inválida de la caché `platform-tools` y resolución transitoria del plugin Kotlin DSL. Se eliminó esa ruta de caché y se cambió la clave a `v2`.
-
-La tercera ejecución `49675645166` completó compilación, pruebas unitarias y lint, pero falló la verificación por asumir un nombre de archivo no conservado por el empaquetado de recursos. La comprobación se redujo a `application-icon` y recursos de identidad empaquetados; la inspección visual del icono sigue requiriendo launcher físico.
+Las ejecuciones `49652171884`, `49674271793` y `49675645166` se conservaron como evidencia de correcciones del verificador y de la caché cloud.
 
 - APK generado: pendiente.
 - SHA-256: pendiente.
@@ -78,4 +82,4 @@ Por esta razón todavía no hay evidencia física válida de launcher, Home, not
 
 ## Dictamen final
 
-La implementación de código de esta iteración está **PARCIALMENTE APROBADA** por las pruebas estáticas. La fase completa permanece **PENDIENTE** hasta obtener un APK cloud verificable y **BLOQUEADA para la validación física** mientras no aparezcan los seriales ADB autorizados.
+La implementación y el APK cloud de esta iteración están **APROBADOS** en compilación, pruebas unitarias, lint, firma, identidad, versiones y ABI. La fase completa permanece **PARCIAL** porque la observación física del launcher, Home, mapa, notificaciones, TTS, widgets, pagos y D-pad está **BLOQUEADA** hasta que aparezcan los seriales ADB autorizados.
