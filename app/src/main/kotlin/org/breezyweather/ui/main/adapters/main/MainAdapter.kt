@@ -182,7 +182,15 @@ class MainAdapter(
                 CardDisplay.CARD_HOURLY_FORECAST,
                 CardDisplay.CARD_DAILY_FORECAST
             ).forEach { forecast ->
-                if (forecast in enabledCardDisplayList) {
+                // Son bloques centrales del Home: una preferencia antigua que no los
+                // contenga no debe ocultarlos silenciosamente cuando el proveedor sí
+                // entregó datos. La comprobación evita crear una tarjeta vacía.
+                val hasData = when (forecast) {
+                    CardDisplay.CARD_HOURLY_FORECAST -> weather.hourlyForecast.isNotEmpty()
+                    CardDisplay.CARD_DAILY_FORECAST -> weather.dailyForecast.isNotEmpty()
+                    else -> false
+                }
+                if (forecast in enabledCardDisplayList || hasData) {
                     mViewTypeList.add(getViewType(forecast))
                 }
             }
