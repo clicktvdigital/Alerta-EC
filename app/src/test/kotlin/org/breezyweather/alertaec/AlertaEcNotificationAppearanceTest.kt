@@ -7,12 +7,10 @@ import org.junit.jupiter.api.Test
 
 class AlertaEcNotificationAppearanceTest {
     @Test
-    fun iconsMatchThePhenomenon() {
-        AlertaEcNotificationAppearance.icon(AlertaEcPhenomenon.RAIN) shouldBe R.drawable.ic_notification_rain
-        AlertaEcNotificationAppearance.icon(AlertaEcPhenomenon.HEAVY_RAIN) shouldBe R.drawable.ic_notification_rain
-        AlertaEcNotificationAppearance.icon(AlertaEcPhenomenon.THUNDERSTORM) shouldBe R.drawable.ic_notification_thunderstorm
-        AlertaEcNotificationAppearance.icon(AlertaEcPhenomenon.STRONG_WIND) shouldBe R.drawable.ic_notification_wind
-        AlertaEcNotificationAppearance.icon(AlertaEcPhenomenon.OTHER) shouldBe R.drawable.ic_notification_weather
+    fun everyNotificationUsesTheBrandSmallIcon() {
+        AlertaEcPhenomenon.entries.forEach {
+            AlertaEcNotificationAppearance.icon(it) shouldBe R.drawable.ic_notification_alertaec
+        }
     }
 
     @Test

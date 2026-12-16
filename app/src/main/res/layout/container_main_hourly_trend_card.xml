@@ -42,12 +42,14 @@
             android:id="@+id/hourly_block_button_group"
             style="@style/Widget.Material3Expressive.MaterialButtonGroup.Connected"
             app:overflowMode="menu"
+            app:overflowButtonIcon="@drawable/ic_more_vert"
             android:layout_marginTop="@dimen/small_margin"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             app:layout_constraintTop_toBottomOf="@+id/hourly_block_title"
-            app:layout_constraintStart_toStartOf="@+id/hourly_block_title_icon" />
+            app:layout_constraintStart_toStartOf="@+id/hourly_block_title_icon"
+            app:layout_constraintEnd_toEndOf="parent" />
 
         <org.breezyweather.ui.common.widgets.trend.TrendRecyclerView
             android:id="@+id/hourly_block_trendRecyclerView"

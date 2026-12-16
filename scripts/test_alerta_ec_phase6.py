@@ -31,6 +31,8 @@ pressure_presentation = read("app/src/main/kotlin/org/breezyweather/alertaec/Ale
 pressure_holder = read("app/src/main/kotlin/org/breezyweather/ui/main/adapters/main/holder/PressureViewHolder.kt")
 precipitation_layout = read("app/src/main/res/layout/container_main_precipitation.xml")
 notification_big = read("app/src/main/res/layout/notification_big.xml")
+notification_brand = read("app/src/main/kotlin/org/breezyweather/alertaec/AlertaEcNotificationBrand.kt")
+notification_icon = read("app/src/main/res/drawable/ic_notification_alertaec.xml")
 notification_multi_layout = read("app/src/main/res/layout/notification_multi_city.xml")
 preference = read("app/src/main/kotlin/org/breezyweather/ui/settings/preference/composables/Preference.kt")
 tv_focus = read("app/src/main/kotlin/org/breezyweather/ui/common/widgets/TvListFocus.kt")
@@ -59,6 +61,10 @@ checks: list[tuple[str, bool, str]] = [
     ("Botón Omitir acepta OK del mando", "KEYCODE_DPAD_CENTER" in intro and "performClick()" in intro, "falta ruta explícita para OK"),
     ("Notificación no expone proveedor interno", "forecastSource" not in notification_summary and "forecastSource" not in notification_widget, "el proveedor interno sigue visible"),
     ("Notificación usa expansión nativa", "NotificationCompat.BigTextStyle" in notification_widget and "setCustomBigContentView" not in notification_widget, "la expansión sigue atada a RemoteViews"),
+    ("SmallIcon usa silueta ALERTA EC", "setSmallIcon(AlertaEcNotificationBrand.smallIcon)" in notification_widget and "setSmallIcon(AlertaEcNotificationBrand.smallIcon)" in notification_native, "la notificación usa un icono genérico"),
+    ("SmallIcon es vector blanco transparente", "ic_notification_alertaec" in notification_brand and "@android:color/white" in notification_icon and "android:pathData" in notification_icon, "falta la silueta monocromática"),
+    ("LargeIcon usa logotipo transparente", "AlertaEcNotificationBrand.largeIcon(context)?.let(::setLargeIcon)" in notification_widget and "alertaec_logo_acerca" in notification_brand, "falta largeIcon de marca"),
+    ("Notificación expandida evita duplicados", "return summary.details" in notification_widget, "la expansión vuelve a ensamblar líneas repetidas"),
     ("Launcher usa identidad ALERTA EC", "@drawable/ic_launcher_foreground_safe" in manifest, "el manifest puede resolver el icono genérico de res_fork"),
     ("Launcher conserva zona segura adaptativa", "ic_launcher_foreground_safe" in launcher, "falta foreground seguro"),
     ("Contenido nativo de notificación está limitado", "MAX_DETAIL_LINES" in notification_summary and ".take(MAX_DETAIL_LINES)" in notification_summary and ".setSummaryText(summary.compactPlace)" in notification_native, "la ruta nativa no limita el contenido"),

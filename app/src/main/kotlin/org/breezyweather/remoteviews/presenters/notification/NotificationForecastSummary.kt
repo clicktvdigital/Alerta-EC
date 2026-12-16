@@ -45,8 +45,12 @@ internal class NotificationForecastSummary(context: Context, location: Location)
     private val visibility = current?.visibility ?: hour?.visibility
     private val uvIndex = listOf(current?.uV?.index, hour?.uV?.index).firstOrNull { NotificationWeatherText.validUv(it) }
     val values = listOfNotNull(
-        AlertaEcNotificationText.probabilityPercent(hour?.precipitationProbability?.total?.inPercent),
-        AlertaEcNotificationText.accumulationMm(hour?.precipitation?.total?.inMillimeters)
+        hour?.precipitationProbability?.total?.inPercent
+            ?.takeIf { it.isFinite() && it in 0.0..100.0 }
+            ?.let { String.format(Locale.ROOT, "Lluvia %.0f%%", it) },
+        hour?.precipitation?.total?.inMillimeters
+            ?.takeIf { it.isFinite() && it >= 0.0 }
+            ?.let { String.format(Locale.ROOT, "%.1f mm", it) }
     ).joinToString(" · ")
     val compact = "$temperatureText · $phenomenon"
     val metrics = values.takeIf { it.isNotBlank() }
@@ -83,32 +87,35 @@ internal class NotificationForecastSummary(context: Context, location: Location)
         // remain visible when the system reduces the available height.
         add(place)
         add(temperatureLine)
-        add("Condición: $phenomenon · $interval")
+        add("Condición: $phenomenon")
+        hour?.precipitationProbability?.total?.inPercent
+            ?.takeIf { it.isFinite() && it in 0.0..100.0 }
+            ?.let { add(String.format(Locale.ROOT, "Probabilidad de lluvia: %.0f%%", it)) }
+        hour?.precipitation?.total?.inMillimeters
+            ?.takeIf { it.isFinite() && it >= 0.0 }
+            ?.let { add(String.format(Locale.ROOT, "Precipitación prevista: %.1f mm", it)) }
         val windText = buildList {
             wind?.speed?.inKilometersPerHour?.takeIf { it.isFinite() && it >= 0 }
                 ?.let { add(String.format(Locale.ROOT, "Viento %.1f km/h", it)) }
             wind?.gusts?.inKilometersPerHour?.takeIf { it.isFinite() && it >= 0 }
-                ?.let { add(String.format(Locale.ROOT, "ráfagas %.1f km/h", it)) }
-            wind?.degree?.takeIf { it.isFinite() && it in 0.0..360.0 }
-                ?.let { add("dirección ${it.roundToInt()}°") }
+                ?.let { add(String.format(Locale.ROOT, "Ráfagas %.1f km/h", it)) }
         }.joinToString(" · ")
         windText.takeIf { it.isNotBlank() }?.let { add(it) }
         val atmosphereText = buildList {
-            humidity?.inPercent?.takeIf { it.isFinite() }?.let { add("Humedad ${it.roundToInt()}%") }
-            uvIndex?.let { add(String.format(Locale.ROOT, "UV %.1f", it)) }
-            pressure?.inHectopascals?.takeIf { it.isFinite() }?.let { add(String.format(Locale.ROOT, "presión %.0f hPa", it)) }
-            visibility?.inKilometers?.takeIf { it.isFinite() && it >= 0 }
-                ?.let { add(String.format(Locale.ROOT, "visibilidad %.1f km", it)) }
+            humidity?.inPercent?.takeIf { it.isFinite() }?.let { add("Humedad: ${it.roundToInt()}%") }
+            uvIndex?.let { add(String.format(Locale.ROOT, "Índice UV: %.1f", it)) }
+            pressure?.inHectopascals?.takeIf { it.isFinite() }?.let { add(String.format(Locale.ROOT, "Presión: %.0f hPa", it)) }
         }.joinToString(" · ")
         atmosphereText.takeIf { it.isNotBlank() }?.let { add(it) }
         current?.airQuality?.let { aq ->
             val label = aq.pM25?.inMicrogramsPerCubicMeter?.takeIf { it.isFinite() && it >= 0.0 }?.let { String.format(Locale.ROOT, "PM2.5 %.0f µg/m³", it) }
                 ?: aq.pM10?.inMicrogramsPerCubicMeter?.takeIf { it.isFinite() && it >= 0.0 }?.let { String.format(Locale.ROOT, "PM10 %.0f µg/m³", it) }
-            if (label != null) add("Aire: $label")
+            if (label != null) add("Calidad del aire: $label")
         }
         hour?.precipitation?.total?.inMillimeters?.takeIf { it.isFinite() && it >= 0 }
             ?.let { add(String.format(Locale.ROOT, "Lluvia horaria %.1f mm", it)) }
         add("Recomendación: $recommendation")
+        add("Actualizado: $interval")
         val acquiredMillis = hour?.acquiredAt?.time?.takeIf { it in 1..now }
         if (acquiredMillis != null) {
             val fmt = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).apply {
@@ -119,7 +126,7 @@ internal class NotificationForecastSummary(context: Context, location: Location)
     }.take(MAX_DETAIL_LINES).joinToString("\n")
 
     companion object {
-        private const val MAX_DETAIL_LINES = 8
+        private const val MAX_DETAIL_LINES = 10
         /** Raw strings keep regex escapes literal; "\b" or "\s" in a normal Kotlin string are invalid or wrong. */
         private val QUITO_DMQ_REGEX = Regex("""Distrito\s+Metropolitano\s+de\s+Quito""", RegexOption.IGNORE_CASE)
         private val REPEATED_QUITO_REGEX = Regex("""\bQuito(?:\s*,\s*Quito)+\b""", RegexOption.IGNORE_CASE)

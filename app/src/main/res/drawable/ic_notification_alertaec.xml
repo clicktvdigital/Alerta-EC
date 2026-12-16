@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Silueta monocromática para smallIcon: transparente, sin fondo y legible en la barra. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M2,8C5,7 7,8 9,10C10,8 11,6 12,3C13,6 14,8 15,10C17,8 19,7 22,8C20,10 18,11 16,12C18,14 20,17 21,21C17,19 14,16 12,14C10,16 7,19 3,21C4,17 6,14 8,12C6,11 4,10 2,8ZM11,11H13V18H11V11ZM10,19H14V21H10V19Z" />
+</vector>

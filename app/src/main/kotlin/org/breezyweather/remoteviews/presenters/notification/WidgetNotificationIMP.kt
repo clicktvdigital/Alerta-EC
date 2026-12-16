@@ -7,6 +7,7 @@ import androidx.core.app.NotificationManagerCompat
 import breezyweather.domain.location.model.Location
 import org.breezyweather.R
 import org.breezyweather.alertaec.AlertaEcNotificationText
+import org.breezyweather.alertaec.AlertaEcNotificationBrand
 import org.breezyweather.common.extensions.currentLocale
 import org.breezyweather.common.extensions.formatPercent
 import org.breezyweather.common.extensions.formatMeasure
@@ -77,7 +78,10 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
             setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             // Status-bar icons must be stable monochrome drawables. The temperature and
             // weather artwork remain in the notification body/large content.
-            setSmallIcon(R.drawable.ic_notification_weather)
+            setSmallIcon(AlertaEcNotificationBrand.smallIcon)
+            AlertaEcNotificationBrand.largeIcon(context)?.let(::setLargeIcon)
+            setContentTitle(context.getString(R.string.alertaec_notification_name) + " | " + summary.compactPlace)
+            setContentText(summary.compact)
             setContent(
                 buildBaseView(
                     context,
@@ -107,25 +111,9 @@ object WidgetNotificationIMP : AbstractRemoteViewsPresenter() {
 
     private fun buildExpandedText(context: Context, location: Location): String {
         val summary = NotificationForecastSummary(context, location)
-        val current = location.weather?.current
-        val weatherText = current?.weatherText?.trim().orEmpty()
-        val temperature = summary.temperatureText
-        val recommendation = when {
-            weatherText.contains("tormenta", ignoreCase = true) ->
-                "Recomendación: lleva impermeable y conduce con precaución."
-            weatherText.contains("lluv", ignoreCase = true) ||
-                weatherText.contains("chubasco", ignoreCase = true) ->
-                "Recomendación: lleva paraguas y abrigo ligero."
-            else -> "Recomendación: mantente atento a la evolución del clima."
-        }
-        return buildList {
-            add("${summary.place}: $temperature · ${summary.phenomenon}")
-            summary.metrics?.let { add(it) }
-            // Reserve the final line for the recommendation so it cannot be
-            // pushed below the useful portion of the native expanded card.
-            addAll(summary.details.lineSequence().drop(2).take(5).toList())
-            add(recommendation)
-        }.filter { it.isNotBlank() }.joinToString("\n")
+        // BigText es la versión expandida única: evita repetir condición,
+        // probabilidad y recomendación en dos formatos distintos.
+        return summary.details
     }
 
     private fun buildBaseView(

@@ -6,6 +6,20 @@ import org.breezyweather.common.options.appearance.HourlyTrendDisplay
 import org.junit.jupiter.api.Test
 
 class HourlyTrendDisplayTest {
+
+    @Test
+    fun legacyPreferenceIsCompletedWithoutDuplicates() {
+        val result = HourlyTrendDisplay.complete(
+            listOf(HourlyTrendDisplay.TAG_AIR_QUALITY, HourlyTrendDisplay.TAG_TEMPERATURE)
+        )
+        result.shouldContainExactly(
+            HourlyTrendDisplay.TAG_AIR_QUALITY,
+            HourlyTrendDisplay.TAG_TEMPERATURE,
+            *HourlyTrendDisplay.entries.filter {
+                it != HourlyTrendDisplay.TAG_AIR_QUALITY && it != HourlyTrendDisplay.TAG_TEMPERATURE
+            }.toTypedArray()
+        )
+    }
     @Test
     fun defaultSelectorContainsEveryHourlyVariableOnce() {
         HourlyTrendDisplay.toHourlyTrendDisplayList(null)

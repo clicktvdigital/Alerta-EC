@@ -35,6 +35,7 @@ import org.breezyweather.ui.theme.resource.providers.ResourceProvider
 import org.breezyweather.ui.common.widgets.NeonButton
 import org.breezyweather.alertaec.community.AlertaEcCommunity
 import org.breezyweather.alertaec.AlertaEcRainRisk
+import org.breezyweather.alertaec.AlertaEcHomeCondition
 import androidx.compose.runtime.setValue
 
 /**
@@ -172,6 +173,35 @@ class RainNowViewHolder(
         )
     }
 
+    private fun homeConditionInput(
+        location: Location,
+        risk: AlertaEcRainRisk.Result,
+    ): AlertaEcHomeCondition.Input {
+        val weather = location.weather ?: return AlertaEcHomeCondition.Input(risk = risk)
+        val now = System.currentTimeMillis()
+        val active = weather.minutelyForecast.firstOrNull {
+            it.date.time <= now && now < it.endingDate.time &&
+                it.precipitationIntensity?.inMillimeters?.let { value -> value.isFinite() && value > 0.0 } == true
+        }
+        val next = weather.hourlyForecast.firstOrNull { it.date.time >= now }
+        val nextMm = next?.precipitation?.total?.inMillimeters
+            ?.takeIf { it.isFinite() && it >= 0.0 }
+        val nextProbability = next?.precipitationProbability?.total?.inPercent
+            ?.takeIf { it.isFinite() && it in 0.0..100.0 }?.roundToInt()
+        val format = SimpleDateFormat("HH:mm", Locale.ROOT).apply { timeZone = location.timeZone }
+        return AlertaEcHomeCondition.Input(
+            weatherCode = weather.current?.weatherCode,
+            weatherText = weather.current?.weatherText,
+            cloudCoverPercent = weather.current?.cloudCover?.inPercent,
+            currentRainMmPerHour = active?.precipitationIntensity?.inMillimeters,
+            currentPrecipitationEvidenceAvailable = weather.minutelyForecast.isNotEmpty(),
+            nextHourProbabilityPercent = nextProbability,
+            nextHourMm = nextMm,
+            nextHourStart = next?.date?.let(format::format),
+            risk = risk,
+        )
+    }
+
     private data class EcuadorData(
         val lines: List<String> = emptyList(),
         val measuredMm: Double? = null,
@@ -219,6 +249,7 @@ class RainNowViewHolder(
                 communityReports = ecuador.reports,
             )
         )
+        val condition = AlertaEcHomeCondition.classify(homeConditionInput(location, risk))
         var showWhy by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
         ElevatedCard(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
@@ -228,33 +259,35 @@ class RainNowViewHolder(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
-                    text = "🌧️ Lluvia ahora",
+                    text = "${condition.icon} ${condition.title}",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                // Risk index 0-100 with its level; "¿Por qué?" shows every source that moved it.
                 Text(
-                    text = "${risk.level.emoji} ${risk.level.label} · índice ${risk.score}/100",
+                    text = condition.skyDescription,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = condition.precipitationNow,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = condition.nextHour,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = condition.risk,
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = risk.level.advice,
+                    text = condition.recommendation,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    forecastLine.split(Regex("\\n\\s*\\n"))
-                        .map(String::trim)
-                        .filter(String::isNotEmpty)
-                        .forEach { paragraph ->
-                            Text(
-                                text = paragraph,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
-                }
                 androidx.compose.material3.TextButton(onClick = { showWhy = !showWhy }) {
                     Text(if (showWhy) "Ocultar el porqué ▲" else "¿Por qué este nivel? ▼")
                 }

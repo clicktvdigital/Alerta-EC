@@ -18,6 +18,7 @@ package org.breezyweather.remoteviews
 
 import android.annotation.SuppressLint
 import android.app.Notification
+import org.breezyweather.alertaec.AlertaEcNotificationBrand
 import android.app.PendingIntent
 import android.Manifest
 import android.content.Context
@@ -625,7 +626,7 @@ object Notifications {
             ID_PRECIPITATION,
             getNotificationBuilder(
                 context,
-                R.drawable.ic_notification_rain,
+                AlertaEcNotificationBrand.smallIcon,
                 weather.getMinutelyTitle(context),
                 location.geographicName,
                 weather.getMinutelyDescription(context, location),

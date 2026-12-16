@@ -13,7 +13,7 @@ import kotlin.math.roundToInt
  */
 object AlertaEcRainRisk {
     enum class Level(val emoji: String, val label: String, val advice: String) {
-        CALM("🟢", "Tranquilo", "Sin señales de lluvia fuerte."),
+        CALM("🟢", "Bajo", "Sin señales confirmadas de lluvia fuerte."),
         WATCH("🟡", "Atento", "Puede llover; mantente pendiente del cielo y de la app."),
         CAUTION("🟠", "Precaución", "Lluvia intensa posible: evita quebradas y zonas bajas."),
         DANGER("🔴", "Peligro", "Lluvia fuerte probable o en curso: no cruces calles inundadas y sigue avisos oficiales."),

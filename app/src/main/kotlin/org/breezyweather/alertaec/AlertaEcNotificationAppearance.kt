@@ -122,10 +122,9 @@ internal object AlertaEcNotificationAppearance {
             ?.vibration ?: longArrayOf(0, 180)
 
     fun icon(phenomenon: AlertaEcPhenomenon): Int = when (phenomenon) {
-        AlertaEcPhenomenon.RAIN, AlertaEcPhenomenon.HEAVY_RAIN -> R.drawable.ic_notification_rain
-        AlertaEcPhenomenon.THUNDERSTORM -> R.drawable.ic_notification_thunderstorm
-        AlertaEcPhenomenon.STRONG_WIND -> R.drawable.ic_notification_wind
-        else -> R.drawable.ic_notification_weather
+        // La barra de estado siempre usa la silueta de marca; la condición
+        // meteorológica se conserva en el contenido/largeIcon de la notificación.
+        else -> R.drawable.ic_notification_alertaec
     }
 }
 

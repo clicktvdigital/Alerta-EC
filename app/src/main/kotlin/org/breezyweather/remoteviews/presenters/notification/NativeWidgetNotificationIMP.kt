@@ -26,10 +26,10 @@ import org.breezyweather.R
 import org.breezyweather.common.extensions.notificationBuilder
 import org.breezyweather.common.extensions.notify
 import org.breezyweather.common.extensions.toBitmap
+import org.breezyweather.alertaec.AlertaEcNotificationBrand
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.remoteviews.Notifications
 import org.breezyweather.remoteviews.presenters.AbstractRemoteViewsPresenter
-import org.breezyweather.ui.theme.resource.ResourceHelper
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 
 object NativeWidgetNotificationIMP : AbstractRemoteViewsPresenter() {
@@ -40,8 +40,7 @@ object NativeWidgetNotificationIMP : AbstractRemoteViewsPresenter() {
         tempIcon: Boolean,
         persistent: Boolean,
     ) {
-        val current = location.weather?.current ?: return
-        val provider = ResourcesProviderFactory.newInstance
+        if (location.weather?.current == null) return
         val settings = SettingsManager.getInstance(context)
         val temperatureUnit = settings.getTemperatureUnit(context)
 
@@ -52,25 +51,15 @@ object NativeWidgetNotificationIMP : AbstractRemoteViewsPresenter() {
             setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             // The status bar accepts a monochrome icon. Do not pass a coloured
             // temperature bitmap or adaptive launcher icon as smallIcon.
-            setSmallIcon(R.drawable.ic_notification_weather)
-            current.weatherCode?.let { weatherCode ->
-                setLargeIcon(
-                    ResourceHelper.getWidgetNotificationIcon(
-                        provider,
-                        weatherCode,
-                        daytime,
-                        minimal = false,
-                        darkText = false
-                    ).toBitmap()
-                )
-            }
+            setSmallIcon(AlertaEcNotificationBrand.smallIcon)
+            AlertaEcNotificationBrand.largeIcon(context)?.let(::setLargeIcon)
             if (CalendarHelper.getAlternateCalendarSetting(context) != null) {
                 setSubText(summary.interval + " · " + Date().getFormattedMediumDayAndMonthInAdditionalCalendar(location, context))
             } else {
                 setSubText(summary.interval)
             }
-            setContentTitle(context.getString(R.string.alertaec_notification_name))
-            setContentText("${summary.compactPlace} · ${summary.compact}")
+            setContentTitle(context.getString(R.string.alertaec_notification_name) + " | " + summary.compactPlace)
+            setContentText("${summary.place} · ${summary.compact}")
             setStyle(
                 NotificationCompat.BigTextStyle()
                     .bigText(summary.details)

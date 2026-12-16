@@ -18,6 +18,7 @@ package org.breezyweather.option.appearance
 
 import android.content.Context
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.collections.shouldContainExactly
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -25,6 +26,15 @@ import org.breezyweather.common.options.appearance.DailyTrendDisplay
 import org.junit.jupiter.api.Test
 
 class DailyTrendDisplayTest {
+
+    @Test
+    fun legacyPreferenceIsCompletedWithoutDuplicates() {
+        val result = DailyTrendDisplay.complete(listOf(DailyTrendDisplay.TAG_AIR_QUALITY))
+        result.shouldContainExactly(
+            DailyTrendDisplay.TAG_AIR_QUALITY,
+            *DailyTrendDisplay.entries.filter { it != DailyTrendDisplay.TAG_AIR_QUALITY }.toTypedArray()
+        )
+    }
     @Test
     fun toDailyTrendDisplayList() = runTest {
         val value = "temperature&air_quality&wind&uv_index&precipitation&sunshine&feels_like"

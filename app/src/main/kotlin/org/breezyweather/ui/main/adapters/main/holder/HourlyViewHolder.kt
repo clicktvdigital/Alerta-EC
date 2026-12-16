@@ -194,8 +194,7 @@ class HourlyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
         val baseNames = trendAdapter.adapters.map { it.getDisplayName(activity) }
         val buttonList: MutableList<ButtonAdapter.Button> = trendAdapter.adapters.map { adapter ->
             object : ButtonAdapter.Button {
-                override val name = adapter.getDisplayName(activity) +
-                    if (adapter.isValid(location)) "" else " · sin datos"
+                override val name = adapter.getDisplayName(activity)
             }
         }.toMutableList()
         selectedTab?.let { tab ->
@@ -237,7 +236,8 @@ class HourlyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                         com.google.android.material.R.attr.materialButtonStyle
                     ).apply {
                         text = button.name
-                        contentDescription = button.name
+                        contentDescription = button.name +
+                            if (trendAdapter.adapters[index].isValid(location)) "" else " · sin datos disponibles"
                         isFocusable = true
                         isCheckable = true
                         isChecked = index == trendAdapter.selectedIndex

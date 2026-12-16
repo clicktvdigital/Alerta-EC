@@ -20,9 +20,9 @@ import android.content.Context
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
-import androidx.core.graphics.drawable.IconCompat
 import breezyweather.domain.location.model.Location
 import org.breezyweather.R
+import org.breezyweather.alertaec.AlertaEcNotificationBrand
 import org.breezyweather.common.extensions.notificationBuilder
 import org.breezyweather.common.extensions.notify
 import org.breezyweather.common.options.NotificationTextColor
@@ -64,15 +64,8 @@ object MultiCityWidgetNotificationIMP : AbstractRemoteViewsPresenter() {
         val notification = context.notificationBuilder(Notifications.CHANNEL_WIDGET).apply {
             priority = NotificationCompat.PRIORITY_MAX
             setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            if (temperature != null) {
-                setSmallIcon(
-                    IconCompat.createWithBitmap(
-                        ResourceHelper.createTempBitmap(context, temperature, temperatureUnit)
-                    )
-                )
-            } else {
-                setSmallIcon(R.drawable.ic_launcher_monochrome)
-            }
+            setSmallIcon(AlertaEcNotificationBrand.smallIcon)
+            AlertaEcNotificationBrand.largeIcon(context)?.let(::setLargeIcon)
             setContent(
                 buildBaseView(
                     context,
