@@ -25,9 +25,9 @@ configure<ApplicationExtension> {
 
     defaultConfig {
         applicationId = "com.clicktvdigital.alertaec"
-        // Incremento controlado para la instalación de reemplazo de Fase 10.33.
+        // Incremento controlado para la instalación de reemplazo de Fase 10.35.
         // Se conserva versionName para no romper consumidores que todavía comparan 0.1.33.
-        versionCode = 136
+        versionCode = 135
         versionName = "0.1.33"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")

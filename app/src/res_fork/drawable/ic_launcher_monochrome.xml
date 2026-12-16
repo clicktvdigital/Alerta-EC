@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Monochrome mask derived from the unchanged ALERTA EC foreground artwork. -->
-<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
-    android:src="@drawable/ic_launcher_foreground_safe"
-    android:tint="@android:color/white"
-    android:gravity="center" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M54,8 L92,22 L88,58 C84,79 69,93 54,100 C39,93 24,79 20,58 L16,22 Z" />
+    <path android:fillColor="#FF5F96D0" android:pathData="M49,40 L59,40 L57,68 L51,68 Z M49,75 L59,75 L59,85 L49,85 Z" />
+</vector>

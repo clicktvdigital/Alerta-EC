@@ -4,8 +4,8 @@
     vary between phones, Android TV and OEM launchers, so render it inside the
     conservative safe zone instead of letting the mask crop its edges.
 -->
-<scale xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- InsetDrawable is level-independent; ScaleDrawable defaults to level zero
+     and can render an empty foreground on Android 13+ launchers. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@drawable/ic_launcher_foreground"
-    android:gravity="center"
-    android:scaleWidth="72%"
-    android:scaleHeight="72%" />
+    android:inset="18dp" />

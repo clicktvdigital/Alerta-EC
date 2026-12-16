@@ -659,7 +659,9 @@ class MapFragment : MainModuleFragment() {
                             } else {
                                 null
                             }
-                            if (time != null && probe?.hasMeteorologicalPixels != true) {
+                            // The probe is diagnostic only. A transient probe timeout must not suppress MapLibre's tile request,
+                            // and valid rasters may legitimately be uniform.
+                            if (time != null && probe != null && !probe.hasMeteorologicalPixels) {
                                 clearInamhiLayer(layer)
                                 inamhiStates[layer] = InamhiLayerStatus.State(
                                     InamhiLayerStatus.Phase.NO_DATA,

@@ -6,10 +6,10 @@ import org.junit.jupiter.api.Test
 
 class InamhiWmsTilesTest {
     @Test
-    fun rejectsTransparentAndUniformRasterResponses() {
+    fun rejectsTransparentButAcceptsUniformRasterResponses() {
         assertFalse(InamhiWmsTiles.isMeteorologicalRaster(false, 10, 4))
         assertFalse(InamhiWmsTiles.isMeteorologicalRaster(true, 0, 4))
-        assertFalse(InamhiWmsTiles.isMeteorologicalRaster(true, 256, 1))
+        assertTrue(InamhiWmsTiles.isMeteorologicalRaster(true, 256, 1))
     }
 
     @Test
