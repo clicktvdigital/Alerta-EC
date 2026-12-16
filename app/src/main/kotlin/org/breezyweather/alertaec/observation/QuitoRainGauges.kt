@@ -35,6 +35,14 @@ object QuitoRainGauges {
         val retrievedAtMillis: Long,
     )
 
+    data class NearbyStation(
+        val station: Station,
+        val distanceKm: Double,
+        val precipitationMm: Double?,
+        val retrievedAtMillis: Long?,
+        val connected: Boolean,
+    )
+
     private const val BASE = "https://paramh2o.aguaquito.gob.ec"
     private const val FORM = "$BASE/telemetria/multiestacion_precipitacion/"
     private const val MAX_DISTANCE_KM = 5.0
@@ -127,6 +135,36 @@ object QuitoRainGauges {
             .minByOrNull { it.second }
             ?.takeIf { it.second <= MAX_DISTANCE_KM }
     }
+
+    /** Consulta las tres estaciones EPMAPS más cercanas sin presentar fallos como 0 mm. */
+    suspend fun nearby(latitude: Double, longitude: Double, limit: Int = 3): List<NearbyStation> =
+        withContext(Dispatchers.IO) {
+            if (!latitude.isFinite() || !longitude.isFinite()) return@withContext emptyList()
+            val (x, y) = toTmq(latitude, longitude)
+            stations.map { it to hypot(it.x - x, it.y - y) / 1000.0 }
+                .filter { it.second <= MAX_DISTANCE_KM }
+                .sortedBy { it.second }
+                .take(limit.coerceAtLeast(0))
+                .map { (station, distance) ->
+                    val now = System.currentTimeMillis()
+                    val cached = synchronized(cache) { cache[station.id] }
+                    val result = if (cached != null && now - cached.first < CACHE_MS) {
+                        cached
+                    } else {
+                        runCatching { fetch(station.id, now) }.getOrNull()?.let { value ->
+                            synchronized(cache) { cache[station.id] = now to value }
+                            now to value
+                        }
+                    }
+                    NearbyStation(
+                        station = station,
+                        distanceKm = distance,
+                        precipitationMm = result?.second,
+                        retrievedAtMillis = result?.first,
+                        connected = result != null,
+                    )
+                }
+        }
 
     /** Rain measured in the last 2 hours at the nearest station within 5 km; null outside Quito or on error. */
     fun cachedNear(latitude: Double, longitude: Double, nowMillis: Long = System.currentTimeMillis()): Reading? { val (st, d) = nearest(latitude, longitude) ?: return null; val e = synchronized(cache) { cache[st.id] } ?: return null; if (nowMillis - e.first >= CACHE_MS || !e.second.isFinite() || e.second < 0.0) return null; return Reading(st, d, e.second, e.first) }

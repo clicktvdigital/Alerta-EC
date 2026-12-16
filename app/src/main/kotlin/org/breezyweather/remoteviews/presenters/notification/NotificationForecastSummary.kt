@@ -5,6 +5,7 @@ import breezyweather.domain.location.model.Location
 import org.breezyweather.alertaec.AlertaEcNotificationText
 import org.breezyweather.alertaec.AlertaEcUvGuidance
 import org.breezyweather.common.extensions.formatMeasure
+import org.breezyweather.domain.location.model.AlertaEcLocationLabel
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.unit.formatting.UnitWidth
 import java.text.DateFormat
@@ -26,7 +27,7 @@ internal class NotificationForecastSummary(context: Context, location: Location)
     } else {
         current?.temperature?.temperature ?: hour?.temperature?.temperature
     }
-    val place = normalizePlaceName(location.geographicName)
+    val place = normalizePlaceName(AlertaEcLocationLabel.primary(location))
         ?: listOf(location.admin1, location.country).firstOrNull { !it.isNullOrBlank() }
         ?: "Ubicación no disponible"
     // Keep the compact notification readable even for long reverse-geocoded names.

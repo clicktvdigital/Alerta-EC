@@ -54,6 +54,7 @@ import org.breezyweather.common.extensions.cancelNotification
 import org.breezyweather.common.extensions.notify
 import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.domain.location.model.isDaylight
+import org.breezyweather.domain.location.model.AlertaEcLocationLabel
 import org.breezyweather.common.extensions.notificationManager
 import org.breezyweather.domain.settings.ConfigStore
 import org.breezyweather.domain.settings.SettingsManager
@@ -476,7 +477,7 @@ object Notifications {
             alert.headline?.ifEmpty {
                 context.getString(R.string.alert)
             } ?: context.getString(R.string.alert),
-            location.geographicName,
+            AlertaEcLocationLabel.primary(location),
             description,
             PendingIntent.getActivity(
                 context,
@@ -628,7 +629,7 @@ object Notifications {
                 context,
                 AlertaEcNotificationBrand.smallIcon,
                 weather.getMinutelyTitle(context),
-                location.geographicName,
+                AlertaEcLocationLabel.primary(location),
                 weather.getMinutelyDescription(context, location),
                 PendingIntent.getActivity(
                     context,
@@ -663,7 +664,7 @@ object Notifications {
             org.breezyweather.alertaec.AlertaEcAudibleGate.vibrate(context, AlertaEcSoundProfile.RAIN.vibration)
             // Voice for imminent rain, once per rain transition.
             val celsius = weather.current?.temperature?.temperature?.inCelsius
-            val place = location.city.ifBlank { location.geographicName }
+            val place = AlertaEcLocationLabel.primary(location)
             org.breezyweather.alertaec.accessibility.AlertVoice.speakFromBackground(
                 context,
                 "Atención, va a llover pronto" + (if (place.isNotBlank()) " en $place. " else ". ") +

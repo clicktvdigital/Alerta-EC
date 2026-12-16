@@ -215,7 +215,9 @@ class RainNowViewHolder(
         val ecuador by produceState(initialValue = EcuadorData(), location.latitude, location.longitude) {
             if (!InamhiPointForecast.covers(location.latitude, location.longitude)) return@produceState
             val es = Locale.forLanguageTag("es-EC")
-            val gauge = runCatching { QuitoRainGauges.lastHour(location.latitude, location.longitude) }.getOrNull()
+            val gauges = runCatching { QuitoRainGauges.nearby(location.latitude, location.longitude, limit = 3) }
+                .getOrDefault(emptyList())
+            val nearestFresh = gauges.firstOrNull { it.precipitationMm != null && it.connected }
             val inamhi = runCatching { InamhiPointForecast.at(location.latitude, location.longitude) }.getOrNull()
             // Community reports of rain / flooding nearby in the last 3 h (only when Supabase is configured).
             val reports = if (AlertaEcCommunity.isConfigured) {
@@ -227,16 +229,23 @@ class RainNowViewHolder(
             }
             value = EcuadorData(
                 lines = listOfNotNull(
-                    gauge?.let {
-                        "EPMAPS ${it.station.code} · ${it.station.name} · " +
-                            String.format(es, "%.1f km", it.distanceKm) + ": " +
-                            (if (it.lastHourMm > 0.0) String.format(es, "%.1f mm medidos", it.lastHourMm) else "0.0 mm medidos") +
-                            ". Consulta " + SimpleDateFormat("HH:mm", es).apply { timeZone = location.timeZone }.format(Date(it.retrievedAtMillis)) +
-                            ". La estación es cercana: su medición no confirma por sí sola la lluvia exacta de tu sector."
+                    if (gauges.isEmpty()) {
+                        "Estaciones cercanas: no hay mediciones disponibles para este punto."
+                    } else {
+                        "Estaciones cercanas (la estación no representa automáticamente tu domicilio):\n" +
+                            gauges.joinToString("\n") { gauge ->
+                                val distance = String.format(es, "%.1f km", gauge.distanceKm)
+                                val value = gauge.precipitationMm?.let { String.format(es, "%.1f mm", it) } ?: "sin dato"
+                                val time = gauge.retrievedAtMillis?.let {
+                                    SimpleDateFormat("HH:mm", es).apply { timeZone = location.timeZone }.format(Date(it))
+                                } ?: "sin hora"
+                                val status = if (gauge.connected && gauge.precipitationMm != null) "conectada" else "sin medición"
+                                "• EPMAPS ${gauge.station.code} ${gauge.station.name}: $value · $distance · $time · $status · pluviómetro"
+                            }
                     },
                     inamhi?.precipitation3hMm?.let { String.format(es, "INAMHI WRF: %.1f mm en 3 h", it) },
                 ),
-                measuredMm = gauge?.lastHourMm,
+                measuredMm = nearestFresh?.precipitationMm,
                 inamhiMm = inamhi?.precipitation3hMm,
                 reports = reports,
             )
