@@ -1,6 +1,7 @@
 package org.breezyweather.domain.location.model
 
 import org.breezyweather.background.location.EcuadorAddressMapper
+import breezyweather.domain.location.model.Location
 
 /** Etiqueta única para Home, notificaciones y widgets. No modifica coordenadas ni el modelo guardado. */
 internal object AlertaEcLocationLabel {
