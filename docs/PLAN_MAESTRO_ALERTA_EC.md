@@ -1,0 +1,231 @@
+# ALERTA EC — Plan maestro, continuidad y cartera de cambios
+
+**Última actualización:** 2026-12-17  
+**Rama de documentación:** `docs/plan-maestro-continuidad-20261217`  
+**Base de código:** `alerta-ec` en `c8f9834c0b322018a4f9fc16ef8f6cbf326567d9`  
+**Propósito:** mantener una fuente única y persistente de errores, correcciones, decisiones, propuestas, pruebas y trabajo futuro. Este documento no declara implementado nada que no tenga evidencia.
+
+## 1. Reglas de continuidad y gobierno
+
+1. Este archivo es la cartera maestra. `docs/CONTINUAR_AQUI.md` es el punto de entrada para retomar el trabajo y debe enlazar aquí.
+2. Cada hallazgo recibe un ID estable (por ejemplo `TV-001`, `GEO-001`, `WX-001`). No se borra al resolverse: cambia a `RESUELTO` con versión, commit, prueba y evidencia.
+3. Estados permitidos: `REPORTADO`, `REPRODUCIDO`, `EN ANÁLISIS`, `PROPUESTO`, `PENDIENTE DE APROBACIÓN`, `APROBADO`, `EN IMPLEMENTACIÓN`, `BLOQUEADO`, `RESUELTO`, `DESCARTADO`.
+4. Prioridades: `P0` seguridad/alertas incorrectas/funciones críticas; `P1` fallos funcionales de uso frecuente; `P2` mejoras importantes; `P3` ideas futuras.
+5. Un PASS estático no demuestra comportamiento real. Separar evidencia estática, unit tests, instrumentación, CI, prueba en dispositivo y validación del usuario.
+6. Las correcciones necesarias y de bajo riesgo pueden implementarse en una rama de trabajo. Cambios comerciales, pagos, recopilación de datos, permisos nuevos, servicios de pago, rediseños grandes y cambios de política requieren aprobación explícita.
+7. No publicar Releases, modificar firma, applicationId, secretos, permisos sensibles ni borrar ramas sin autorización.
+8. Antes de cada tanda: leer este documento, `CONTINUAR_AQUI.md`, el changelog y los informes más recientes; revisar Git status y commit real.
+9. Después de cada tanda: actualizar estado, pruebas, evidencias, changelog, versión objetivo y recomendaciones. No cerrar una tarea solo porque compiló.
+10. No mantener un «pendiente» oculto: todo bloqueo debe tener responsable lógico, causa, siguiente acción y condición de cierre.
+
+## 2. Línea base verificada al abrir esta cartera
+
+- Repositorio: [clicktvdigital/Alerta-EC](https://github.com/clicktvdigital/Alerta-EC).
+- Rama estable observada: `alerta-ec`.
+- Commit observado: `c8f9834c0b322018a4f9fc16ef8f6cbf326567d9` (mensaje: documentar auditoría funcional v0.1.37 y evidencia Automator).
+- La rama estable no está protegida según la lectura de GitHub; crear ramas de trabajo y PR antes de integrar.
+- El README del commit consultado todavía menciona v0.1.31 en su bloque de novedades. Debe contrastarse con Gradle, version.json, Releases y CI; posible documentación desactualizada, no asumir que el APK instalado corresponde a esa versión.
+- El repositorio ya contiene `docs/replica/recon-amaruapp.md`, `scripts/alerta_ec_autonomous.py`, el wrapper Fish `scripts/alerta-ec-multiagent.fish`, Graphify, JCodeMunch, perfiles de agentes y workflows de Android Automator.
+- El wrapper Fish delega a `scripts/alerta_ec_autonomous.py`. El informe del 17-12-2026 encontró que Graphify update falló por la opción no admitida `--no-viz`; Graphify query y el índice JCodeMunch sí respondieron. JCodeMunch registró una advertencia de parser C# de Tree-sitter, pero el índice Kotlin fue generado. Corregir compatibilidad del comando sin ocultar errores.
+- La auditoría multiagente anterior fue estática. Los siete perfiles no equivalen a siete LLM que modificaron y probaron el producto.
+
+## 3. Incidencias reportadas y cartera inicial
+
+### Android TV / navegación
+
+| ID | Prioridad | Estado | Hallazgo | Criterio de cierre |
+|---|---|---|---|---|
+| TV-001 | P1 | REPORTADO | «Omitir introducción» no responde al control remoto. | Prueba UIAutomator/Compose en TV: OK activa, foco visible y transición correcta. |
+| TV-002 | P1 | REPORTADO | Bloques de mapa meteorológico, reseñas, redactar reportes, adjuntar evidencias, ver reportes comunitarios y apoyar al proyecto no aceptan OK ni navegación DPAD consistente. | Recorrido completo con arriba/abajo/izquierda/derecha/OK/Back; ningún control interactivo queda fuera del foco. |
+| TV-003 | P1 | REPORTADO | «Mover abajo» y X de la tarjeta de alertas meteorológicas no funcionan. | Verificar acción real, accesibilidad, foco y gesto; pruebas instrumentadas y dispositivo. |
+| TV-004 | P2 | REPORTADO | Consejo preventivo aparece blanco y sin jerarquía visual suficiente. | Contraste, tema claro/oscuro, TV 1080p/720p y leyenda comprensible. |
+| TV-005 | P2 | EN ANÁLISIS | El XML UIAutomator muestra controles Compose con bounds y semántica/clickability no propagadas como se espera. | Comparar semantics tree Compose, árbol UIAutomator y acción de click real. No inferir causa solo del XML. |
+
+### Meteorología y estaciones
+
+| ID | Prioridad | Estado | Hallazgo | Criterio de cierre |
+|---|---|---|---|---|
+| WX-001 | P0 | REPORTADO | La interfaz muestra «Lluvia» aunque la estación EPMAPS P03 Rumihurco-Machángara informa 0,0 mm medidos. | Separar claramente observación actual, acumulado, pronóstico y probabilidad. No etiquetar como lluvia observada si la medición es cero o no existe. |
+| WX-002 | P1 | REPORTADO | La explicación meteorológica no aclara 19 °C, sensación térmica, máxima diurna y mínima nocturna. | Etiquetas y textos explicativos sencillos; distinguir temperatura actual, sensación térmica y extremos previstos. |
+| WX-003 | P1 | EN ANÁLISIS | Se selecciona estación P03 a 1,4 km; comprobar si existen estaciones más cercanas y si la distancia se calcula desde el GPS vigente. | Mostrar coordenadas de usuario/estación, distancia geodésica, frescura y calidad; selección por proximidad y validez, no por nombre. |
+| WX-004 | P1 | PROPUESTO | Motor de riesgo multifuente inspirado funcionalmente en Amaru: lluvia observada y prevista, tormentas, terreno, ríos, costa y reportes ciudadanos. | Modelo calibrado, explicación de contribuciones, datos faltantes como desconocidos y validación histórica antes de elevar alertas. |
+
+### Geolocalización y territorio Ecuador
+
+| ID | Prioridad | Estado | Hallazgo / mejora | Criterio de cierre |
+|---|---|---|---|---|
+| GEO-001 | P0 | EN ANÁLISIS | Verificar que la dirección Atucucho/Unión La Paz corresponda a coordenadas actuales y no a una etiqueta o caché antigua. | Prueba de ubicación, geocodificación y cambio de sector con trazabilidad. |
+| GEO-002 | P1 | PROPUESTO | País, provincia, cantón, distrito con tipo institucional, parroquia civil, ciudad, barrio, sector, código postal y parroquia eclesiástica cuando exista evidencia. | Resolver por polígonos oficiales y fuentes verificables; registrar fuente, fecha y confianza por campo. |
+| GEO-003 | P1 | EN ANÁLISIS | Revisar `DetailedLocationProvider`, caché de 30 minutos, enriquecimiento Android/Nominatim y `applyUserVerifiedZone` de 75 m. | No mezclar campos incompatibles; conservar GPS original; invalidar caché por distancia/edad; datos del usuario solo como etiqueta confirmada y con alcance limitado. |
+| GEO-004 | P1 | PROPUESTO | Usar INEC/IGM para límites y divisiones administrativas, OSM/Nominatim para direcciones y lugares, portal oficial de código postal para validación y directorios eclesiásticos para parroquias religiosas. | Confirmar licencias, cobertura, formatos y disponibilidad de API/descargas. No inventar endpoints ni declarar API abierta si solo existe portal web. |
+| GEO-005 | P2 | PROPUESTO | Paquetes territoriales offline para Ecuador. | Dataset con licencia compatible, fecha de actualización, hash y estrategia de actualización. |
+
+### Comunidad, evidencias y soporte
+
+| ID | Prioridad | Estado | Hallazgo / mejora | Criterio de cierre |
+|---|---|---|---|---|
+| COM-001 | P1 | REPORTADO | Crear reseñas/reportes, adjuntar evidencias y ver reportes no funcionan bien en Android TV. | Flujo móvil y TV con foco, validación, errores recuperables y pruebas de integración. |
+| COM-002 | P1 | PROPUESTO | Moderación de reportes: confirmaciones, desacuerdos, denuncias, confianza y revisión humana. | Protección antiabuso, límites, RLS, trazabilidad y política de retención. |
+| COM-003 | P1 | PROPUESTO | Privacidad de evidencias: avisar sobre rostros, placas, documentos y metadatos EXIF. | Sanitización y consentimiento antes de subir; pruebas de eliminación y acceso. |
+| COM-004 | P2 | PROPUESTO | Historial y estado de reportes del usuario sin exigir datos personales innecesarios. | Modelo de privacidad aprobado y amenaza revisada. |
+
+### Copia de informes / automatización / agentes
+
+| ID | Prioridad | Estado | Hallazgo | Criterio de cierre |
+|---|---|---|---|---|
+| OPS-001 | P1 | REPORTADO | «Copy total» no entrega el informe recién generado y puede copiar una salida anterior. | Ordenar por ejecución/fecha, seleccionar el artefacto de la sesión actual, validar hash y contenido, y probar dos informes consecutivos distintos. |
+| OPS-002 | P1 | REPORTADO | Los comandos de Termux no siempre copian el resultado correcto al portapapeles. | Un helper común escribe archivo, verifica que exista/no esté vacío, copia ese path exacto y confirma resultado; fallback visible si falta Termux:API. |
+| OPS-003 | P1 | EN ANÁLISIS | Graphify update usa `--no-viz`, opción no soportada en la versión instalada. | Detectar opciones soportadas o ejecutar `graphify update .` sin la bandera inválida; conservar salida/exit code. |
+| OPS-004 | P1 | EN ANÁLISIS | JCodeMunch informa warning del parser C# de Tree-sitter en Termux. | Comprobar que Kotlin/Java/XML/Gradle requeridos estén indexados; warning no debe ocultar indexación incompleta. |
+| OPS-005 | P1 | PROPUESTO | Orquestador con agentes por dominio y contrato común de tareas. | Cada agente entrega hallazgos, archivos, evidencia, propuesta, riesgo y pruebas; coordinador resuelve conflictos y evita ediciones simultáneas. |
+| OPS-006 | P1 | PROPUESTO | Recomendaciones separadas de cambios automáticos. | Autocorrección solo para defectos aprobados y acotados; nuevas funciones requieren decisión del propietario. |
+| OPS-007 | P2 | PROPUESTO | Informe único y actualizado por ejecución, con índice de evidencias. | Cada ejecución tiene ID único, timestamp, rama, commit, artefactos y manifest; «último informe» apunta al ID más reciente, nunca a un nombre fijo obsoleto. |
+
+### Rendimiento, seguridad y distribución
+
+| ID | Prioridad | Estado | Hallazgo / mejora | Criterio de cierre |
+|---|---|---|---|---|
+| PERF-001 | P2 | EN ANÁLISIS | Captura TV: janky frames 2,76%; percentil 90 de 8 ms; se reportaron contadores altos de latencia de entrada. | Repetir medición con mismo dispositivo, escenario, duración y versión; analizar trazas de input/UI thread antes de atribuir causa. |
+| QA-001 | P1 | EN ANÁLISIS | El proyecto tiene runner AndroidJUnitRunner; falta verificar dependencias y cobertura real de pruebas instrumentadas. | Confirmar androidTestImplementation, Compose UI test/UiAutomator y workflow que las ejecuta. |
+| SEC-001 | P0 | PROPUESTO | Revisar privacidad de ubicación, reportes, adjuntos, permisos, claves y RLS. | Auditoría estática + pruebas dinámicas; ninguna clave service_role en APK. |
+| REL-001 | P1 | EN ANÁLISIS | README, version.json, Gradle, Releases y APK podrían no estar sincronizados. | Una única fuente de versión; validar los cuatro perfiles, firmas, hashes, versionCode y changelog. |
+
+## 4. Benchmark clean-room de Amaru
+
+Fuentes públicas revisadas el 2026-12-17:
+- Sitio: https://amaruapp.com/
+- Mapa web: https://amaruapp.com/app
+- Cómo funciona: https://amaruapp.com/info.php
+- Método de riesgo: https://amaruapp.com/como-medimos
+- Soporte: https://amaruapp.com/soporte
+- Apoyo: https://amaruapp.com/apoyar.php
+- Google Play: https://play.google.com/store/apps/details?id=ec.bonsai.amaru
+- Prensa de contexto: https://www.primicias.ec/ciencia-tecnologia/lluvias-inundaciones-ecuador-guayaquil-amaru-aplicacion-alertas-135827/
+
+La documentación pública de Amaru describe la combinación de tormentas, lluvia observada, pronóstico, terreno, ríos, mareas/oleaje y reportes comunitarios. Publica niveles Normal, Atención, Alerta y Peligro, explica por qué se activa un nivel, permite seguir zonas, reportar con fotos y revisar rutas. También declara que es una herramienta informativa y no sustituye a autoridades.
+
+### Qué estudiar para ALERTA EC
+
+| Área | Investigación / propuesta | Decisión |
+|---|---|---|
+| Mapa | Capas, filtros, selección de cualquier punto, ficha y leyenda persistente. | Prototipo propio; conservar MapLibre y fuentes con licencia compatible. |
+| Riesgo | Índice explicable y multifuente, separado de la lluvia puntual. | Diseñar y validar; no copiar fórmula propietaria ni afirmar equivalencia. |
+| Reportes | Tipo, severidad, descripción, foto, confirmaciones y denuncias. | Revisar el Supabase actual antes de duplicar funciones. |
+| Rutas | Evaluación por segmentos y avisos durante viaje. | Propuesta futura P2; requiere fuentes de vías y motor de rutas. |
+| Zonas seguidas | Casa, trabajo, escuela y otras ubicaciones con alertas de cambios. | Auditar sistema actual; mejorar deduplicación y preferencias. |
+| Ayuda/IA | Preguntas en lenguaje natural con datos actuales y fuentes citadas. | Propuesta P3; requiere presupuesto, seguridad y límites de respuesta. |
+| Donaciones | Amaru publica opciones de tarjeta/Apple Pay/Google Pay y PayPal. | Estudiar opciones locales como PayPhone/PayPal; no integrar ni almacenar pagos sin aprobación. |
+| Privacidad | Sin cuenta obligatoria, reportes anónimos y controles de borrado. | Mantener minimización de datos y auditar políticas actuales. |
+
+**Límite legal y técnico:** no se ha verificado un repositorio público oficial con el código fuente de Amaru. La referencia será funcional y visual mediante observación pública. No copiar APK, código, marca, textos, iconos, recursos ni endpoints privados. Implementar de forma independiente y respetar licencias de mapas/datos.
+
+## 5. Fuentes de geodatos para Ecuador
+
+Candidatos a verificar antes de integrar:
+- INEC: división político-administrativa, códigos y cartografía estadística: https://www.ecuadorencifras.gob.ec/
+- IGM / Geoportal: cartografía y servicios geográficos: https://www.geoportaligm.gob.ec/
+- OpenStreetMap / Nominatim: https://www.openstreetmap.org/ y https://nominatim.org/
+- Código Postal Ecuador: https://www.codigopostal.gob.ec/
+- Directorios de diócesis/arquidiócesis: fuente para parroquia eclesiástica, no para límites civiles.
+
+No afirmar que cada portal tiene una API REST abierta. Confirmar servicios, formatos, licencias, límites de uso, atribución y actualizaciones. Preferir descargas oficiales versionadas y consultas espaciales locales cuando sea viable.
+
+Cada campo geográfico debe incluir: valor, fuente, fecha de consulta/edición, tipo de evidencia, nivel de confianza y estado (confirmado, aproximado, no disponible, conflictivo). GPS debe conservar latitud/longitud, accuracy, provider, elapsedRealtime y wall-clock timestamp. No presentar la precisión del GPS como precisión de la dirección.
+
+## 6. Organización de agentes y skills
+
+Perfiles de trabajo sugeridos:
+1. Arquitectura Android: dependencias, módulos, compatibilidad, límites de capas.
+2. Especialista Android TV: foco DPAD, OK, back, navegación y 720p/1080p.
+3. UX/accesibilidad: semántica Compose, contraste, tamaños, TalkBack y foco visible.
+4. Móvil/GPS: permisos, ubicación, precisión, caché, lifecycle y batería.
+5. Meteorología: unidades, observaciones, pronósticos, calidad y riesgo.
+6. Mapas/geoespacial: MapLibre, WMS, estaciones, polígonos y geocodificación.
+7. Comunidad/backend: Supabase, RLS, moderación, evidencias y privacidad.
+8. QA/Automator: pruebas JVM, instrumentadas, UIAutomator y dispositivos reales.
+9. Seguridad: secretos, permisos, dependencias, supply chain y superficie de ataque.
+10. Rendimiento: Perfetto, gfxinfo, memoria, ANR y latencia.
+11. Release/CI: workflows, APK, firma, versionado y artefactos.
+12. Integrador/orquestador: desduplicar hallazgos, priorizar y mantener este documento.
+
+Cada agente debe devolver obligatoriamente:
+- ID de hallazgo relacionado o ID nuevo.
+- Evidencia exacta y comandos reproducibles.
+- Causa confirmada o hipótesis claramente marcada.
+- Archivos afectados y dependencias.
+- Corrección propuesta y riesgo de regresión.
+- Pruebas antes/después.
+- Recomendación: corregir ahora / pedir aprobación / descartar.
+- Estado actualizado y condición de cierre.
+
+No permitir que dos agentes editen simultáneamente el mismo archivo. Usar análisis en paralelo y cambios por tandas serializadas, con revisión integradora.
+
+## 7. Ciclo de trabajo por versión
+
+1. Capturar commit, rama, versión instalada, dispositivos y Git status.
+2. Leer cartera, continuidad, changelog y último informe de Automator/CI.
+3. Actualizar Graphify y JCodeMunch con comandos compatibles con las versiones instaladas.
+4. Ejecutar perfiles relevantes y cruzar resultados.
+5. Clasificar hallazgos P0–P3 y deduplicar.
+6. Implementar primero una corrección pequeña con prueba que falle antes y pase después.
+7. Ejecutar validador, pruebas JVM, instrumentadas, build y análisis de seguridad.
+8. Revisar diff y actualizar esta cartera, continuidad y changelog.
+9. Crear PR; no publicar Release automáticamente.
+10. Instalar en Samsung y Android TV/TV Box; ejecutar recorridos reales y conservar evidencia.
+11. Cerrar únicamente con CI y pruebas de dispositivo aprobadas. Si falta una prueba, queda explícitamente pendiente.
+
+### Condición de una versión candidata
+- Cero fallos P0 abiertos.
+- Ningún P1 declarado resuelto sin evidencia.
+- CI requerida en verde.
+- Cuatro perfiles APK verificados cuando aplique.
+- Firma, SHA-256, versionCode y versionName correctos.
+- Pruebas de TV y móvil documentadas.
+- Changelog y continuidad actualizados.
+- Propuestas no aprobadas separadas del alcance de la versión.
+
+## 8. Próxima secuencia recomendada
+
+**Tanda A — recuperar confianza en herramientas**
+1. Reparar OPS-001/002: informe más reciente y Copy total.
+2. Reparar OPS-003: Graphify update sin bandera inválida.
+3. Verificar OPS-004 y cobertura real del índice JCodeMunch.
+4. Hacer que el orquestador produzca un manifest único por ejecución y enlace inequívoco al informe actual.
+
+**Tanda B — Android TV**
+1. Reproducir TV-001 a TV-005.
+2. Auditar semántica y foco Compose en cada bloque interactivo.
+3. Añadir pruebas instrumentadas para DPAD/OK/Back y controles de tarjeta.
+4. Corregir por tandas pequeñas y validar en TV real.
+
+**Tanda C — GPS y meteorología**
+1. Capturar coordenadas, precisión, antigüedad y provider del dispositivo.
+2. Comparar coordenadas con estación P03 y estaciones candidatas.
+3. Corregir etiquetas de lluvia observada vs pronóstico.
+4. Implementar la ficha territorial con procedencia por campo.
+5. Validar límites INEC/IGM y cobertura de barrio/sector/código postal.
+
+**Tanda D — benchmark Amaru**
+1. Actualizar recon clean-room con capturas y flujos públicos.
+2. Comparar cada función con lo que ya existe en ALERTA EC.
+3. Emitir recomendaciones priorizadas y estimación de coste/dependencias.
+4. Solicitar aprobación solo para nuevas funciones, pagos y cambios de privacidad.
+
+## 9. Registro de decisiones
+
+| Fecha | Decisión | Estado |
+|---|---|---|
+| 2026-12-17 | Mantener `alerta-ec` como línea base; abrir rama separada para esta documentación. | Aplicado en esta rama de documentación. |
+| 2026-12-17 | Adoptar Amaru como referencia clean-room, no como fuente de código para clonar. | Acordado como criterio de trabajo. |
+| 2026-12-17 | Mantener correcciones comprobadas separadas de propuestas sujetas a aprobación. | Acordado. |
+| 2026-12-17 | Esta cartera será la fuente de verdad de pendientes y recomendaciones. | En adopción; falta integrar la rama. |
+
+## 10. Evidencias consultadas
+
+- Auditoría multiagente estática: `build/alerta-ec-multiagent/20261217-183955/`.
+- Evidencia Automator Android TV: sesión del 2026-12-17, dispositivo `192.168.100.11:5555`.
+- Árbol UIAutomator suministrado por el usuario: tarjeta de alertas, controles «Mover abajo» y «Cerrar alertas», texto meteorológico y temperatura.
+- Diagnóstico GPS y archivos Kotlin suministrados por el usuario en esta conversación.
+- Documentación pública de Amaru indicada en la sección 4.
+
+**Este documento es una cartera inicial basada en la evidencia disponible. No representa una auditoría completa del código ni afirma que los cambios funcionales estén implementados.**
