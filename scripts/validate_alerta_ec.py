@@ -65,12 +65,12 @@ if ota_missing:
     raise SystemExit("ERROR: faltan archivos de la cadena OTA: " + ", ".join(ota_missing))
 
 gradle_text = gradle_file.read_text(encoding="utf-8")
-package_match = re.search(r'applicationId\\s*=\\s*"([^"]+)"', gradle_text)
-version_match = re.search(r'versionName\\s*=\\s*"([^"]+)"', gradle_text)
-code_match = re.search(r'versionCode\\s*=\\s*(\\d+)', gradle_text)
+package_match = re.search(r'applicationId\s*=\s*"([^"]+)"', gradle_text)
+version_match = re.search(r'versionName\s*=\s*"([^"]+)"', gradle_text)
+code_match = re.search(r'versionCode\s*=\s*(\d+)', gradle_text)
 if not package_match or package_match.group(1) != "com.clicktvdigital.alertaec":
     raise SystemExit("ERROR: applicationId de producción no coincide con ALERTA EC")
-if not version_match or not re.fullmatch(r"\\d+\\.\\d+\\.\\d+", version_match.group(1)):
+if not version_match or not re.fullmatch(r"\d+\.\d+\.\d+", version_match.group(1)):
     raise SystemExit("ERROR: versionName debe ser MAJOR.MINOR.PATCH")
 if not code_match or int(code_match.group(1)) <= 0:
     raise SystemExit("ERROR: versionCode debe ser un entero positivo")
@@ -81,9 +81,9 @@ service_text = service_file.read_text(encoding="utf-8")
 installer_text = installer_file.read_text(encoding="utf-8")
 builder_text = site_builder.read_text(encoding="utf-8")
 
-if not re.search(r'tags:\\s*\\n\\s*- ["\\']v\\*["\\']', release_text):
+if not re.search(r'tags:\s*\n\s*- ["\']v\*["\']', release_text):
     raise SystemExit("ERROR: Release estable no está conectada a tags v*")
-if not re.search(r'release:\\s*\\n\\s*types:\\s*\\[published\\]', pages_text):
+if not re.search(r'release:\s*\n\s*types:\s*\[published\]', pages_text):
     raise SystemExit("ERROR: GitHub Pages no se despliega al publicar una Release")
 if "workflow_dispatch:" not in pages_text or "deploy-pages" not in pages_text:
     raise SystemExit("ERROR: falta recuperación manual o despliegue de GitHub Pages")
