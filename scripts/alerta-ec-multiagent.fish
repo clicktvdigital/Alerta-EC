@@ -37,9 +37,9 @@ git status --short --branch | tee "$out/git-status.txt"
 
 echo "== 2/5 Graphify =="
 if test -s graphify-out/graph.json
-    graphify update . --no-viz
+    graphify update . --no-viz --code-only
 else
-    graphify . --no-viz
+    graphify . --no-viz --code-only
 end
 or begin
     echo "BLOQUEADO: Graphify no pudo actualizar el grafo."
@@ -80,7 +80,7 @@ if test -z "$runner"
 end
 
 echo "== 5/5 Lanzamiento de los siete agentes =="
-set -l prompt "Trabaja en el repositorio ALERTA EC siguiendo COORDINACION_MULTIAGENTE.md y el skill alerta-ec-multiagent. Es OBLIGATORIO lanzar en paralelo los siete subagentes personalizados exactos: android-architect, ui-ux-engineer, android-tv-specialist, mobile-specialist, qa-engineer, weather-maps-specialist y security-release-auditor. Cada uno debe cargar los skills declarados en su .claude/agents/*.md. Usa Graphify y JCodeMunch antes de leer fuentes. Cada subagente hará auditoría de solo lectura y entregará evidencia, severidad P0-P3, rutas, símbolos, reproducción y pruebas. Espera los siete resultados; si falta uno, informa ciclo incompleto. No edites archivos, no crees ramas, no cambies package/firma/secretos/versiones, no instales APK ni publiques Release. Consolida un informe final completo en español con estado real de cada agente y skill."
+set -l prompt "Trabaja en el repositorio ALERTA EC siguiendo COORDINACION_MULTIAGENTE.md y el skill alerta-ec-multiagent. Es OBLIGATORIO lanzar en paralelo los siete subagentes personalizados exactos: android-architect, ui-ux-engineer, android-tv-specialist, mobile-specialist, qa-engineer, weather-maps-specialist y security-release-auditor. Codex debe usar .codex/agents/*.toml y Claude debe usar .claude/agents/*.md; cada agente cargará los skills declarados en su propia configuración. Usa Graphify y JCodeMunch antes de leer fuentes. Cada subagente hará auditoría de solo lectura y entregará evidencia, severidad P0-P3, rutas, símbolos, reproducción y pruebas. Espera los siete resultados; si falta uno, informa ciclo incompleto. No edites archivos, no crees ramas, no cambies package/firma/secretos/versiones, no instales APK ni publiques Release. Consolida un informe final completo en español con estado real de cada agente y skill."
 if test "$runner" = codex
     codex exec --json --sandbox read-only --output-last-message "$out/informe-multiagente.md" "$prompt" > "$out/codex-events.jsonl" 2> "$out/codex-stderr.log"
     or begin
