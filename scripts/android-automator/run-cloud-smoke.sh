@@ -73,11 +73,6 @@ for attempt in $(seq 1 60); do
   fi
   sleep 2
 done
-# ALERTA EC plays a first-run intro (video can last up to 30 s, plus logo holds).
-# Do not capture the intro and call it a Home/UI validation.
-echo "===== WAIT FOR FIRST-RUN INTRO TO FINISH ====="
-sleep 36
-
 if [[ -z "$process_id" ]]; then
   echo "===== APP START FAILURE DIAGNOSTICS ====="
   timeout 20 adb logcat -d -t 6000 > "$OUT/logcat-start-failure.txt" 2>&1 || true
@@ -87,7 +82,12 @@ if [[ -z "$process_id" ]]; then
   fail "No se confirmó el proceso de ALERTA EC tras 120 segundos. Revisar logcat-start-failure.txt y app-crash-extract.txt; no atribuir automáticamente el fallo a la app si el emulador reporta ANR global."
 fi
 
-echo "===== SCREENSHOT (BEST-EFFORT DIAGNOSTIC) ====="
+# ALERTA EC plays a first-run intro (video can last up to 30 s, plus logo holds).
+# Do not capture the intro and call it a Home/UI validation.
+echo "===== WAIT FOR FIRST-RUN INTRO TO FINISH ====="
+sleep 36
+
+echo "===== SCREENSHOT (REQUIRED UI EVIDENCE) ====="
 screenshot_status="PASS"
 if ensure_adb && timeout 35 adb exec-out screencap -p > "$OUT/screen.png" 2>"$OUT/screenshot-error.txt" && [[ -s "$OUT/screen.png" ]]; then
   echo "PASS: post-intro screenshot saved."
