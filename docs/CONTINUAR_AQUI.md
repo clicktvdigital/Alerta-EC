@@ -1712,3 +1712,22 @@ Estado: pistas procedurales implementadas e integradas; validación en dispositi
 - El propio script advierte que no son siete agentes LLM: son auditorías estáticas que leen definiciones y skills. CI también ejecuta siete, no nueve.
 - El usuario menciona nueve agentes; la configuración versionada inspeccionada no contiene nueve definiciones. Antes de afirmar que se ejecutaron nueve, hay que identificar y versionar los dos perfiles restantes o demostrar dónde están definidos.
 - Graphify/JCodeMunch indexan y ayudan a navegar el código, pero no garantizan que todas las llamadas de un símbolo renombrado se actualicen.
+
+
+## Seguimiento de corrección CI-2026-12-17-02 — actualización
+
+**Commits adicionales:**
+- `c0a83edb35b8c8468ce106c1f8c52c5e3a094253`: WeatherUpdateJob usa `lastTwoHours()`.
+- `6efc058b7de1b4ccc40e2da5720324e1688e3ac8`: HeaderViewHolder usa `accumulatedTwoHoursMm`.
+- `b1b0092733286cb2d5a85a51f8d9aaa8c2d2186c`: guard de referencias antiguas en `validate_alerta_ec.py`.
+- `71e4a3e7e630afd01b63a387423025293ca87586`: texto del caso 0.0 mm también identifica acumulación en 2 h.
+- `3ecb9e008cf2f3c0d73a3328cd6062d9ee831551`: coordinación aclara el número real y el alcance de perfiles.
+
+**Comprobación estática remota:** en `WeatherUpdateJob.kt`, `HeaderViewHolder.kt` y `QuitoRainGauges.kt` no quedan referencias antiguas. El validador ahora busca en todos los archivos `app/src/main/**/*.kt` antes de Gradle.
+
+**Nuevos runs del commit de código 71e4a3e:**
+- Verificación continua: run `50141676428`, IN_PROGRESS.
+- Android Release Automator: run `50141676466`, IN_PROGRESS.
+- Al último sondeo, el validador inicial había pasado y CI continuaba en perfiles/auditoría; Automator preparaba Gradle. Esperar la compilación y las pruebas finales.
+
+**Nota de agentes:** el repositorio versiona 7 perfiles deterministas, no 9 agentes LLM. La documentación de coordinación ya lo aclara. El script no debe venderse como ejecución de nueve agentes ni como análisis semántico completo.
