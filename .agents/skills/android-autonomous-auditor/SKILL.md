@@ -109,6 +109,20 @@ Skyworth Android TV:
 
 Capturar Logcat, memoria, pantalla y resultados con fecha y serial. Los datos de memoria de `/proc/meminfo` pueden contener valores anómalos del firmware; contrastarlos con `dumpsys meminfo`, `free` y PSS. No interpretar un valor imposible como memoria real.
 
+### 4.1 Anomalías de memoria del firmware Android TV
+
+En el Skyworth SWTV-20SA con Android 11 se observó un caso donde `MemAvailable` y `KReclaimable` de `/proc/meminfo` reportaron cifras de miles de millones de kB, imposibles frente a `MemTotal` de aproximadamente 1.7 GB. No interpretar esos contadores como memoria real ni atribuirlos a una fuga de ALERTA EC.
+
+Para este caso:
+- Contrastar `/proc/meminfo` con `free`, `dumpsys meminfo` y el PSS del proceso `com.clicktvdigital.alertaec`.
+- Marcar como anomalía de contador del kernel/firmware cualquier `MemAvailable` superior a dos veces `MemTotal` o `KReclaimable` superior a `MemTotal`.
+- Mantener los valores originales en los artefactos de auditoría y guardar el resultado de la comprobación en `memory-sanity.txt`.
+- No cambiar parámetros del kernel, no modificar el firmware y no intentar “limpiar RAM” como solución.
+- Determinar si existe presión real de memoria con `free`, PSS, procesos del sistema, swap, LMK/OOM y estabilidad observable.
+- La corrección del auditor consiste en detectar y etiquetar el contador inválido. La corrección del firmware solo puede realizarse mediante una actualización oficial del fabricante, si existe.
+
+En la evidencia recibida, ALERTA EC consumía alrededor de 43 MB PSS en el TV; el dispositivo completo mostraba presión de memoria. Estos datos por sí solos no demuestran una fuga de ALERTA EC.
+
 ### 5. Regresión selectiva
 
 Además de probar la función modificada, revisar solo las rutas que comparten estado, API, navegación, recursos o ciclo de vida con ella. Comprobar que:
@@ -132,6 +146,12 @@ Emitir uno de estos estados:
 - **APROBADA PARA RELEASE:** además de lo anterior, versión, `applicationId`, ABI, firma de producción y actualización sobre la versión pública anterior están verificadas; Samsung y Android TV han superado las pruebas aplicables.
 
 Nunca instalar una actualización pública si no se ha comprobado que conserva el paquete y la firma de producción. No desinstalar la versión anterior para forzar una actualización. Si la firma no coincide, detener el proceso.
+
+## Uso coordinado de skills y agentes
+
+Seleccionar únicamente los skills que correspondan al cambio y a sus riesgos; no invocar los 428 skills en cada revisión. Para tareas de memoria/rendimiento usar `android-profiler`; para bloqueos o ANR usar `anr-audit-and-fix`; para navegación TV usar `android-cli` y los scripts ADB existentes; para seguridad de workflows usar `agentic-actions-auditor`. Los roles de AGENTS.md deben recibir tareas disjuntas, con archivos y preguntas concretas. Ningún agente debe editar el mismo archivo que otro.
+
+Los archivos SKILL.md son instrucciones para agentes compatibles, no procesos autónomos ni servicios que GitHub Actions ejecute por sí solos. No afirmar que un agente cloud trabajó si no existe una ejecución verificable en la plataforma que lo hospeda. GitHub Actions puede ejecutar validadores y pruebas deterministas; una integración de agentes de IA requiere un runner y credenciales explícitas, con permisos mínimos y sin exponer secretos a contenido no confiable.
 
 ## Informe obligatorio
 
