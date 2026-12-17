@@ -21,7 +21,7 @@ class AlertaEcRainRiskTest {
                 probabilityPercent = 100,
                 forecastMm3h = 40.0,
                 rainingWithinMinutes = 0,
-                measuredLastHourMm = 25.0,
+                measuredLastTwoHoursMm = 25.0,
                 inamhi3hMm = 30.0,
                 communityReports = 6,
             )
@@ -61,7 +61,7 @@ class AlertaEcRainRiskTest {
 
     @Test
     fun epmapsReasonDescribesItsActualTwoHourWindow() {
-        val result = AlertaEcRainRisk.evaluate(AlertaEcRainRisk.Inputs(measuredLastHourMm = 0.0))
+        val result = AlertaEcRainRisk.evaluate(AlertaEcRainRisk.Inputs(measuredLastTwoHoursMm = 0.0))
         assertTrue(result.reasons.any { it.contains("últimas 2 horas") })
         assertFalse(result.reasons.any { it.contains("última hora") })
     }
