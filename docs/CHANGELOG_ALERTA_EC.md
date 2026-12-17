@@ -139,3 +139,10 @@ Jornada de tres versiones (**v0.1.23 → v0.1.25**) centrada en que cada aviso s
 - **Corrección:** se actualizaron ambos usos a `lastTwoHours()` y `accumulatedTwoHoursMm`.
 - **Prevención:** `scripts/validate_alerta_ec.py` ahora detecta referencias EPMAPS obsoletas en todos los Kotlin de producción antes de ejecutar Gradle.
 - **Pendiente:** validar el nuevo commit en GitHub Actions. No representa una versión publicada ni un APK estable.
+
+## Prevención de ejecuciones CI duplicadas — 2026-12-17
+
+- Se detectó una cadena de ejecuciones simultáneas de Verificación continua y Android Release Automator porque cada commit consecutivo de la rama disparaba ambos workflows.
+- Se añadió `concurrency.group` por workflow + PR/ref y `cancel-in-progress: true` en ambos archivos de workflow.
+- La corrección de referencias EPMAPS quedó validada por Verificación continua run `50141676428` (SUCCESS). Android Release Automator y la última pareja de ejecuciones aún deben cerrar en PASS.
+- Las ejecuciones antiguas creadas antes de añadir `concurrency` no se cancelan retroactivamente.
