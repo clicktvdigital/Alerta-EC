@@ -50,10 +50,10 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > app/alerta-ec-release.jks
           test -s app/alerta-ec-release.jks
           {
-            printf '%s\\n' "alertaec.storeFile=alerta-ec-release.jks"
-            printf 'alertaec.storePassword=%s\\n' "$STORE_PASSWORD"
-            printf '%s\\n' "alertaec.keyAlias=alerta-ec"
-            printf 'alertaec.keyPassword=%s\\n' "$KEY_PASSWORD"
+            printf '%s\n' "alertaec.storeFile=alerta-ec-release.jks"
+            printf 'alertaec.storePassword=%s\n' "$STORE_PASSWORD"
+            printf '%s\n' "alertaec.keyAlias=alerta-ec"
+            printf 'alertaec.keyPassword=%s\n' "$KEY_PASSWORD"
           } >> local.properties
 
       - name: Build signed production APK for in-place update tests
@@ -77,9 +77,9 @@ jobs:
           cert="$("$bt" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
           test "$cert" = "$EXPECTED_CERT_SHA256"
           line="$("$aapt" dump badging "$apk" | sed -n '1p')"
-          printf '%s\\n' "$line" | grep -F "package: name='$EXPECTED_PACKAGE'" >/dev/null
-          printf '%s\\n' "$line" | grep -F "versionCode='$EXPECTED_VERSION_CODE'" >/dev/null
-          printf '%s\\n' "$line" | grep -F "versionName='$EXPECTED_VERSION'" >/dev/null
+          printf '%s\n' "$line" | grep -F "package: name='$EXPECTED_PACKAGE'" >/dev/null
+          printf '%s\n' "$line" | grep -F "versionCode='$EXPECTED_VERSION_CODE'" >/dev/null
+          printf '%s\n' "$line" | grep -F "versionName='$EXPECTED_VERSION'" >/dev/null
 
       - name: Run Android emulator with native ADB and UIAutomator smoke tests
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
