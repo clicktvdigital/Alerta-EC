@@ -255,3 +255,48 @@ No permitir que dos agentes editen simultáneamente el mismo archivo. Usar anál
 5. Auditar los reportes comunitarios y RLS antes de adjuntos multimedia o confirmaciones.
 6. Mantener pagos, rutas, apagones y cualquier IA de pago como propuestas; no integrar sin aprobación.
 
+
+
+## 11. Continuidad operativa y entorno de compilación — actualización 2026-12-17
+
+### Regla obligatoria de entorno
+- Android SDK, Gradle, pruebas JVM Android y compilaciones APK se ejecutan en GitHub Actions.
+- Termux no debe ejecutar `./gradlew`, tareas `:app:test...`, `:app:compile...`, `:app:assemble...` ni `:app:connected...` en el flujo normal.
+- No pedir instalar Android SDK en Samsung para resolver `SDK location not found` producido por ejecutar Gradle en Termux.
+- Termux se reserva para Fish, Git, Graphify, JCodeMunch, validación estática ligera, ADB, logs y operaciones de instalación/dispositivo.
+- Evidencia del incidente: 2026-12-17, `:app:testBasicDebugUnitTest` lanzado en Termux falló por ausencia de SDK local. Clasificación: entorno incorrecto; no demuestra fallo de código ni necesidad de SDK en el teléfono.
+- Regla añadida al inicio de `docs/CONTINUAR_AQUI.md`, commit `3b93b7f3dc0f178960e23fcd1ab402ac296525ef`.
+
+### Estado de continuidad
+- Rama activa: `work/continuidad-y-graphify-20261217`.
+- Sincronización local confirmada: `HEAD == origin/work/continuidad-y-graphify-20261217`, sin commits ahead/behind.
+- Carpeta local no rastreada preservada: `instaladores/alertaec-samsung.apk`, `instaladores/alertaec-tv.apk`. No borrar ni añadir automáticamente.
+- PR #12 abierto; CI disparado para commit `3b93b7f3dc0f178960e23fcd1ab402ac296525ef`. Runs observados en curso: Android Release Automator #46 (run 50139476713) y Verificación continua #307 (run 50139476665). No marcar PASS hasta conclusión terminal.
+
+### Hallazgos meteorológicos que deben resolverse
+- `QuitoRainGauges.WINDOW_HOURS = 2`; los métodos/campos `lastHour`, `lastHourMm` y `measuredLastHourMm` inducen a error aunque la consulta devuelve acumulación de dos horas. Renombrar semánticamente y actualizar todos los usos/pruebas/UI.
+- `RainNowViewHolder.forecastInputs` filtra horas desde `now - 1 h` hasta `now + 3 h`, aunque el texto/documentación dice próximas tres horas. Definir ventana futura sin incluir hora pasada, validar cómo el proveedor marca inicio/fin de cada bloque horario y probar bordes.
+- Los reportes comunitarios se cuentan actualmente con `category != "Error de aplicación"`, es decir, casi cualquier categoría aporta riesgo. La consulta usa un bounding box de ±0.5° (~55 km), no radio real. Debe sustituirse por clasificación explícita de categorías de lluvia/inundación/deslizamiento, coordenadas obligatorias y filtro geodésico con radio configurable; reportes de otras categorías no suman.
+- La consulta de EPMAPS está basada en formulario web/CSRF no documentado. Tratar como integración frágil, con timeout/cache/fallback y sin presentarla como API contractual.
+- No cambiar umbrales ni pesos hasta corregir períodos, duplicidad entre pronósticos y validación espacial/temporal de observaciones.
+
+### Fuentes oficiales verificadas en web
+- MSP publica enlace GEOSALUD como base de establecimientos de salud con frecuencia mensual: https://www.salud.gob.ec/informacion-georreferenciada/ .
+- IEDG publica capas de ubicación de establecimientos de salud (fuente MSP, 2026) y establecimientos educativos (fuente Ministerio de Educación, Deporte y Cultura, 2026): https://www.iedg.gob.ec/servicios/descargas/ .
+- GeoServer INAMHI está disponible anónimamente y anuncia servicios WMS/WMTS/WFS/WCS; catálogo observado de aproximadamente 300 capas, sujeto a cambios: https://geoservicios.inamhi.gob.ec/geoserver/ .
+- Nominatim público OSMF limita el uso agregado a máximo 1 req/s, exige User-Agent/Referer identificable, atribución, caché y posibilidad de cambiar proveedor: https://operations.osmfoundation.org/policies/nominatim/ .
+- Open-Meteo Elevation usa Copernicus DEM GLO-90 (90 m), hasta 100 coordenadas por consulta; licencia de datos libre no equivale a API ilimitada/gratuita para cualquier uso comercial: https://open-meteo.com/en/docs/elevation-api .
+- INEC RAS ofrece establecimientos públicos y privados con desagregación nacional/provincial/cantonal/parroquial y publicación anual: https://www.datosabiertos.gob.ec/dataset/recursos-y-actividades-de-salud-inec .
+- IGM publica documentación de geoservicios WMS/WFS; elegir capas por metadatos, escala y fecha: https://www.geoportaligm.gob.ec/ .
+
+### Cartera territorial priorizada
+- GEO-006 P0: inventario reproducible de datasets oficiales IEDG/IGM/MSP/MinEduc/INEC con URL real, hash, metadatos, CRS, licencia y fecha.
+- GEO-007 P1: modelo territorial con procedencia/confianza por campo y separación parroquia civil/eclesiástica.
+- GEO-008 P1: polígonos oficiales y resolución point-in-polygon para provincia/cantón/parroquia.
+- GEO-009 P1: código postal oficial; no inferir con Nominatim ni hacer scraping no autorizado.
+- GEO-010 P1: altitud aproximada Copernicus GLO-90, con resolución y datum declarados.
+- POI-001 P1: establecimientos MSP/GeoSalud, unicódigo y nivel de atención.
+- POI-002 P1: establecimientos educativos IEDG/Ministerio, AMIE cuando el dataset lo incluya.
+- POI-003 P1: bomberos, SNGR, refugios y atención de emergencia por fuentes oficiales GAD/institución.
+- MAP-001 P1: Overpass/OSM como complemento, caché, atribución y límites.
+- ROUTE-001 P2: OSRM propio/proveedor; no llamar “ruta segura” hasta cruzar riesgos por segmento.
