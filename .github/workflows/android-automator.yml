@@ -3,6 +3,9 @@ name: ALERTA EC - Android Release Automator
 on:
   workflow_dispatch:
   workflow_call:
+  pull_request:
+    branches:
+      - alerta-ec
 
 permissions:
   contents: read
