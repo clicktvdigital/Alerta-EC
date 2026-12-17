@@ -27,6 +27,7 @@ import org.breezyweather.background.updater.model.Release
 import org.breezyweather.common.extensions.notificationBuilder
 import org.breezyweather.common.extensions.notify
 import org.breezyweather.remoteviews.Notifications
+import org.breezyweather.ui.about.AboutActivity
 import org.breezyweather.ui.main.MainActivity
 
 internal class AppUpdateNotifier(
