@@ -10,17 +10,13 @@ name: Alerta EC - Descargas directas (4 APK firmados)
 
 on:
   workflow_dispatch:
-  push:
+  workflow_run:
+    workflows:
+      - "Alerta EC - Verificacion continua"
+    types:
+      - completed
     branches:
       - alerta-ec
-    paths:
-      - "app/**"
-      - "domain/**"
-      - "data/**"
-      - "docs/descargas/**"
-      - "docs/web-iphone/**"
-      - "scripts/build_download_site.py"
-      - ".github/workflows/alerta-ec-descargas.yml"
 
 permissions:
   contents: read
@@ -31,13 +27,18 @@ concurrency:
 
 jobs:
   build:
-    if: github.repository == 'clicktvdigital/Alerta-EC'
+    if: >-
+      github.repository == 'clicktvdigital/Alerta-EC' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_branch == 'alerta-ec'))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - name: Descargar codigo
+      - name: Descargar codigo ya validado
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
 
       - name: Preparar Java 21
