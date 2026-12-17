@@ -1,3 +1,5 @@
+> **AVISO DE VIGENCIA (17-12-2026):** este archivo raíz es una copia histórica y contiene instrucciones antiguas (siete agentes, rama única `alerta-ec`, estado de versiones y pendientes previos). No usarlo como estado operativo. El punto de entrada vigente es [docs/CONTINUAR_AQUI.md](docs/CONTINUAR_AQUI.md) y la cartera priorizada es [docs/PLAN_MAESTRO_ALERTA_EC.md](docs/PLAN_MAESTRO_ALERTA_EC.md). Consultar esos dos archivos antes de cualquier acción; no borrar este archivo hasta revisar enlaces externos y referencias.
+
 # 🧭 CONTINUAR AQUÍ — ALERTA EC
 
 > **Documento principal de continuidad.** Leer antes de iniciar cualquier sesión con Codex, Claude Code, Termux/Fish o cualquier agente. No empezar desde cero ni crear estructuras paralelas.

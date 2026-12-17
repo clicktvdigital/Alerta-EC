@@ -410,3 +410,48 @@ Las ejecuciones iniciadas antes de introducir `concurrency` no reciben la polít
 - No disparar workflows repetidos para cada archivo de una misma tarea.
 - Revisar la lista de ejecuciones y los logs antes de reintentar.
 - Solo la ejecución más reciente del mismo workflow/PR debe considerarse candidata para validación final.
+
+
+---
+
+# ESTADO VERIFICADO — 17-12-2026 16:27 (Ecuador)
+
+## GitHub Actions: VERDE
+- HEAD de la rama de continuidad: `d82b666650a2bbc411f21309984a18a1174f48b0`.
+- Verificación continua: run `50148497285`, job `verify`, SUCCESS. Incluye pruebas JVM, compilación Kotlin Release y APK Debug de prueba.
+- Android Release Automator: run `50148497360`, job `Build + Native ADB/UIAutomator smoke tests`, SUCCESS. Compiló APK Release, verificó firma v2 y ejecutó smoke test con emulador y UIAutomator: PASS.
+- Artefactos no expirados: `alerta-ec-signed-apk-50148497360` y `alerta-ec-android-automator-50148497360`. Son artefactos de Actions, no una publicación GitHub Release.
+- La última Release pública consultada es `v0.1.31` (11-12-2026); el Gradle de esta rama declara `0.1.37`. No afirmar que v0.1.37 está publicada.
+
+## Ramas y PR: NO están limpias ni unificadas
+- GitHub devuelve 22 ramas. Existe una rama estable/base `alerta-ec`, una rama activa de validación/trabajo `work/continuidad-y-graphify-20261217`, ramas antiguas `validation/*`, `pruebas/*`, `wip/*`, `feature/*`, y una rama legacy `release/v0.1.15`.
+- La rama `release/v0.1.15` está 212 commits detrás de `alerta-ec`; no debe usarse para publicar.
+- PR #12 sigue OPEN y DRAFT, de `work/continuidad-y-graphify-20261217` hacia `alerta-ec`. Los cambios verdes todavía no están integrados en la rama estable.
+- PR #4 también sigue OPEN, de `alerta-ec-control-satelite` hacia `alerta-ec`.
+- Ninguna rama aparece protegida en el inventario consultado. No borrar ramas ni fusionar PR sin revisión/permiso.
+
+## Política objetivo propuesta (pendiente de aprobación)
+- `alerta-ec`: única rama estable/producción.
+- `testing`: única rama permanente de integración y pruebas, donde se agrupan mejoras antes del PR hacia `alerta-ec`.
+- Releases: usar tags `vMAJOR.MINOR.PATCH` y GitHub Releases generadas desde commits aprobados. No usar `release/v0.1.15` como rama activa; archivarla/eliminarla solo después de comprobar referencias y autorización.
+- Mantener como máximo una rama temporal de trabajo por tanda; integrar en `testing` y cerrar las ramas temporales tras validar.
+- Antes de cualquier limpieza: inventariar PR, commits exclusivos y archivos únicos de cada rama; preservar respaldos y no borrar automáticamente.
+
+## Mejoras verificadas en el código de esta rama (no confundir CI verde con validación física)
+- Índice de riesgo de lluvia 0–100 ya existe: probabilidad, pronóstico a 3 h, lluvia EPMAPS a 2 h, INAMHI WRF a 3 h y reportes comunitarios. Tiene pruebas unitarias; falta calibración/frescura/doble conteo y validación meteorológica real.
+- Corrección de presentación: la condición del proveedor en Ecuador se rotula como informada por el proveedor y no como medición del pluviómetro; nueva prueba JVM. Falta contrastar en sectores reales.
+- Tarjeta de donativos de ALERTA EC se hizo más visible después de pronóstico/alertas, con aportes voluntarios y acceso a medios existentes; se adelantó también en Acerca de. No atribuir colaboración a Amaru.
+- Perfiles: nueve definiciones Claude, nueve TOML Codex y nueve roles en el orquestador.
+- Código territorial que ya existía: Nominatim reverse con límites/caché, consulta oficial de código postal por WFS y elevación Open-Meteo. No significa que salud, educación o parroquia eclesiástica estén integradas.
+- Investigación territorial documenta IEDG, MSP/GeoSalud, Ministerio de Educación, IGM, OSM/Nominatim, MapLibre, OSRM y Open-Meteo Elevation. Los datasets/servicios de salud y educación y las parroquias eclesiásticas siguen pendientes de validar e integrar.
+
+## Siguiente tanda priorizada
+1. P0: validar en Samsung la diferencia entre condición del proveedor, lluvia medida y pronóstico; revisar el riesgo para evitar pesos/doble conteo y datos vencidos.
+2. P1: arreglar Android TV (Omitir introducción, foco D-pad, mapa, reportes, reseñas, adjuntos, aportes, mover abajo y cerrar alertas) con prueba física en TV y TV Box.
+3. P1: cerrar la ficha territorial: límites oficiales INEC/IGM, código postal oficial, elevación, coordenadas y precisión; luego integrar establecimientos de salud MSP y educativos del Ministerio desde datasets oficiales con fecha/licencia.
+4. P1: buscar fuente verificable para parroquia eclesiástica; no inferirla de parroquia civil ni de Nominatim.
+5. P1: auditoría Supabase/RLS, reportes, denuncias, moderación, privacidad de fotos y EXIF.
+6. P2: MapLibre, capas de lluvia/satélite/rayos, leyenda, selección de punto y rutas OSRM con advertencia de que ruta no equivale a ruta segura.
+7. P2: medición de rendimiento y consumo en Samsung, Android TV y TV Box; no afirmar optimizaciones sin mediciones comparables.
+
+**Regla de evidencia:** PASS de CI/Emulador no equivale a PASS en Samsung/TV. No publicar ni instalar una versión nueva solo porque Actions esté verde.
