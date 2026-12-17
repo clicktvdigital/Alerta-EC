@@ -1846,3 +1846,10 @@ Esto mantiene independiente el CI principal del Automator, pero cada uno cancela
 7. P2: medición de rendimiento y consumo en Samsung, Android TV y TV Box; no afirmar optimizaciones sin mediciones comparables.
 
 **Regla de evidencia:** PASS de CI/Emulador no equivale a PASS en Samsung/TV. No publicar ni instalar una versión nueva solo porque Actions esté verde.
+
+
+## Publicación OTA estable
+- La Release firmada se genera desde la rama estable mediante la etiqueta `vMAJOR.MINOR.PATCH` y el workflow `.github/workflows/alerta-ec-release.yml`.
+- Al publicarse la GitHub Release, `.github/workflows/alerta-ec-descargas.yml` despliega automáticamente GitHub Pages con los cuatro APK por perfil y actualiza `version.json`, que consulta la aplicación para detectar la OTA.
+- El workflow de descargas conserva `workflow_dispatch` como mecanismo de recuperación manual.
+- No considerar terminada la OTA hasta verificar Release, despliegue Pages, contenido de `version.json`, SHA-256/certificado, detección desde un dispositivo y confirmación de instalación Android.
