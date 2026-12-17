@@ -131,3 +131,11 @@ Jornada de tres versiones (**v0.1.23 → v0.1.25**) centrada en que cada aviso s
 ### Televisión y arranque
 - Intro adaptada a cada perfil (TV FHD, TV Box HD y celular vertical), banner 16:9 de TV y navegación completa con el control remoto (D-pad).
 - Fuentes de Ecuador (EPMAPS e INAMHI) en la cabecera y actualización inmediata al elegir una ubicación.
+
+## Corrección de CI — 2026-12-17 (PR #12)
+
+- **Causa raíz:** dos referencias antiguas quedaron después del cambio de contrato EPMAPS: `WeatherUpdateJob.kt` llamaba `lastHour()` y `HeaderViewHolder.kt` leía `lastHourMm`.
+- **Evidencia:** Verificación continua run `50140448278` y Android Release Automator run `50140448548`, ambos fallaron en `:app:compileBasicDebugKotlin`. El resto de los pasos anteriores, incluidos los siete perfiles de auditoría, terminó correctamente.
+- **Corrección:** se actualizaron ambos usos a `lastTwoHours()` y `accumulatedTwoHoursMm`.
+- **Prevención:** `scripts/validate_alerta_ec.py` ahora detecta referencias EPMAPS obsoletas en todos los Kotlin de producción antes de ejecutar Gradle.
+- **Pendiente:** validar el nuevo commit en GitHub Actions. No representa una versión publicada ni un APK estable.
