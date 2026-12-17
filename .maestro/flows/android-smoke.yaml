@@ -1,0 +1,6 @@
+appId: com.clicktvdigital.alertaec.debug
+---
+- launchApp:
+    appId: com.clicktvdigital.alertaec.debug
+    clearState: false
+- takeScreenshot: alerta-ec-home
