@@ -439,7 +439,10 @@ class HomeFragment : MainModuleFragment() {
                             WorkInfo.State.SUCCEEDED -> {
                                 val apkPath = work.outputData.getString(AppUpdateDownloadWorker.KEY_APK_PATH)
                                 val version = work.outputData.getString("version").orEmpty()
-                                if (!apkPath.isNullOrBlank() && version.isNotBlank()) {
+                                val versionCode = work.outputData.getInt("version_code", 0)
+                                if (!apkPath.isNullOrBlank() && version.isNotBlank() &&
+                                    versionCode > org.breezyweather.BuildConfig.VERSION_CODE
+                                ) {
                                     showAppUpdateReadyToInstall(version, apkPath)
                                 }
                             }
@@ -512,12 +515,20 @@ class HomeFragment : MainModuleFragment() {
     private fun showAppUpdateDownloading(progress: Int) {
         if (!isAdded || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
         val key = "downloading"
-        if (lastUpdatePrompt == key && appUpdateDialog?.isShowing == true) return
+        val message = if (progress in 0..100) {
+            "Descargando actualización: $progress%. Puedes seguir usando ALERTA EC."
+        } else {
+            "ALERTA EC está descargando la actualización en segundo plano. Puedes seguir usando la aplicación."
+        }
+        if (lastUpdatePrompt == key) {
+            appUpdateDialog?.takeIf { it.isShowing }?.setMessage(message)
+            return
+        }
         appUpdateDialog?.dismiss()
         lastUpdatePrompt = key
         appUpdateDialog = android.app.AlertDialog.Builder(requireContext())
             .setTitle("Descargando actualización")
-            .setMessage(if (progress in 0..100) "Descargando actualización: $progress%. Puedes seguir usando ALERTA EC." else "ALERTA EC está descargando la actualización en segundo plano. Puedes seguir usando la aplicación.")
+            .setMessage(message)
             .setNegativeButton("Cerrar") { dialog, _ -> dialog.dismiss() }
             .create()
         appUpdateDialog?.show()
