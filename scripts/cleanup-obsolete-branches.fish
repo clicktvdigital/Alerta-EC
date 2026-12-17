@@ -37,10 +37,12 @@ if test (git branch --show-current) != testing
 end
 
 git fetch origin; or exit 1
-if test -n (git status --porcelain)
-    echo "ERROR: hay cambios locales sin guardar. No se borró ninguna rama."
+if test -n (git status --porcelain --untracked-files=no)
+    echo "ERROR: hay cambios rastreados sin guardar. No se borró ninguna rama."
     exit 1
 end
+# Los archivos no rastreados (por ejemplo tools/agent-skill-sources/) se conservan intactos.
+
 
 set -l remote_refs (git ls-remote --heads origin)
 for branch in $obsolete
