@@ -58,3 +58,10 @@ Rules:
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
 - After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
 - A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
+
+
+## Ejecución multiagente obligatoria
+
+Para cada solicitud de auditoría, mejora, corrección o preparación de actualización, leer `COORDINACION_MULTIAGENTE.md` y ejecutar `.agents/skills/alerta-ec-multiagent/SKILL.md`. Es obligatorio despachar en paralelo los siete agentes especializados de `.claude/agents/` o `.codex/agents/`; no reemplazarlos por un agente genérico ni dar por terminada la tarea si falta uno. Cada agente debe cargar los skills declarados en su configuración y registrar cuáles aplicó.
+
+Antes de leer fuentes, consultar Graphify y JCodeMunch. El diagnóstico inicial es de solo lectura; el agente principal consolida resultados y asigna archivos disjuntos para la implementación. La fase queda incompleta si no hay siete informes verificables. Android Automator se usa para pruebas ADB/UIAutomator cuando exista un dispositivo autorizado; nunca instalar ni modificar dispositivos sin autorización expresa.
