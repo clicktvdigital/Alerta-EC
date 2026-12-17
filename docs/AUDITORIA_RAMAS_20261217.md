@@ -165,3 +165,35 @@ La validación CI `50169296569` y Automator `50169296639` terminaron SUCCESS par
 - Los cambios locales rastreados están limpios según las comprobaciones aportadas por Termux.
 - `tools/agent-skill-sources/` permanece como contenido no rastreado y debe conservarse.
 - Limpieza remota aún no ejecutada. Revalidar CI del commit `a750d4d`, actualizar Termux y correr simulación antes de autorizar borrado de las 13 ramas listadas en esta auditoría.
+
+
+## Cierre de limpieza local y estado remoto — 2026-12-17 18:48:48 Ecuador
+
+### Confirmado desde Termux/Fish
+
+- Rama activa: `testing`.
+- Ramas locales eliminadas correctamente: `main`, `pruebas/auditoria-integral-2026` y `respaldo/breezy-wip-20261119`.
+- Ramas locales de trabajo restantes: `testing` y `alerta-ec`.
+- La rama local `alerta-ec` apunta a `c0a04be3e` y aparece 380 commits detrás de `origin/alerta-ec`; no sincronizar, resetear ni promoverla sin auditar primero su divergencia.
+- `testing` estaba sincronizada con `origin/testing` en `5bae95241` al momento del diagnóstico.
+- No hay cambios rastreados modificados; permanece sin seguimiento `tools/agent-skill-sources/`. Mantenerla intacta hasta verificar sus tres fuentes de skills y su respaldo.
+- Stashes conservados sin aplicar ni eliminar: `stash@{0}`, `stash@{1}`, `stash@{2}`.
+- Bundles y archivos TAR de skills conservados; no borrar duplicados hasta verificar integridad y contenido completo.
+
+### Estado de ramas remotas observado en GitHub
+
+En la consulta posterior al borrado local, GitHub todavía mostraba estas ocho ramas remotas pendientes de decisión: `alerta-ec-control-satelite`, `alerta-ec-sonido-temperatura`, `diag/intro-retorno`, `docs/continuidad-flujo`, `feature/ota-automatico-integrado`, `limpieza-publica`, `limpieza-publica-ci` y `setup/cloud-agentic-audit`. Por tanto, no afirmar que la limpieza remota está terminada. La auditoría previa las clasificó con commits exclusivos y exige comprobar la integración real antes de eliminarlas.
+
+### Validación CI del HEAD observado
+
+- HEAD `5bae95241`: Verificación continua run `50184780965` terminó SUCCESS.
+- Android Release Automator run `50184780971` seguía IN_PROGRESS al consultar; no declarar el conjunto verde hasta que termine y se inspeccionen jobs/artefactos.
+- Esta validación no acredita por sí sola OTA `0.1.38 / code 140`, compatibilidad funcional de Android TV/TV Box ni pruebas en dispositivos físicos.
+
+### Próximas acciones
+
+1. Inspeccionar las diferencias de las ocho ramas remotas y consolidar selectivamente cada mejora útil en `testing`, sin sobrescribir implementaciones posteriores.
+2. Ejecutar CI y Automator en el nuevo HEAD después de cada integración agrupada.
+3. Retirar las ocho ramas remotas únicamente después de verificar que sus cambios útiles están presentes o que sus cambios fueron descartados con motivo documentado.
+4. Auditar el contenido de los tres stashes y de los bundles/TAR antes de depurarlos.
+5. Auditar la divergencia de `alerta-ec` (380 commits detrás localmente) antes de cualquier promoción.
