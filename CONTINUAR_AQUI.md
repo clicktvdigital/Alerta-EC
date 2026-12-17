@@ -259,3 +259,45 @@ Para dispositivos ADB, primero ejecutar \`adb devices -l\` y seleccionar el seri
 - Revisar la ejecución asociada al commit `cf6e83b...` y su primer paso fallido, si lo hubiera.
 - La ejecución `50085152774` pertenece al SHA anterior `8f737a1...`; no valida la corrección ADB del commit `cf6e83b...`.
 - No instalar en el Samsung ni integrar el PR hasta que el nuevo SHA complete CI y Automator satisfactoriamente.
+
+
+---
+
+## 12. 🧾 Cierre de fallos del Automator y preparación de APK instalable — 17-12-2026
+
+### Ejecuciones revisadas y evidencia real
+
+- SHA `cf6e83b288db74bfc6e5677f9ed4b7b29fe3459c`, run Automator `50091199892`: **SUCCESS**. Pasaron pruebas JVM, firma, verificación de paquete/versión/certificado, instalación, arranque, proceso, ADB y UIAutomator.
+- SHA `9a8615971914e6ebd604a6ab78dae08697ef3fae`, run Automator `50091260234`: **FAIL** únicamente en smoke de emulador. Se descargó y examinó el artefacto `alerta-ec-android-automator-50091260234`.
+- Evidencia de este FAIL: APK instalada correctamente (`Success`), paquete `com.clicktvdigital.alertaec`, versión `0.1.36`, code `138`; el emulador x86_64 Android 14 presentó presión CPU cercana al 90–100%, múltiples ANR en procesos del sistema/Google y el comando Monkey se abortó. `process-id.txt` quedó vacío. **No hay evidencia suficiente para afirmar que el fallo sea un bug de ALERTA EC ni un problema del ADB del Samsung.** La causa más probable es saturación del emulador cloud ejecutado en TCG/software, pero se volverá a medir con KVM.
+
+### Correcciones agrupadas en este commit
+
+1. Workflow `.github/workflows/android-automator.yml`:
+   - Añadir habilitación de permisos KVM siguiendo la documentación del runner.
+   - Usar aceleración de hardware cuando `/dev/kvm` esté disponible.
+   - Activar `ANDROID_I_WANT_MY_TCG=yes` solo como fallback cuando KVM no exista/no sea accesible; ya no forzar TCG en todos los runners.
+   - Subir el APK Basic Release firmado y verificado como artefacto independiente `alerta-ec-signed-apk-<run_id>`, incluso si la prueba de emulador posterior falla.
+2. Script `scripts/android-automator/run-cloud-smoke.sh`:
+   - No interpretar la salida de Monkey como prueba única de éxito/fracaso.
+   - Esperar hasta 120 segundos y recuperar ADB antes de comprobar el proceso.
+   - Si no aparece el proceso, conservar logcat, actividad, paquete y extracto de excepciones/ANR para diagnóstico.
+   - No marcar PASS si el proceso no se confirma.
+
+### Puertas de aceptación para la próxima versión de prueba
+
+- CI del SHA exacto: SUCCESS.
+- Automator del mismo SHA: SUCCESS.
+- APK artefacto presente, no vacío, versión `0.1.36` / code `138`, paquete y certificado esperados.
+- Prueba física Samsung por ADB: instalar como actualización encima de la app existente, sin desinstalar ni borrar datos; verificar mismo package y certificado; abrir Home; comprobar aviso de versión, notas de cambios, descarga en segundo plano y solicitud nativa de instalación.
+- Android TV/ARMv7: mantener pendiente hasta prueba física específica; el emulador x86_64 no certifica compatibilidad con esos equipos.
+- No crear Release/tag ni mover cambios a la rama canónica `alerta-ec` hasta completar estas puertas. La rama `feature/ota-automatico-integrado` sigue siendo temporal y el PR #11 permanece abierto.
+
+### Orden de continuación obligatorio
+
+1. Validar sintaxis del workflow YAML y del script Bash antes de esperar CI.
+2. Crear un único commit atómico con script, workflow y bitácora.
+3. Esperar CI y Automator del SHA nuevo; no disparar ejecuciones paralelas manualmente.
+4. Descargar y verificar el artefacto APK producido por ese mismo run.
+5. Si cloud emulator vuelve a saturarse, usar el artefacto diagnóstico para separar ANR global de crash del paquete. No suprimir el control de proceso ni convertir un fallo real en advertencia.
+6. Solo tras ambas validaciones verdes, entregar la APK para instalación de actualización in-place en el Samsung mediante ADB.

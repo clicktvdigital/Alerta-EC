@@ -39,11 +39,6 @@ echo "===== INSTALL SIGNED PRODUCTION APK IN TEMPORARY CLOUD EMULATOR ====="
 adb install -r "$APK" | tee "$OUT/install.txt"
 adb shell dumpsys package "$PACKAGE" | grep -E 'versionName=|versionCode=' | tee "$OUT/installed-version.txt" || fail "El paquete Debug no quedó instalado."
 
-echo "===== LAUNCH APP ====="
-adb shell monkey -p "$PACKAGE" -c android.intent.category.LAUNCHER 1 2>&1 | tee "$OUT/launch.txt"
-sleep 8
-adb shell pidof "$PACKAGE" | tee "$OUT/process-id.txt" || fail "ALERTA EC no mantiene un proceso activo después del arranque."
-
 # Recover ADB after a transient emulator transport disconnect.
 ensure_adb() {
   for attempt in 1 2 3; do
@@ -60,6 +55,32 @@ ensure_adb() {
   done
   return 1
 }
+
+echo "===== LAUNCH APP ====="
+# Monkey may report an ANR from the emulator image itself while Android is under
+# CPU pressure. Capture its output, then independently verify the app process.
+if ! timeout 90 adb shell monkey -p "$PACKAGE" -c android.intent.category.LAUNCHER 1 > "$OUT/launch.txt" 2>&1; then
+  echo "WARN: launcher command returned non-zero; checking app process and crash evidence."
+fi
+process_id=""
+for attempt in $(seq 1 60); do
+  if ensure_adb; then
+    process_id="$(timeout 12 adb shell pidof "$PACKAGE" 2>/dev/null | tr -d "\r" | tr -s ' ' || true)"
+    if [[ -n "$process_id" ]]; then
+      printf '%s\n' "$process_id" | tee "$OUT/process-id.txt"
+      break
+    fi
+  fi
+  sleep 2
+done
+if [[ -z "$process_id" ]]; then
+  echo "===== APP START FAILURE DIAGNOSTICS ====="
+  timeout 20 adb logcat -d -t 6000 > "$OUT/logcat-start-failure.txt" 2>&1 || true
+  timeout 20 adb shell dumpsys activity activities > "$OUT/activity-start-failure.txt" 2>&1 || true
+  timeout 20 adb shell dumpsys package "$PACKAGE" > "$OUT/package-start-failure.txt" 2>&1 || true
+  grep -E -i "FATAL EXCEPTION|Process: $PACKAGE|$PACKAGE.*(crash|killed)|ANR in $PACKAGE" "$OUT/logcat-start-failure.txt" > "$OUT/app-crash-extract.txt" || true
+  fail "No se confirmó el proceso de ALERTA EC tras 120 segundos. Revisar logcat-start-failure.txt y app-crash-extract.txt; no atribuir automáticamente el fallo a la app si el emulador reporta ANR global."
+fi
 
 echo "===== SCREENSHOT (BEST-EFFORT DIAGNOSTIC) ====="
 screenshot_status="PASS"
