@@ -39,23 +39,66 @@ echo "===== INSTALL SIGNED PRODUCTION APK IN TEMPORARY CLOUD EMULATOR ====="
 adb install -r "$APK" | tee "$OUT/install.txt"
 adb shell dumpsys package "$PACKAGE" | grep -E 'versionName=|versionCode=' | tee "$OUT/installed-version.txt" || fail "El paquete Debug no quedó instalado."
 
-echo "===== LAUNCH APP ====="
-adb shell monkey -p "$PACKAGE" -c android.intent.category.LAUNCHER 1 2>&1 | tee "$OUT/launch.txt"
-sleep 8
-adb shell pidof "$PACKAGE" | tee "$OUT/process-id.txt" || fail "ALERTA EC no mantiene un proceso activo después del arranque."
+# Recover ADB after a transient emulator transport disconnect.
+ensure_adb() {
+  for attempt in 1 2 3; do
+    echo "ADB recovery attempt $attempt/3"
+    adb reconnect device >/dev/null 2>&1 || true
+    if timeout 25 adb wait-for-device >/dev/null 2>&1 &&
+       timeout 15 adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r" | grep -q "^1$"; then
+      return 0
+    fi
+    adb kill-server >/dev/null 2>&1 || true
+    sleep 2
+    adb start-server >/dev/null 2>&1 || true
+    sleep 3
+  done
+  return 1
+}
 
-echo "===== SCREENSHOT ====="
-adb shell screencap -p /sdcard/alertaec-screen.png
-adb pull /sdcard/alertaec-screen.png "$OUT/screen.png" >/dev/null
-[[ -s "$OUT/screen.png" ]] || fail "No se pudo guardar la captura de pantalla."
+echo "===== LAUNCH APP ====="
+# Monkey may report an ANR from the emulator image itself while Android is under
+# CPU pressure. Capture its output, then independently verify the app process.
+if ! timeout 90 adb shell monkey -p "$PACKAGE" -c android.intent.category.LAUNCHER 1 > "$OUT/launch.txt" 2>&1; then
+  echo "WARN: launcher command returned non-zero; checking app process and crash evidence."
+fi
+process_id=""
+for attempt in $(seq 1 60); do
+  if ensure_adb; then
+    process_id="$(timeout 12 adb shell pidof "$PACKAGE" 2>/dev/null | tr -d "\r" | tr -s ' ' || true)"
+    if [[ -n "$process_id" ]]; then
+      printf '%s\n' "$process_id" | tee "$OUT/process-id.txt"
+      break
+    fi
+  fi
+  sleep 2
+done
+if [[ -z "$process_id" ]]; then
+  echo "===== APP START FAILURE DIAGNOSTICS ====="
+  timeout 20 adb logcat -d -t 6000 > "$OUT/logcat-start-failure.txt" 2>&1 || true
+  timeout 20 adb shell dumpsys activity activities > "$OUT/activity-start-failure.txt" 2>&1 || true
+  timeout 20 adb shell dumpsys package "$PACKAGE" > "$OUT/package-start-failure.txt" 2>&1 || true
+  grep -E -i "FATAL EXCEPTION|Process: $PACKAGE|$PACKAGE.*(crash|killed)|ANR in $PACKAGE" "$OUT/logcat-start-failure.txt" > "$OUT/app-crash-extract.txt" || true
+  fail "No se confirmó el proceso de ALERTA EC tras 120 segundos. Revisar logcat-start-failure.txt y app-crash-extract.txt; no atribuir automáticamente el fallo a la app si el emulador reporta ANR global."
+fi
+
+echo "===== SCREENSHOT (BEST-EFFORT DIAGNOSTIC) ====="
+screenshot_status="PASS"
+if ensure_adb && timeout 35 adb exec-out screencap -p > "$OUT/screen.png" 2>"$OUT/screenshot-error.txt" && [[ -s "$OUT/screen.png" ]]; then
+  echo "PASS: screenshot saved."
+else
+  screenshot_status="WARN_ADB_TRANSPORT"
+  echo "WARN: screenshot unavailable because emulator ADB transport was unstable." | tee "$OUT/screenshot-status.txt"
+  cat "$OUT/screenshot-error.txt" 2>/dev/null || true
+fi
 
 echo "===== NATIVE UIAUTOMATOR CAPTURE (3 CONTROLLED ATTEMPTS) ====="
 uiautomator_status="PASS"
 dump_ok=0
 for attempt in 1 2 3; do
   echo "Intento UIAutomator $attempt/3"
-  if timeout 25 adb shell uiautomator dump --compressed /sdcard/alertaec-window.xml > "$OUT/uiautomator-dump-$attempt.txt" 2>&1; then
-    if adb pull /sdcard/alertaec-window.xml "$OUT/window.xml" >/dev/null 2>&1 && [[ -s "$OUT/window.xml" ]]; then
+  if ensure_adb && timeout 25 adb shell uiautomator dump --compressed /sdcard/alertaec-window.xml > "$OUT/uiautomator-dump-$attempt.txt" 2>&1; then
+    if timeout 20 adb pull /sdcard/alertaec-window.xml "$OUT/window.xml" >/dev/null 2>&1 && [[ -s "$OUT/window.xml" ]]; then
       dump_ok=1
       break
     fi
@@ -73,17 +116,25 @@ if [[ "$dump_ok" == "1" ]]; then
 else
   uiautomator_status="BLOCKED"
   echo "BLOCKED: UIAutomator no respondió tras tres intentos; se conserva screenshot y diagnóstico alternativo." | tee "$OUT/uiautomator-status.txt"
-  adb shell dumpsys window windows > "$OUT/window-fallback.txt" 2>&1 || true
-  adb shell dumpsys activity activities > "$OUT/activity-fallback.txt" 2>&1 || true
-  if ! grep -Fq "$PACKAGE" "$OUT/activity-fallback.txt"; then
-    fail "UIAutomator no respondió y ALERTA EC no aparece como actividad activa."
+  if ensure_adb; then
+    adb shell dumpsys window windows > "$OUT/window-fallback.txt" 2>&1 || true
+    adb shell dumpsys activity activities > "$OUT/activity-fallback.txt" 2>&1 || true
+    if ! grep -Fq "$PACKAGE" "$OUT/activity-fallback.txt"; then
+      fail "UIAutomator no respondió y ALERTA EC no aparece como actividad activa."
+    fi
+  elif [[ "$screenshot_status" == "WARN_ADB_TRANSPORT" ]]; then
+    fail "ADB perdió el transporte del emulador después de instalar y abrir ALERTA EC; se agotaron los intentos de reconexión."
   fi
 fi
 
 echo "===== MEMORY AND LOGS ====="
-adb shell dumpsys meminfo "$PACKAGE" | head -45 > "$OUT/memory.txt"
-adb logcat -d -t 3000 > "$OUT/logcat.txt"
-adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' > "$OUT/resumed-activity.txt" || true
+if ensure_adb; then
+  adb shell dumpsys meminfo "$PACKAGE" 2>&1 | head -45 > "$OUT/memory.txt" || true
+  adb logcat -d -t 3000 > "$OUT/logcat.txt" 2>&1 || true
+  adb shell dumpsys activity activities 2>&1 | grep -E 'mResumedActivity|topResumedActivity' > "$OUT/resumed-activity.txt" || true
+else
+  echo "WARN: ADB unavailable for optional memory/logcat diagnostics." | tee "$OUT/diagnostics-status.txt"
+fi
 
 if [[ "$uiautomator_status" == "PASS" ]]; then
   result="PASS"
@@ -94,7 +145,8 @@ cat > "$OUT/smoke-summary.txt" <<EOF
 ANDROID AUTOMATOR CLOUD SMOKE: $result
 Package: $PACKAGE
 APK: $APK
-Checks: emulator boot, install, launch, process alive, screenshot, memory and logcat captured.
+Checks: emulator boot, install, launch and process alive; screenshot, memory and logcat are best-effort.
+Screenshot: $screenshot_status
 Native UIAutomator: $uiautomator_status
 Scope: temporary GitHub-hosted emulator only. This does not validate physical Samsung, Android TV or ARMv7 TV Box.
 EOF

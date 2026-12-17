@@ -39,6 +39,7 @@ import kotlinx.coroutines.withContext
 import org.breezyweather.BuildConfig
 import org.breezyweather.R
 import org.breezyweather.background.updater.AppUpdateChecker
+import org.breezyweather.background.updater.model.Release
 import org.breezyweather.common.activities.BreezyViewModel
 import org.breezyweather.common.activities.livedata.BusLiveData
 import org.breezyweather.common.extensions.hasPermission
@@ -90,6 +91,11 @@ class MainActivityViewModel @Inject constructor(
 
     private val _dialogChooseDebugLocationOpen = MutableStateFlow(false)
     val dialogChooseDebugLocationOpen = _dialogChooseDebugLocationOpen.asStateFlow()
+
+    private val _pendingAppUpdate = MutableStateFlow<Release?>(null)
+    // Avoid duplicate requests from rapid Activity onResume callbacks, without the 24-hour auto-check limit.
+    private var lastForegroundAppUpdateCheckAt = 0L
+    val pendingAppUpdate = _pendingAppUpdate.asStateFlow()
 
     private val _dialogRefreshErrorDetails = MutableStateFlow(false)
     val dialogRefreshErrorDetails = _dialogRefreshErrorDetails.asStateFlow()
@@ -469,6 +475,37 @@ class MainActivityViewModel @Inject constructor(
         weatherUpdateJob = null
         updating.set(false)
         _loading.value = false
+    }
+
+    /** Checks for a new version when the app enters foreground and exposes it to the Home screen. */
+    fun checkAppUpdatesOnLaunch() {
+        val context = getApplication<Application>()
+        if (BuildConfig.FLAVOR == "freenet" ||
+            !SettingsManager.getInstance(context).isAppUpdateCheckEnabled
+        ) return
+
+        val now = System.currentTimeMillis()
+        if (now - lastForegroundAppUpdateCheckAt < 60_000L) return
+        lastForegroundAppUpdateCheckAt = now
+
+        viewModelScope.launchIO {
+            try {
+                // Foreground checks bypass the once-per-day background throttle. A brief
+                // in-process debounce above prevents duplicate requests during Activity resumes.
+                when (val result = updateChecker.checkForUpdate(context, forceCheck = true)) {
+                    is org.breezyweather.background.updater.interactor.GetApplicationRelease.Result.NewUpdate -> {
+                        _pendingAppUpdate.value = result.release
+                    }
+                    else -> Unit
+                }
+            } catch (error: Exception) {
+                android.util.Log.w("AlertaEcUpdater", "No se pudo comprobar la actualización", error)
+            }
+        }
+    }
+
+    fun dismissPendingAppUpdate() {
+        _pendingAppUpdate.value = null
     }
 
     fun checkToUpdate() {

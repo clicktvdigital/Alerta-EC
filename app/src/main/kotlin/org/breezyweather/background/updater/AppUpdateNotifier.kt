@@ -27,7 +27,7 @@ import org.breezyweather.background.updater.model.Release
 import org.breezyweather.common.extensions.notificationBuilder
 import org.breezyweather.common.extensions.notify
 import org.breezyweather.remoteviews.Notifications
-import org.breezyweather.ui.about.AboutActivity
+import org.breezyweather.ui.main.MainActivity
 
 internal class AppUpdateNotifier(
     private val context: Context,
@@ -60,6 +60,33 @@ internal class AppUpdateNotifier(
     }
 
     @SuppressLint("LaunchActivityFromNotification")
+    fun promptReadyToInstall(release: Release) {
+        val releaseIntent = Intent(context, MainActivity::class.java).run {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            PendingIntent.getActivity(
+                context,
+                release.hashCode() + 1,
+                this,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
+        with(notificationBuilder) {
+            setContentTitle("ALERTA EC: actualización descargada")
+            setContentText("Versión ${release.version} verificada. Lista para instalar.")
+            setSmallIcon(android.R.drawable.stat_sys_download_done)
+            setContentIntent(releaseIntent)
+            clearActions()
+            addAction(
+                android.R.drawable.stat_sys_download_done,
+                "Abrir para instalar",
+                releaseIntent
+            )
+        }
+        notificationBuilder.show()
+    }
+
+    @SuppressLint("LaunchActivityFromNotification")
     fun promptUpdate(release: Release) {
         /*val updateIntent = NotificationReceiver.downloadAppUpdatePendingBroadcast(
             context,
@@ -67,8 +94,8 @@ internal class AppUpdateNotifier(
             release.version,
         )*/
 
-        // La notificación lleva a la pantalla interna de Acerca de; nunca abre la landing.
-        val releaseIntent = Intent(context, AboutActivity::class.java).run {
+        // La notificación abre Home para mostrar las novedades y la acción OTA dentro de la aplicación.
+        val releaseIntent = Intent(context, MainActivity::class.java).run {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             PendingIntent.getActivity(
                 context,

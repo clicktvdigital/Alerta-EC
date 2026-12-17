@@ -67,6 +67,7 @@ import org.breezyweather.BreezyWeather
 import org.breezyweather.BuildConfig
 import org.breezyweather.R
 import org.breezyweather.background.updater.interactor.GetApplicationRelease
+import org.breezyweather.background.updater.model.Release
 import org.breezyweather.common.extensions.currentLocale
 import org.breezyweather.common.extensions.plus
 import org.breezyweather.common.extensions.withIOContext
@@ -118,7 +119,22 @@ internal fun AboutScreen(
     LaunchedEffect(downloadWorkInfo?.state) {
         when (downloadWorkInfo?.state) {
             WorkInfo.State.SUCCEEDED -> {
-                downloadedApk.value = downloadWorkInfo?.outputData?.getString("apk_path")
+                val output = downloadWorkInfo?.outputData
+                downloadedApk.value = output?.getString("apk_path")
+                val downloadedVersion = output?.getString("version").orEmpty()
+                if (downloadedVersion.isNotBlank() && downloadedApk.value != null) {
+                    val notes = output?.getString("info").orEmpty()
+                    val versionCode = output?.getInt("version_code", 0)?.takeIf { it > 0 }
+                    pendingUpdate.value = GetApplicationRelease.Result.NewUpdate(
+                        Release(
+                            downloadedVersion,
+                            notes,
+                            "",
+                            emptyList(),
+                            versionCode
+                        )
+                    )
+                }
             }
             WorkInfo.State.FAILED -> {
                 SnackbarHelper.showSnackbar(
@@ -451,7 +467,7 @@ internal fun AboutScreen(
                 title = { Text("¡Hay una nueva versión disponible!") },
                 text = {
                     Column {
-                        Text("ALERTA EC ${update.release.version}")
+                        Text("Actualización de ${BuildConfig.VERSION_NAME} a ${update.release.version}")
                         if (update.release.info.isNotBlank()) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(update.release.info.take(2_000))
@@ -493,7 +509,7 @@ internal fun AboutScreen(
                                 }
                             }
                         }
-                    ) { Text(if (downloadedApk.value == null) "Descargar y actualizar" else "Instalar actualización") }
+                    ) { Text(when { downloadInProgress -> "Descargando actualización..."; downloadedApk.value == null -> "Descargar y actualizar"; else -> "Instalar actualización" }) }
                 },
                 dismissButton = {
                     TextButton(

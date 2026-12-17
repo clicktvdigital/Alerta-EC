@@ -173,3 +173,199 @@ Para dispositivos ADB, primero ejecutar \`adb devices -l\` y seleccionar el seri
 - El workflow de descargas deja de dispararse automáticamente con `workflow_run`. Los registros demostraron que se ejecutaba contra SHA anteriores que no contenían `scripts/ci/gradle-retry.sh`, causando `No such file or directory` (127) y múltiples ejecuciones redundantes. Ahora solo se ejecuta manualmente sobre el SHA elegido, después de CI y Automator verdes.
 - Estado observado: CI del commit `c5a09e1` falló por HTTP 429; Automator superó pruebas unitarias y compilación Debug y seguía con el emulador cloud. No declarar éxito hasta revisar su conclusión y el nuevo CI.
 - No iniciar descargas/Pages ni Release hasta que la validación continua y el Automator del mismo SHA estén verdes.
+
+
+---
+
+## 10. 🧾 Bitácora de corrección CI/OTA — 17-12-2026
+
+### Estado confirmado por logs (no por suposiciones)
+
+- Rama de trabajo temporal actual: `feature/ota-automatico-integrado`. **No es la rama canónica**; la documentación del proyecto establece `alerta-ec` como única rama permanente. Antes de integrar, comparar los cambios y llevarlos a `alerta-ec` sin sobrescribir trabajo ajeno.
+- Los workflows del commit `bb644b6b73c5f20af5f8bdc4fdd1eda3a8f67f39` terminaron en FAIL:
+  - Verificación continua: run `50084226254`.
+  - Android Release Automator: run `50084226199`.
+- Ambos fallaron en la misma etapa de compilación Kotlin, no en ADB, emulador, firma ni descarga.
+- Error raíz observado en `AppUpdateNotifier.kt:98`: referencia `AboutActivity` sin importar su clase. La clase existe en `org.breezyweather.ui.about.AboutActivity` y está declarada en el Manifest; faltaba el import Kotlin.
+- El cambio anterior de OTA que leyó `WorkInfo.inputData` también fue corregido, pero esa no era la causa de estos dos FAIL más recientes. No confundir errores de ejecuciones distintas.
+
+### Corrección aplicada
+
+- Archivo: `app/src/main/kotlin/org/breezyweather/background/updater/AppUpdateNotifier.kt`.
+- Se añadió el import explícito `org.breezyweather.ui.about.AboutActivity`.
+- Commit de corrección: `ec8b340a7137561e4a98643a30d37b4ab730d35c`.
+- **Estado de esta corrección: IMPLEMENTADA; compilación y pruebas posteriores todavía PENDIENTES.** No afirmar que está resuelta hasta ver los workflows del nuevo SHA en verde.
+
+### Método obligatorio para cada nuevo RUN FAILED
+
+1. No crear otro commit ni volver a lanzar workflows por intuición.
+2. Obtener el SHA exacto del run fallido y comprobar que corresponde a la rama/commit que se está trabajando.
+3. Consultar jobs y pasos; identificar el primer paso con `conclusion=failure`.
+4. Descargar el log completo de ese job. Extraer el primer error real de compilador/test, no quedarse con el resumen final de Gradle.
+5. Clasificar la causa: código Kotlin/API, prueba, recursos/Manifest, configuración Gradle/repositorio, firma/secreto, emulador/ADB o infraestructura externa.
+6. Seguir la referencia hasta la clase, símbolo o configuración original. Verificar la clase/import, paquete, Manifest y usos relacionados antes de editar.
+7. Consultar las skills aplicables: `systematic-debugging`, `android-autonomous-auditor`, `android-release-automator`, `testing-setup` y `post-patch-validation`. Usar los siete perfiles deterministas de `scripts/alerta-ec-multiagent.fish` como auditoría complementaria, no como sustituto de la compilación real.
+8. Aplicar una corrección pequeña y secuencial. No permitir que dos agentes editen el mismo archivo.
+9. Ejecutar primero las comprobaciones estáticas y pruebas enfocadas; después volver a ejecutar CI y Automator sobre **el mismo SHA corregido**.
+10. Revisar todos los jobs y pasos. Si aparece otro error, repetir el diagnóstico desde el log nuevo. No ocultar fallos ni etiquetar como PASS lo que no se ejecutó.
+11. No publicar APK, Release, tag ni instalar en Samsung/TV hasta que la puerta aplicable esté aprobada. Un emulador no sustituye las pruebas físicas.
+
+### Orden de trabajo inmediato
+
+1. Esperar y revisar los workflows disparados por el commit `ec8b340a7137561e4a98643a30d37b4ab730d35c`.
+2. Si compilan, comprobar las pruebas JVM y después los siguientes pasos del Automator; si fallan, volver a los logs del primer paso fallido.
+3. No abrir más ramas ni lanzar el workflow de descargas/Pages durante esta reparación.
+4. Cuando el cambio OTA esté validado, integrar ordenadamente en `alerta-ec` y actualizar esta bitácora con SHA, run IDs, resultados y pendientes.
+5. La meta funcional sigue siendo verificar la actualización OTA en Home, descargar en segundo plano, validar APK/firma/hash y solicitar instalación del usuario sin alterar la aplicación instalada ni sus datos.
+
+
+
+---
+
+## 11. 🧾 Bitácora de falla ADB/Emulador y endurecimiento del Automator — 17-12-2026
+
+### Evidencia del RUN FAILED
+
+- Run: `50085083518`.
+- SHA probado: `ec8b340a7137561e4a98643a30d37b4ab730d35c`.
+- Job: `Build + Native ADB/UIAutomator smoke tests`.
+- Falló únicamente el paso `Run Android emulator with native ADB and UIAutomator smoke tests`.
+- El log confirma que:
+  - Las pruebas JVM terminaron correctamente.
+  - La APK Basic Release se compiló correctamente.
+  - El certificado de producción y el paquete se verificaron correctamente.
+  - ADB instaló la APK: `Success`.
+  - El paquete `com.clicktvdigital.alertaec` se lanzó y `pidof` encontró un proceso.
+  - El fallo ocurrió después, al capturar pantalla: `Error opening file: /sdcard/alertaec-screen.png (Transport endpoint is not connected)`.
+- Diagnóstico: pérdida del transporte ADB/emulador durante la captura diagnóstica posterior al arranque. No hay evidencia en este log de fallo de compilación, firma o instalación de la aplicación.
+
+### Corrección aplicada
+
+- Archivo: `scripts/android-automator/run-cloud-smoke.sh`.
+- Commit: `cf6e83b288db74bfc6e5677f9ed4b7b29fe3459c`.
+- Cambios:
+  1. Añadir `ensure_adb()` con tres intentos de reconexión, espera del dispositivo y reinicio del servidor ADB cuando sea necesario.
+  2. Captura de pantalla mediante `adb exec-out screencap -p`, en vez de escribir primero en almacenamiento compartido del emulador y luego hacer pull.
+  3. La captura de pantalla pasa a ser diagnóstico no bloqueante; una desconexión transitoria no debe invalidar una instalación/arranque que ya pasó.
+  4. Reintentar la captura UIAutomator tras recuperar ADB.
+  5. Captura de memoria, logcat y actividad pasa a ser best-effort.
+  6. Si ADB continúa desconectado y no puede recuperarse, el script falla con un mensaje explícito de transporte, no con un error engañoso de screenshot.
+- Estado: **corrección enviada; validación posterior pendiente**.
+
+### Disciplina para continuar
+
+- No cambiar Kotlin ni firma por este fallo: el log confirma que esas etapas pasaron.
+- No afirmar que Automator está verde hasta que el workflow termine con `conclusion=success`.
+- Revisar la ejecución asociada al commit `cf6e83b...` y su primer paso fallido, si lo hubiera.
+- La ejecución `50085152774` pertenece al SHA anterior `8f737a1...`; no valida la corrección ADB del commit `cf6e83b...`.
+- No instalar en el Samsung ni integrar el PR hasta que el nuevo SHA complete CI y Automator satisfactoriamente.
+
+
+---
+
+## 12. 🧾 Cierre de fallos del Automator y preparación de APK instalable — 17-12-2026
+
+### Ejecuciones revisadas y evidencia real
+
+- SHA `cf6e83b288db74bfc6e5677f9ed4b7b29fe3459c`, run Automator `50091199892`: **SUCCESS**. Pasaron pruebas JVM, firma, verificación de paquete/versión/certificado, instalación, arranque, proceso, ADB y UIAutomator.
+- SHA `9a8615971914e6ebd604a6ab78dae08697ef3fae`, run Automator `50091260234`: **FAIL** únicamente en smoke de emulador. Se descargó y examinó el artefacto `alerta-ec-android-automator-50091260234`.
+- Evidencia de este FAIL: APK instalada correctamente (`Success`), paquete `com.clicktvdigital.alertaec`, versión `0.1.36`, code `138`; el emulador x86_64 Android 14 presentó presión CPU cercana al 90–100%, múltiples ANR en procesos del sistema/Google y el comando Monkey se abortó. `process-id.txt` quedó vacío. **No hay evidencia suficiente para afirmar que el fallo sea un bug de ALERTA EC ni un problema del ADB del Samsung.** La causa más probable es saturación del emulador cloud ejecutado en TCG/software, pero se volverá a medir con KVM.
+
+### Correcciones agrupadas en este commit
+
+1. Workflow `.github/workflows/android-automator.yml`:
+   - Añadir habilitación de permisos KVM siguiendo la documentación del runner.
+   - Usar aceleración de hardware cuando `/dev/kvm` esté disponible.
+   - Activar `ANDROID_I_WANT_MY_TCG=yes` solo como fallback cuando KVM no exista/no sea accesible; ya no forzar TCG en todos los runners.
+   - Subir el APK Basic Release firmado y verificado como artefacto independiente `alerta-ec-signed-apk-<run_id>`, incluso si la prueba de emulador posterior falla.
+2. Script `scripts/android-automator/run-cloud-smoke.sh`:
+   - No interpretar la salida de Monkey como prueba única de éxito/fracaso.
+   - Esperar hasta 120 segundos y recuperar ADB antes de comprobar el proceso.
+   - Si no aparece el proceso, conservar logcat, actividad, paquete y extracto de excepciones/ANR para diagnóstico.
+   - No marcar PASS si el proceso no se confirma.
+
+### Puertas de aceptación para la próxima versión de prueba
+
+- CI del SHA exacto: SUCCESS.
+- Automator del mismo SHA: SUCCESS.
+- APK artefacto presente, no vacío, versión `0.1.36` / code `138`, paquete y certificado esperados.
+- Prueba física Samsung por ADB: instalar como actualización encima de la app existente, sin desinstalar ni borrar datos; verificar mismo package y certificado; abrir Home; comprobar aviso de versión, notas de cambios, descarga en segundo plano y solicitud nativa de instalación.
+- Android TV/ARMv7: mantener pendiente hasta prueba física específica; el emulador x86_64 no certifica compatibilidad con esos equipos.
+- No crear Release/tag ni mover cambios a la rama canónica `alerta-ec` hasta completar estas puertas. La rama `feature/ota-automatico-integrado` sigue siendo temporal y el PR #11 permanece abierto.
+
+### Orden de continuación obligatorio
+
+1. Validar sintaxis del workflow YAML y del script Bash antes de esperar CI.
+2. Crear un único commit atómico con script, workflow y bitácora.
+3. Esperar CI y Automator del SHA nuevo; no disparar ejecuciones paralelas manualmente.
+4. Descargar y verificar el artefacto APK producido por ese mismo run.
+5. Si cloud emulator vuelve a saturarse, usar el artefacto diagnóstico para separar ANR global de crash del paquete. No suprimir el control de proceso ni convertir un fallo real en advertencia.
+6. Solo tras ambas validaciones verdes, entregar la APK para instalación de actualización in-place en el Samsung mediante ADB.
+
+---
+
+## 13. Diagnóstico de «No hay actualizaciones» y candidato OTA 0.1.37 — 17-12-2026
+
+### Síntoma comunicado en Samsung
+
+- El usuario instaló la APK firmada de Actions `0.1.36`, `versionCode 138`.
+- En «Acerca de → Buscar actualizaciones» el servidor respondió «No hay actualizaciones disponibles».
+- El Home tampoco presentó el diálogo esperado.
+
+### Causa raíz confirmada por arquitectura y publicación
+
+1. La APK `0.1.36/code 138` era un artefacto de CI/Automator. Subirla como artefacto no publica una versión OTA en el canal público.
+2. `ReleaseService.latest()` consulta primero `https://clicktvdigital.github.io/Alerta-EC/version.json`. Ese manifiesto se genera y publica mediante `.github/workflows/alerta-ec-descargas.yml`, que es `workflow_dispatch` manual y NO se ejecutó para el artefacto 0.1.36.
+3. La última GitHub Release estable consultada es `v0.1.31`, inferior a la instalada. Por tanto, `GetApplicationRelease.isNewer()` correctamente devuelve `NoNewUpdate`. El comportamiento del servidor es correcto con los datos publicados; falta publicar el candidato como OTA.
+4. La comprobación de Home llamaba `checkForUpdate(forceCheck = false)`, sujeta a un límite de 24 horas. Esto podía impedir una consulta al abrir la app aunque el manifiesto ya se hubiera actualizado.
+5. `AppUpdateNotifier.promptUpdate()` enviaba la notificación a `AboutActivity`, no al Home, en contra de la experiencia acordada.
+
+### Correcciones aplicadas en la rama temporal
+
+- `MainActivityViewModel.kt`: la comprobación al volver a primer plano usa `forceCheck = true` y un debounce local de 60 segundos para evitar solicitudes duplicadas por callbacks de `onResume`.
+- `AppUpdateNotifier.kt`: la notificación de actualización ahora abre `MainActivity`/Home.
+- `HomeFragment.kt`: el texto de novedades se presenta con saltos de línea reales.
+- `app/build.gradle.kts`: candidato incrementado de `0.1.36/code 138` a `0.1.37/code 139`, conservando package y firma.
+- `docs/descargas/novedades.txt`: añadidas las novedades del flujo OTA integrado en Home.
+- Estas correcciones están en `feature/ota-automatico-integrado`; todavía requieren CI, Automator y prueba física.
+
+### Bloqueo de publicación que no debe ocultarse
+
+- El manifiesto público `version.json` NO se actualiza por subir un APK como artefacto de Actions.
+- Para que el Samsung con 0.1.36 detecte 0.1.37, primero debe compilarse y validarse el candidato 0.1.37 y luego ejecutarse el workflow manual `Alerta EC - Descargas directas (4 APK firmados)` sobre el SHA validado. Ese workflow publica los APK y el nuevo `version.json` en GitHub Pages.
+- Esa publicación actualiza el canal público para todos los usuarios, no solo el Samsung de pruebas. No desplegarla sin confirmar que la candidata debe hacerse visible al público.
+- Hasta que Pages sirva `version_code: 139`, el mensaje «No hay actualizaciones» para una instalación code 138 es esperado.
+
+### Próximas puertas obligatorias
+
+1. Terminar CI y Android Release Automator del SHA con 0.1.37/code 139.
+2. Verificar APK firmada, package `com.clicktvdigital.alertaec`, certificate SHA-256 esperado, ABI y versionCode 139.
+3. Aprobar el despliegue del workflow `alerta-ec-descargas.yml` al canal público; no confundirlo con un artifact privado de Actions.
+4. Verificar el contenido publicado de `version.json`: `version=0.1.37`, `version_code=139`, APKs de cuatro perfiles, SHA-256 y certificado.
+5. En Samsung, abrir ALERTA EC: Home debe mostrar las novedades y la acción «Descargar actualización». Descargar en segundo plano y solicitar la instalación nativa; no desinstalar ni borrar datos.
+6. Verificar que la notificación de actualización abre Home y no About ni la landing.
+7. Registrar el resultado físico ADB con el identificador explícito del Samsung.
+
+---
+
+## 14. Diagnóstico Automator 0.1.37: expectativas de versión desactualizadas — 17-12-2026
+
+### Causa raíz confirmada
+
+- Runs afectados: `50103932996`, `50104031191`, `50104064504` (tres ejecuciones del Android Release Automator).
+- El workflow `.github/workflows/android-automator.yml` ejecutó correctamente Gradle: `BUILD SUCCESSFUL`.
+- Las pruebas unitarias y la generación de `app-basic-universal-release.apk` finalizaron correctamente.
+- El paso fallido fue `Verify production package, version and signing certificate`.
+- El log muestra que el workflow todavía esperaba `EXPECTED_VERSION=0.1.36` y `EXPECTED_VERSION_CODE=138`, mientras `app/build.gradle.kts` ya define `versionName=0.1.37` y `versionCode=139`.
+- Por tanto, el fallo fue una expectativa desactualizada del propio Automator, no un error de Kotlin, compilación, ADB, emulador ni desconexión del Samsung.
+- El log confirma que apksigner reconoció una firma v2 y un único firmante. La comparación del certificado no produjo evidencia de mismatch; la detención ocurrió al validar la versión contra los valores antiguos.
+
+### Corrección aplicada
+
+- Actualizar `EXPECTED_VERSION` a `0.1.37` y `EXPECTED_VERSION_CODE` a `139` en `.github/workflows/android-automator.yml`.
+- Mantener `EXPECTED_PACKAGE=com.clicktvdigital.alertaec` y el SHA-256 de certificado ya configurado; no relajar ni eliminar validaciones de identidad.
+- Repetir CI y Automator sobre el nuevo SHA. No publicar Pages ni crear release hasta que ambos pasen.
+
+### Lección para el proceso
+
+Cada incremento de `versionName/versionCode` debe actualizar en el mismo cambio todos los contratos de validación, manifiestos de prueba, release notes y verificadores de APK. No se deben corregir estas fallas eliminando las comprobaciones.

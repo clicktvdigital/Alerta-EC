@@ -399,6 +399,7 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
 
     override fun onResume() {
         super.onResume()
+        viewModel.checkAppUpdatesOnLaunch()
         AlertaEcIntroController.resume()
         // Resume enabled forecasts after the notification permission is granted.
         if (hasNotificationPermission) {
