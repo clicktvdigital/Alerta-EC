@@ -8,7 +8,7 @@ import kotlin.math.roundToInt
  * ALERTA EC rain risk index (0-100) for the next hours at one place, combining every source the app
  * has, and always explaining why. A guide for the user, not an official warning.
  *
- * Weights: forecast probability 35, forecast amount (3 h) 30, rain measured by EPMAPS gauges 20,
+ * Weights: forecast probability 35, forecast amount (3 h) 30, EPMAPS gauge accumulation (2 h) 20,
  * INAMHI WRF 3 h 10, community reports nearby up to 15 (capped at 100 overall).
  */
 object AlertaEcRainRisk {
@@ -23,6 +23,7 @@ object AlertaEcRainRisk {
         val probabilityPercent: Int? = null,
         val forecastMm3h: Double? = null,
         val rainingWithinMinutes: Int? = null,
+        // EPMAPS CLIMATICA currently returns an accumulation over QuitoRainGauges.WINDOW_HOURS (2 h).
         val measuredLastHourMm: Double? = null,
         val inamhi3hMm: Double? = null,
         val communityReports: Int = 0,
@@ -41,7 +42,7 @@ object AlertaEcRainRisk {
         val es = Locale.forLanguageTag("es-EC")
         val reasons = mutableListOf<String>()
         var score = 0.0
-        inputs.probabilityPercent?.coerceIn(0, 100)?.let {
+        inputs.probabilityPercent?.takeIf { it in 0..100 }?.let {
             score += it * 0.35
             reasons += "Probabilidad de lluvia: $it %"
         }
@@ -49,14 +50,15 @@ object AlertaEcRainRisk {
             score += min(it / 20.0, 1.0) * 30.0
             if (it > 0.0) reasons += String.format(es, "Pronóstico: %.1f mm en 3 h", it)
         }
-        inputs.rainingWithinMinutes?.let {
+        // The minute-by-minute provider supplies only the next hour. Ignore negative or out-of-window values.
+        inputs.rainingWithinMinutes?.takeIf { it in 0..60 }?.let {
             score += if (it <= 5) 10.0 else 5.0
             reasons += if (it <= 5) "Lluvia ahora o en minutos (minuto a minuto)" else "Lluvia en ~$it min"
         }
         inputs.measuredLastHourMm?.takeIf { it.isFinite() && it >= 0.0 }?.let {
             score += min(it / 10.0, 1.0) * 20.0
-            reasons += if (it > 0.0) String.format(es, "Pluviómetro EPMAPS: %.1f mm en la última hora", it)
-            else "Pluviómetro EPMAPS: sin lluvia medida"
+            reasons += if (it > 0.0) String.format(es, "Pluviómetro EPMAPS: %.1f mm en las últimas 2 horas", it)
+            else "Pluviómetro EPMAPS: sin lluvia medida en las últimas 2 horas"
         }
         inputs.inamhi3hMm?.takeIf { it.isFinite() && it >= 0.0 }?.let {
             score += min(it / 20.0, 1.0) * 10.0
