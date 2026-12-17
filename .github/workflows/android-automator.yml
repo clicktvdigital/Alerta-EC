@@ -5,9 +5,11 @@ on:
   workflow_call:
   push:
     branches:
+      - testing
       - alerta-ec
   pull_request:
     branches:
+      - testing
       - alerta-ec
 
 # Keep only the newest validation for this PR/ref; avoid competing Gradle builds.
