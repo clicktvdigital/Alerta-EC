@@ -39,6 +39,7 @@ import kotlinx.coroutines.withContext
 import org.breezyweather.BuildConfig
 import org.breezyweather.R
 import org.breezyweather.background.updater.AppUpdateChecker
+import org.breezyweather.background.updater.model.Release
 import org.breezyweather.common.activities.BreezyViewModel
 import org.breezyweather.common.activities.livedata.BusLiveData
 import org.breezyweather.common.extensions.hasPermission
@@ -90,6 +91,9 @@ class MainActivityViewModel @Inject constructor(
 
     private val _dialogChooseDebugLocationOpen = MutableStateFlow(false)
     val dialogChooseDebugLocationOpen = _dialogChooseDebugLocationOpen.asStateFlow()
+
+    private val _pendingAppUpdate = MutableStateFlow<Release?>(null)
+    val pendingAppUpdate = _pendingAppUpdate.asStateFlow()
 
     private val _dialogRefreshErrorDetails = MutableStateFlow(false)
     val dialogRefreshErrorDetails = _dialogRefreshErrorDetails.asStateFlow()
@@ -471,7 +475,7 @@ class MainActivityViewModel @Inject constructor(
         _loading.value = false
     }
 
-    /** Checks the OTA manifest once per day when the app enters the foreground and queues a verified download. */
+    /** Checks for a new version when the app enters foreground and exposes it to the Home screen. */
     fun checkAppUpdatesOnLaunch() {
         val context = getApplication<Application>()
         if (BuildConfig.FLAVOR == "freenet" ||
@@ -482,17 +486,18 @@ class MainActivityViewModel @Inject constructor(
             try {
                 when (val result = updateChecker.checkForUpdate(context, forceCheck = false)) {
                     is org.breezyweather.background.updater.interactor.GetApplicationRelease.Result.NewUpdate -> {
-                        org.breezyweather.background.updater.AppUpdateDownloadWorker.enqueue(
-                            context,
-                            result.release
-                        )
+                        _pendingAppUpdate.value = result.release
                     }
                     else -> Unit
                 }
             } catch (error: Exception) {
-                android.util.Log.w("AlertaEcUpdater", "No se pudo comprobar/descargar la actualización", error)
+                android.util.Log.w("AlertaEcUpdater", "No se pudo comprobar la actualización", error)
             }
         }
+    }
+
+    fun dismissPendingAppUpdate() {
+        _pendingAppUpdate.value = null
     }
 
     fun checkToUpdate() {
