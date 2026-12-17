@@ -26,8 +26,8 @@ configure<ApplicationExtension> {
     defaultConfig {
         applicationId = "com.clicktvdigital.alertaec"
         // Incremento de prueba para reemplazar la instalación de producción sin perder sus datos.
-        versionCode = 136
-        versionName = "0.1.34"
+        versionCode = 137
+        versionName = "0.1.35"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")
@@ -504,6 +504,7 @@ dependencies {
     implementation(libs.breezy.datasharing.lib)
 
     implementation(libs.kotlinx.collections.immutable)
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 
     implementation(libs.core.ktx)
     implementation(libs.appcompat)

@@ -782,8 +782,8 @@
     <string name="pollen_picea">Vân sam</string>
     <string name="pollen_pinus">Thông</string>
     <string name="pollen_ulmus">Ulmus</string>
-    <string name="ephemeris_dawn_at">Mặt trời mọc</string>
-    <string name="ephemeris_dusk_at">Mặt trời lặn</string>
+    <string name="ephemeris_dawn_at">Mặt trời mọc lúc %s</string>
+    <string name="ephemeris_dusk_at">Mặt trời lặn lúc %s</string>
     <string name="daytime_short">Ngày</string>
     <string name="nighttime_short">Đêm</string>
     <string name="humidity_about">Về độ ẩm tương đối</string>

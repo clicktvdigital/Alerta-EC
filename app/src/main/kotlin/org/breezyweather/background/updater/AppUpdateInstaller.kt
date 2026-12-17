@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.net.toUri
 import org.breezyweather.BuildConfig
 import org.breezyweather.background.updater.model.Release
@@ -127,12 +128,12 @@ class AppUpdateInstaller @Inject constructor() {
         require(info.packageName == BuildConfig.APPLICATION_ID) {
             "applicationId inesperado en la APK"
         }
-        require(info.longVersionCode > BuildConfig.VERSION_CODE) {
+        require(PackageInfoCompat.getLongVersionCode(info) > BuildConfig.VERSION_CODE) {
             "La actualización no tiene un versionCode superior"
         }
         val declaredVersionCode = release.versionCode
             ?: error("El manifiesto no contiene versionCode")
-        require(info.longVersionCode == declaredVersionCode.toLong()) {
+        require(PackageInfoCompat.getLongVersionCode(info) == declaredVersionCode.toLong()) {
             "El versionCode de la APK no coincide con el manifiesto"
         }
         val actualCertificate = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
@@ -188,7 +189,8 @@ class AppUpdateInstaller @Inject constructor() {
     }
 
     fun canInstallPackages(context: Context): Boolean {
-        return context.packageManager.canRequestPackageInstalls()
+        return android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O ||
+            context.packageManager.canRequestPackageInstalls()
     }
 
     /** Pantalla del sistema para permitir instalar apps desde esta app. */

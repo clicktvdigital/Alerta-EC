@@ -8,9 +8,9 @@ import android.view.GestureDetector
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
-import android.widget.ImageView
+import androidx.appcompat.widget.AppCompatImageView
 
-internal class NoaaZoomImageView(context: Context) : ImageView(context) {
+internal class NoaaZoomImageView(context: Context) : AppCompatImageView(context) {
     private val transform = Matrix()
     private val values = FloatArray(9)
     private var zoom = 1f

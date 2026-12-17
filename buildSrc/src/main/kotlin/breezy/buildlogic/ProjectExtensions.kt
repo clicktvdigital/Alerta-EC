@@ -26,7 +26,7 @@ internal fun Project.configureAndroidApplication() {
         compileOptions {
             sourceCompatibility = AndroidConfig.JavaVersion
             targetCompatibility = AndroidConfig.JavaVersion
-            // isCoreLibraryDesugaringEnabled = true
+            isCoreLibraryDesugaringEnabled = true
         }
     }
 

@@ -173,7 +173,7 @@ class MapFragment : MainModuleFragment() {
 
     private fun editarMiSector() {
         val ubicacion = latestMapLocation() ?: run {
-            android.widget.Toast.makeText(requireContext(), "Primero obtiene una posición GPS", 1).show()
+            android.widget.Toast.makeText(requireContext(), "Primero obtiene una posición GPS", android.widget.Toast.LENGTH_LONG).show()
             return
         }
         val contexto = requireContext()
@@ -207,7 +207,7 @@ class MapFragment : MainModuleFragment() {
                 val nombre = sector.text.toString().trim()
                 if (!Regex("[0-9]{6}").matches(codigo) || nombre.isBlank()) {
                     android.widget.Toast.makeText(contexto,
-                        "Indica 6 dígitos y el sector", 1).show()
+                        "Indica 6 dígitos y el sector", android.widget.Toast.LENGTH_LONG).show()
                 } else {
                     contexto.getSharedPreferences("alerta_ec_direccion_usuario", 0).edit()
                         .putString("lat", ubicacion.latitude.toString())
