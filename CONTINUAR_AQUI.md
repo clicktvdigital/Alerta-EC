@@ -142,3 +142,10 @@ Para dispositivos ADB, primero ejecutar \`adb devices -l\` y seleccionar el seri
 ### ▶️ Instrucción para la próxima sesión
 
 **No empieces desde cero.** Lee este archivo, \`AGENTS.md\` y \`COORDINACION_MULTIAGENTE.md\`; comprueba el estado real de la rama \`alerta-ec\`, el workflow Android Automator y los artefactos de su última ejecución. Continúa desde los fallos y pendientes demostrables, coordina los siete agentes y conserva toda la estructura en esta única rama.
+
+### 🛠️ Ajuste de compilación de descargas (17-12-2026)
+
+- El workflow `.github/workflows/alerta-ec-descargas.yml` falló una vez resolviendo el marcador del plugin `org.gradle.kotlin.kotlin-dsl:6.7.3` en Plugin Portal, antes de compilar código. La verificación continua del mismo commit `b25116d024c47ead5a74e9ee719174322f1a78b4` terminó correctamente, lo que apunta a una falla transitoria de resolución externa, no a un error de Kotlin ni de la landing page.
+- Se añadió al paso de compilación Release un máximo de tres intentos, con espera progresiva y `--refresh-dependencies` en los reintentos. Solo repite fallos reconocidos como descarga/repositorio; los errores reales de compilación se detienen sin reintentar.
+- La publicación de GitHub Pages sigue dependiendo de que compile y verifique la firma. No se publica una página ni APK si el build falla.
+- Pendiente: comprobar el nuevo ciclo CI → descargas → deploy y revisar hashes de los cuatro archivos. Los perfiles ARMv7 comparten actualmente el mismo binario por ABI; las páginas son perfiles de instalación, no cuatro variantes compiladas con código distinto.
