@@ -32,6 +32,7 @@ def main():
     ap.add_argument("--no-validators",action="store_true")
     args=ap.parse_args()
     root=Path(args.root).resolve()
+    os.chdir(root)
     if not (root/".git").exists() and not (root/".git").is_file():
         print("ERROR: no se detectó un repositorio Git",file=sys.stderr); return 2
     stamp=dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d-%H%M%S")

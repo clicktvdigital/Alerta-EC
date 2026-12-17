@@ -23,6 +23,11 @@ jobs:
       - name: Validar recursos y documentación
         run: python scripts/validate_alerta_ec.py
 
+      - name: Ejecutar siete perfiles de auditoría autónoma
+        run: |
+          python3 -m py_compile scripts/alerta_ec_autonomous.py
+          python3 scripts/alerta_ec_autonomous.py --root . --no-validators
+
       - name: Instalar herramientas de inspección de vídeo
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
@@ -77,4 +82,13 @@ jobs:
           name: alerta-ec-prueba-${{ github.sha }}
           path: app/build/outputs/apk/basic/debug/*.apk
           if-no-files-found: error
+          retention-days: 7
+
+      - name: Guardar informes de auditoría autónoma
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: alerta-ec-auditoria-${{ github.sha }}
+          path: build/alerta-ec-multiagent/
+          if-no-files-found: warn
           retention-days: 7
