@@ -369,3 +369,70 @@ Para dispositivos ADB, primero ejecutar \`adb devices -l\` y seleccionar el seri
 ### Lección para el proceso
 
 Cada incremento de `versionName/versionCode` debe actualizar en el mismo cambio todos los contratos de validación, manifiestos de prueba, release notes y verificadores de APK. No se deben corregir estas fallas eliminando las comprobaciones.
+
+
+---
+
+## 15. Auditoría funcional real de 0.1.37 en Samsung/Android TV — 17-12-2026
+
+### Hallazgo principal: se sobreinterpretó el PASS del Automator
+
+Se descargó y examinó el artefacto `alerta-ec-android-automator-50113054806` (run `50113054806`, SHA `8405c6e364224e80a61bf05683d7992c9df2b2b5`).
+
+Evidencia del artefacto:
+
+- `smoke-summary.txt` limita expresamente los checks a boot del emulador, instalación, arranque y proceso vivo; screenshot, memoria y logcat eran best-effort.
+- Dispositivo probado: `sdk_gphone64_x86_64`, Android 14, ABI x86_64, 1080x1920. No es Android TV, no es ARMv7 y no es Samsung físico.
+- `installed-version.txt` confirma 0.1.37/code 139.
+- `window.xml` contiene únicamente controles superiores y el contenedor de la lista; no prueba el recorrido de pantallas ni el funcionamiento de controles.
+- `screen.png` muestra la introducción de ALERTA EC a pantalla completa, no Home. El Automator capturó la UI antes de que terminara la introducción.
+- Por tanto, `SUCCESS` confirma instalación/arranque del paquete en un emulador cloud, pero NO valida funcionalmente Home, clima, mapas, sonidos, OTA en dispositivo físico, D-pad ni Configuración/Acerca de en Android TV.
+
+### Hallazgo sobre el alcance real de 0.1.37
+
+El compare entre la base `cb7383fa78e3b2180b818057f841b0869d3c4c07` y el commit publicado `8405c6e364224e80a61bf05683d7992c9df2b2b5` confirma que el cambio de versión contiene un solo commit. Sus cambios de aplicación se concentran en:
+
+- comprobación OTA al volver a primer plano;
+- diálogo de actualización en Home;
+- descarga WorkManager y estado listo para instalar;
+- notificación que abre Home;
+- versión 0.1.37/code 139.
+
+No modifica en ese commit el código de navegación D-pad, las fuentes meteorológicas, los mapas ni el motor de sonidos. La lista pública de novedades es acumulativa y mezcla capacidades previas con las novedades OTA; no debe presentarse como si todas hubieran sido implementadas en 0.1.37. Corregir el changelog en el siguiente ciclo de publicación para que refleje el diff real.
+
+### Cobertura insuficiente de las pruebas físicas existentes
+
+- `scripts/alerta_ec_tv_navigation.sh` solo envía DPAD_DOWN y DPAD_UP; no prueba LEFT, RIGHT, OK/ENTER ni BACK, ni verifica qué elemento recibió el foco.
+- `scripts/alerta_ec_controlled_lab.py` mide secuencias DOWN/UP en MainActivity y confirma que el proceso siga en primer plano; no valida navegación en SettingsActivity/AboutActivity ni compara el foco antes/después.
+- Los perfiles deterministas de `scripts/alerta-ec-multiagent.fish` deben ejecutarse en el clon Termux del usuario; no afirmar que se ejecutaron desde GitHub remoto.
+
+### Corrección de calidad aplicada al Automator cloud
+
+- Archivo: `scripts/android-automator/run-cloud-smoke.sh`.
+- Commits: `df3fa2102aba31671de06c6c7f3a0da91a5b57e9` y `6a500bee05230b00ab4fc000b8d291a919175895`.
+- Se añadió espera para que termine la intro de primer inicio (hasta 30 s de vídeo más las transiciones) antes de capturar pantalla.
+- Screenshot pasa a ser evidencia obligatoria; si no se puede capturar, el smoke falla.
+- UIAutomator bloqueado o incompleto deja de convertirse en `PASS_WITH_WARN`; ahora es fallo real.
+- Se exige que la jerarquía contenga los controles principales `action_settings` y `recycler_view`.
+- Este Automator sigue siendo una prueba cloud de arranque/Home en emulador x86_64; NO sustituye la aceptación física TV ARMv7 ni la prueba táctil Samsung.
+
+### Próximo procedimiento obligatorio, sin generar APK a ciegas
+
+1. Ejecutar en Termux `fish scripts/alerta-ec-multiagent.fish`; conservar los siete informes y registrar skills ausentes, Graphify/JCodeMunch WARN o PASS.
+2. Ejecutar diagnóstico de solo lectura por separado en Samsung y TV con `fish scripts/alerta_ec_adb.fish --serial <serial> --out <directorio>`.
+3. Reproducir el fallo real en el TV dentro de Configuración y Acerca de; capturar screenshot y UIAutomator mientras el foco está detenido, y guardar logcat.
+4. Reproducir en Samsung la función que el usuario indica dañada; capturar pantalla, jerarquía, logcat y memoria.
+5. Clasificar cada función como PASS/FAIL/BLOCKED/NOT RUN. No usar el PASS de compilación como PASS funcional.
+6. Corregir primero el defecto reproducible en código, añadir prueba de regresión y ejecutar CI + Automator en el mismo SHA.
+7. Probar físicamente la nueva candidata en ambos seriales con `adb install -r`; no desinstalar, no limpiar datos y no cambiar package/firma.
+8. No publicar otra versión hasta que el usuario vea la corrección en ambos equipos y se documenten las pruebas.
+
+### Estado honesto al cierre de esta auditoría
+
+- Instalación 0.1.37 en Samsung y TV: CONFIRMADA por el usuario.
+- CI/compilación/firma del commit publicado: PASS.
+- Automator cloud de arranque: PASS, pero alcance limitado como se detalla arriba.
+- Funcionalidad física Samsung: PENDIENTE de evidencia específica.
+- Navegación D-pad física Android TV: PENDIENTE de evidencia específica.
+- Corrección funcional de los defectos que el usuario observa: PENDIENTE de reproducir y localizar.
+- No generar ni publicar 0.1.38 hasta cerrar estas pruebas.
