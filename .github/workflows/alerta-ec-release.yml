@@ -9,7 +9,15 @@ permissions:
   contents: read
 
 jobs:
+  android-automator:
+    if: github.repository == 'clicktvdigital/Alerta-EC'
+    uses: ./.github/workflows/android-automator.yml
+    secrets: inherit
+    permissions:
+      contents: read
+
   build-release:
+    needs: android-automator
     if: github.repository == 'clicktvdigital/Alerta-EC'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
