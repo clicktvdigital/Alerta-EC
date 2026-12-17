@@ -609,6 +609,12 @@
             android:exported="false"
             android:label="Mapa meteorológico"
             android:theme="@style/BreezyWeatherTheme" />
+
+        <activity
+            android:name=".ui.support.ReviewActivity"
+            android:exported="false"
+            android:label="Calificar ALERTA EC"
+            android:theme="@style/BreezyWeatherTheme" />
     </application>
 
 </manifest>

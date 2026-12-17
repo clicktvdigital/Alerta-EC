@@ -1,6 +1,11 @@
 package org.breezyweather.remoteviews.presenters.notification
 
 import android.content.Context
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.InstallIn
+import dagger.hilt.EntryPoint
+import dagger.hilt.components.SingletonComponent
+import org.breezyweather.background.location.DetailedLocationProvider
 import breezyweather.domain.location.model.Location
 import org.breezyweather.alertaec.AlertaEcNotificationText
 import org.breezyweather.alertaec.AlertaEcUvGuidance
@@ -14,7 +19,21 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /** Values used by the compact notification. Keep this payload deliberately short. */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+internal interface NotificationAddressEntryPoint {
+    fun detailedLocationProvider(): DetailedLocationProvider
+}
+
 internal class NotificationForecastSummary(context: Context, location: Location) {
+    // Lock-screen text uses administrative locality only, never street or house-number data.
+    private val cachedAdministrativePlace = runCatching {
+        EntryPointAccessors.fromApplication(
+            context.applicationContext,
+            NotificationAddressEntryPoint::class.java,
+        ).detailedLocationProvider().getCached(location.latitude, location.longitude)
+            ?.administrativeLine
+    }.getOrNull()
     private val now = System.currentTimeMillis()
     private val current = location.weather?.current
     private val hour = location.weather?.hourlyForecast?.firstOrNull {
@@ -27,8 +46,9 @@ internal class NotificationForecastSummary(context: Context, location: Location)
     } else {
         current?.temperature?.temperature ?: hour?.temperature?.temperature
     }
-    val place = normalizePlaceName(AlertaEcLocationLabel.primary(location))
-        ?: listOf(location.admin1, location.country).firstOrNull { !it.isNullOrBlank() }
+    val place = normalizePlaceName(cachedAdministrativePlace)
+        ?: normalizePlaceName(AlertaEcLocationLabel.primary(location))
+        ?: listOf(location.admin1, location.country).firstOrNull { !it.isNullOrBlank()}
         ?: "Ubicación no disponible"
     // Keep the compact notification readable even for long reverse-geocoded names.
     val compactPlace = place.take(40)

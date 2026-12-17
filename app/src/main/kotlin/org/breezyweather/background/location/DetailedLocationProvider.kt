@@ -1,16 +1,49 @@
 package org.breezyweather.background.location
 
 import android.content.Context
+import android.location.Location as AndroidLocation
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.reactivex.rxjava3.core.Observable
 import kotlinx.coroutines.runBlocking
 import org.breezyweather.sources.SourceManager
 import javax.inject.Inject
+import javax.inject.Singleton
 
+@Singleton
 class DetailedLocationProvider @Inject constructor(
     @ApplicationContext private val context: Context,
     private val sourceManager: SourceManager,
 ) {
+    private data class CacheEntry(
+        val latitude: Double,
+        val longitude: Double,
+        val sourceId: String,
+        val address: DetailedLocationAddress,
+        val timestamp: Long,
+    )
+
+    private val cache = mutableListOf<CacheEntry>()
+    private val cacheLifetimeMs = 30 * 60 * 1000L
+
+    @Synchronized
+    fun getCached(latitude: Double, longitude: Double, sourceId: String = "nominatim"): DetailedLocationAddress? {
+        if (!latitude.isFinite() || !longitude.isFinite()) return null
+        val now = android.os.SystemClock.elapsedRealtime()
+        cache.removeAll { now - it.timestamp > cacheLifetimeMs }
+        return cache.lastOrNull { entry ->
+            if (entry.sourceId != sourceId) return@lastOrNull false
+            val distance = FloatArray(1)
+            AndroidLocation.distanceBetween(latitude, longitude, entry.latitude, entry.longitude, distance)
+            distance[0] <= 30f
+        }?.address
+    }
+
+    @Synchronized
+    private fun remember(latitude: Double, longitude: Double, sourceId: String, address: DetailedLocationAddress) {
+        if (address.completeAddressLines.isEmpty()) return
+        cache.add(CacheEntry(latitude, longitude, sourceId, address, android.os.SystemClock.elapsedRealtime()))
+        while (cache.size > 32) cache.removeAt(0)
+    }
 
     private fun applyUserVerifiedZone(
         latitude: Double, longitude: Double, result: DetailedLocationAddress
@@ -38,6 +71,9 @@ class DetailedLocationProvider @Inject constructor(
         longitude: Double,
         sourceId: String = "nominatim",
     ): Observable<DetailedLocationAddress> {
+        getCached(latitude, longitude, sourceId)?.let { cached ->
+            return Observable.just(applyUserVerifiedZone(latitude, longitude, cached))
+        }
         val primarySource = sourceManager.getReverseGeocodingSourceOrDefault("nominatim")
         val fallbackSource = sourceManager.getReverseGeocodingSourceOrDefault(SourceManager.NATIVE_GEOCODER_ID)
 
@@ -88,14 +124,15 @@ class DetailedLocationProvider @Inject constructor(
             val elevation = runCatching {
                 runBlocking { EcuadorTerrainElevation.find(latitude, longitude)?.meters }
             }.getOrNull()
-            val enriched = address.copy(
-                latitude = latitude,
-                longitude = longitude,
-                altitudeMeters = elevation ?: address.altitudeMeters,
+            val enriched = EcuadorAddressMapper.normalizeAtucuchoZone(
+                address.copy(
+                    latitude = latitude,
+                    longitude = longitude,
+                    altitudeMeters = elevation ?: address.altitudeMeters,
+                )
             )
-            EcuadorAddressMapper.normalizeAtucuchoZone(
-                applyUserVerifiedZone(latitude, longitude, enriched)
-            )
+            remember(latitude, longitude, sourceId, enriched)
+            applyUserVerifiedZone(latitude, longitude, enriched)
         }
     }
 }

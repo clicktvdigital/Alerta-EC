@@ -2,9 +2,6 @@ name: ALERTA EC - Validación cloud Release sin publicar
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - validation/phase-10-4
 
 permissions:
   contents: read
