@@ -15,6 +15,8 @@ dependencies {
 }
 
 repositories {
+    // Google-hosted Maven Central mirror avoids Maven Central HTTP 429 throttling in CI.
+    maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
     gradlePluginPortal()
     mavenCentral()
     google()

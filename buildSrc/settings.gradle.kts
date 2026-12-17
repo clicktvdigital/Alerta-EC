@@ -1,9 +1,10 @@
-// Maven Central first: plugins.gradle.org intermittently failed to serve the kotlin-stdlib / kotlin-gradle-plugin
-// POMs for buildSrc in CI (2026-11-20), aborting the build in ~20 s before any code compiled.
+// Keep the Plugin Portal for plugin markers, then use Google's Maven Central mirror
+// before Maven Central to avoid HTTP 429 throttling in hosted CI runners.
 pluginManagement {
     repositories {
         // kotlin-dsl plugin marker is published on Gradle Plugin Portal.
         gradlePluginPortal()
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
         google()
     }

@@ -164,3 +164,12 @@ Para dispositivos ADB, primero ejecutar \`adb devices -l\` y seleccionar el seri
 - Se añade `scripts/ci/gradle-retry.sh`, con máximo de tres intentos, espera progresiva y `--refresh-dependencies` en reintentos. Solo repite fallos de resolución/descarga; errores reales de compilación o tests se detienen.
 - CI, Android Automator, descargas y Release estable usan el mismo envoltorio. Se amplía además el timeout/reintentos del Gradle Wrapper.
 - Pendiente: verificar todas las ejecuciones posteriores a este commit y revisar el primer error si vuelve a fallar. No publicar ni instalar APK hasta que compile, firme y pase verificaciones.
+
+
+### Diagnóstico corregido de CI y descargas (17-12-2026, revisión de logs)
+
+- Corrección de diagnóstico: el error real de Gradle en el commit `c5a09e112700ac7f183bac91a6f66e6b1daaac92` no fue un marcador inexistente. Maven Central respondió HTTP 429 al descargar `org.jetbrains.kotlin:kotlin-gradle-plugin-api:2.4.0` y `kotlin-gradle-plugins-bom:2.4.0`; el Plugin Portal quedó deshabilitado después de ese error.
+- Se incorpora el espejo de Maven Central alojado por Google (`maven-central.storage-download.googleapis.com/maven2/`) antes de Maven Central en los repositorios de `buildSrc`, manteniendo Plugin Portal para los marcadores de plugins.
+- El workflow de descargas deja de dispararse automáticamente con `workflow_run`. Los registros demostraron que se ejecutaba contra SHA anteriores que no contenían `scripts/ci/gradle-retry.sh`, causando `No such file or directory` (127) y múltiples ejecuciones redundantes. Ahora solo se ejecuta manualmente sobre el SHA elegido, después de CI y Automator verdes.
+- Estado observado: CI del commit `c5a09e1` falló por HTTP 429; Automator superó pruebas unitarias y compilación Debug y seguía con el emulador cloud. No declarar éxito hasta revisar su conclusión y el nuevo CI.
+- No iniciar descargas/Pages ni Release hasta que la validación continua y el Automator del mismo SHA estén verdes.
