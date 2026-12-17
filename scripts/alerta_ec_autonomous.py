@@ -12,6 +12,8 @@ ROLES = [
  ("qa-engineer", "Calidad y pruebas", [r"app/src/test/.+", r"app/src/androidTest/.+", r"scripts/(test|validate|ci)/.+", r"\.github/workflows/.+"], ["testing-setup","test-driven-development","post-patch-validation","verification-before-completion","firebase-apk-scanner"]),
  ("weather-maps-specialist", "Meteorología y mapas", [r".*(weather|map|inamhi|location|alert|forecast).*"], ["android-autonomous-auditor","systematic-debugging","variant-analysis","android-automator"]),
  ("security-release-auditor", "Seguridad y distribución", [r"\.github/workflows/.+", r"app/src/main/AndroidManifest\.xml$", r".*build\.gradle(\.kts)?$", r"scripts/.+(release|apk|ota|sign).*"], ["agentic-actions-auditor","supply-chain-risk-auditor","codeql","semgrep","variant-analysis","sharp-edges","r8-analyzer"]),
+ ("data-territorial-specialist", "Datos territoriales y calidad de fuentes", [r".*(geo|territor|dataset|shapefile|geojson|postal|parroqu|canton|provincia|elevat|osm|iedg|msp|mineduc).*", r"app/src/main/.+/(location|map|weather)/.+"], ["systematic-debugging","variant-analysis","android-autonomous-auditor"]),
+ ("performance-reliability-specialist", "Rendimiento y confiabilidad", [r".*(benchmark|baselineprofile|startup|performance|profiler|memory|anr|crash|MainActivity|compose).*", r"app/src/test/.+", r"app/src/androidTest/.+"], ["android-profiler","anr-audit-and-fix","jetpack-compose-performance","r8-analyzer","post-patch-validation"]),
 ]
 SKILL_ROOT = Path(".agents/skills")
 
@@ -102,6 +104,12 @@ def main():
         elif slug=="security-release-auditor":
             wf=[f for f in files if f.startswith(".github/workflows/")]
             checks.append(("workflows","PASS" if wf else "WARN","Workflows detectados: "+str(len(wf))))
+        elif slug=="data-territorial-specialist":
+            docs=[f for f in matched if f.endswith((".md",".json",".csv",".geojson",".shp",".gpkg"))]
+            checks.append(("fuentes y datasets","PASS" if docs else "WARN","Rutas de datos/documentación territorial: "+str(len(docs))))
+        elif slug=="performance-reliability-specialist":
+            tests=[f for f in files if f.startswith(("app/src/test/","app/src/androidTest/"))]
+            checks.append(("evidencia de pruebas","PASS" if tests else "WARN","Archivos de pruebas localizados: "+str(len(tests))))
         verdict="PASS" if all(s=="PASS" for _,s,_ in checks) else "WARN"
         body=[f"# {title} — {slug}","",f"**Resultado:** {verdict} (auditoría estática; no es un agente LLM ni sustituye revisión humana).","",f"**Definición:** {'presente' if config_present else 'no encontrada'}",f"**Skills leídos:** {', '.join(loaded) if loaded else 'ninguno'}",f"**Skills ausentes:** {', '.join(missing) if missing else 'ninguno'}","", "## Comprobaciones"]
         for name,state,detail in checks: body.append(f"- [{state}] **{name}:** {detail}")
@@ -118,11 +126,11 @@ def main():
             if label!="git_diff_check" and not (root/cmd[-1]).is_file():
                 validations[label]={"ok":False,"code":2,"output":"Archivo no disponible"}
             else: validations[label]=run(cmd,root,900)
-    summary={"repository":str(root),"branch":branch["output"].strip(),"head":head["output"].strip(),"git_status":status["output"],"tools":tools,"profiles":reports,"validations":validations,"generated_at_utc":stamp,"note":"Siete perfiles de auditoría determinista; no se simularon agentes LLM."}
+    summary={"repository":str(root),"branch":branch["output"].strip(),"head":head["output"].strip(),"git_status":status["output"],"tools":tools,"profiles":reports,"validations":validations,"generated_at_utc":stamp,"note":"Nueve perfiles de auditoría determinista; no se simularon agentes LLM."}
     (out/"informe-multiagente.json").write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding="utf-8")
     md=["# ALERTA EC — Auditoría autónoma", "",f"- Rama: `{summary['branch']}`",f"- Commit: `{summary['head']}`",f"- Evidencia: `{out.relative_to(root)}`","","## Herramientas"]
     for k,v in tools.items(): md.append(f"- **{k}:** {'PASS' if v['ok'] else 'NOT AVAILABLE / WARN'} — {v['output'][:350].replace(chr(10),' ')}")
-    md += ["","## Siete perfiles"]
+    md += ["","## Nueve perfiles"]
     for p in reports: md.append(f"- **{p['title']} ({p['id']}):** {p['status']}; {p['files_matched']} rutas; skills leídos: {len(p['skills_loaded'])}. Informe: `{p['id']}.md`")
     md += ["","## Validaciones"]
     for k,v in validations.items(): md.append(f"- **{k}:** {'PASS' if v['ok'] else 'FAIL / NOT RUN'} (código {v['code']})")

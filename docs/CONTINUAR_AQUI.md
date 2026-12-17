@@ -1748,3 +1748,17 @@ Esto mantiene independiente el CI principal del Automator, pero cada uno cancela
 
 
 **Última ejecución tras incorporar la política de concurrencia y cerrar esta bitácora:** Verificación continua run `50143453964` y Android Release Automator run `50143454005`, commit `4934b7e`. Ambas iniciaron y estaban en ejecución al último sondeo. Son la pareja que debe revisarse para el cierre final; las ejecuciones `50143411974` y `50143411998` del commit previo fueron canceladas automáticamente al llegar el siguiente commit, confirmando que `concurrency` ya actúa.
+
+
+## CORRECCIÓN DE COORDINACIÓN — 2026-12-17
+
+**Hallazgo:** la configuración versionada tenía siete perfiles, aunque el equipo de trabajo se refería a nueve. La diferencia estaba en el repositorio.
+
+**Corrección aplicada en esta rama:**
+- Se agregan `data-territorial-specialist` y `performance-reliability-specialist` con alcance, límites, skills y formato de evidencia propios.
+- El orquestador `scripts/alerta_ec_autonomous.py` pasa a declarar nueve perfiles y generar un informe individual por perfil.
+- Se actualizan `COORDINACION_MULTIAGENTE.md`, `AGENTS.md`, la skill `alerta-ec-multiagent` y el nombre del paso de CI para que no sigan anunciando siete.
+- Los nueve perfiles son auditorías deterministas locales; no deben presentarse como nueve LLM autónomos. Los agentes LLM de Claude/Codex, si están disponibles, son una capa distinta y requieren evidencia de ejecución.
+- Los perfiles deben reportar hallazgos con evidencia, impacto, opciones de solución y pruebas sugeridas. El integrador elige la solución con mejor balance entre seguridad, mantenimiento y experiencia.
+
+**Próxima puerta:** ejecutar el orquestador, comprobar nueve informes individuales y revisar CI/Automator del commit. No instalar APK hasta obtener PASS.
