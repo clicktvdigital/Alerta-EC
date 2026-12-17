@@ -40,5 +40,9 @@ Los skills del proyecto se conservan en `.agents/skills/`. Cada agente declara l
 ## Integración de hallazgos
 Cada agente entrega un informe con severidad, ruta, símbolo, evidencia, impacto, pasos de reproducción, solución y prueba. Hallazgos sin evidencia quedan como hipótesis, no como bugs confirmados. El integrador mantiene un único backlog y una única rama canónica `alerta-ec`.
 
-## Límites del entorno
-Graphify y JCodeMunch son analizadores/índices, no agentes LLM. La ejecución de los siete agentes requiere Claude Code o Codex CLI autenticado en el entorno que ejecuta el orquestador. Si falta autenticación, el proceso debe detenerse con estado BLOQUEADO; nunca simular ejecuciones ni registrar agentes como aprobados.
+## Ejecución autónoma sin proveedores LLM
+Los siete roles se ejecutan como perfiles de auditoría determinista mediante `scripts/alerta_ec_autonomous.py`, invocado por `fish scripts/alerta-ec-multiagent.fish`. No requieren Claude Code, Codex CLI, API keys ni autenticación de terceros. Cada perfil lee su definición de `.claude/agents/`, carga los skills declarados que estén disponibles y genera un informe individual con evidencias y límites.
+
+Graphify y JCodeMunch son analizadores opcionales, no agentes LLM. Si faltan o fallan, se registra WARN y continúa el análisis estático y las validaciones disponibles. Los perfiles deterministas no deben presentarse como modelos de IA ni como sustitutos de revisión humana. La ausencia de un skill se informa, pero no bloquea los otros perfiles.
+
+El motor no modifica código de producción por sí solo, no ejecuta ADB físico, no instala APK, no cambia package/firma/secretos/versionCode y no publica Releases. Las pruebas físicas se ejecutan por separado con ADB y un serial explícito. La compilación y el APK de prueba se obtienen mediante GitHub Actions.
