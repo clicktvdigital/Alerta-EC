@@ -182,3 +182,36 @@ Próximo paso:
 5. Probar físicamente los dispositivos autorizados. No afirmar que el emulador representa la experiencia del Samsung, TV o TV Box.
 
 **Nota de continuidad:** el retarget del PR no integra sus cambios automáticamente. La rama `testing` aún no contiene los 52 commits del PR #12.
+
+
+## Revisión de lanzamiento OTA — 2026-12-17 18:55 (America/Guayaquil)
+
+### Decisión
+
+**NO PUBLICAR todavía OTA 0.1.38 / versionCode 140.** La revisión directa de GitHub contradice la suposición de que alerta-ec ya contiene el candidato 140 listo:
+
+- testing HEAD observado: `bfe05207ae779b971248900e7ea1af46bee27241`.
+- alerta-ec HEAD observado: `304406f6942bdd7725942eb72109576f7ea0120e`.
+- Compare GitHub: testing está 81 commits por delante y 0 detrás de alerta-ec, con 45 archivos distintos.
+- app/build.gradle.kts en AMBAS ramas declara `versionName = 0.1.37` y `versionCode = 139`. El workflow .github/workflows/android-automator.yml también fija EXPECTED_VERSION 0.1.37 y EXPECTED_VERSION_CODE 139. No hay candidato 140 configurado.
+- Las Releases publicadas más recientes consultadas son v0.1.31; no hay Release 0.1.38 publicada.
+- En testing, CI run `50186769293` y Android Release Automator run `50186769358` están IN_PROGRESS para el SHA `bfe05207...`; todavía no tienen resultado final ni artefactos de APK verificados.
+- En alerta-ec, CI run `50163532768`, Automator run `50163532661` y Graphify/JCode run `50163532733` terminaron SUCCESS para el SHA `304406f...`, pero ese código estable no es el candidato de testing y sigue en versión 139.
+
+### Alcance funcional todavía pendiente según documentación del propio repositorio
+
+La continuidad del proyecto identifica como trabajo pendiente antes de 0.1.38: corregir y verificar bloques horarios/diarios y 15 días, enriquecer datos meteorológicos con fuentes/periodos claros, rediseñar sonidos e iconos de notificación, terminar la paridad móvil/Android TV/TV Box, y validar D-pad/foco en hardware real. La investigación Amaru también deja pendientes la auditoría del índice, terreno/ríos/mareas cuando existan fuentes verificadas, confianza de reportes y rutas; no afirmar esas funciones implementadas sin pruebas.
+
+### Puertas obligatorias antes de publicar
+
+1. Terminar la integración de mejoras útiles en testing; resolver las ocho ramas remotas que aún existen y documentar por qué se integran o descartan. No borrarlas hasta demostrar que no contienen cambios útiles.
+2. Implementar los requisitos P0/P1 acordados y actualizar changelog, notas de novedades, manifiesto OTA y documentación de continuidad.
+3. Cambiar coherentemente Gradle y todos los validadores/automatizadores a `0.1.38 / 140`; verificar que el code 140 no se haya usado antes.
+4. Obtener CI y Android Release Automator SUCCESS en el mismo SHA candidato, con cuatro APK firmados (ARM64 teléfono, ARMv7 teléfono antiguo, Android TV y TV Box), package correcto, certificado SHA-256 esperado y hashes registrados.
+5. Comprobar manifiesto OTA, landing de descargas y assets para que apunten exactamente a los APK del mismo SHA y versión.
+6. Probar instalación/actualización y funciones esenciales en Samsung, Android TV y TV Box reales por ADB; el emulador no sustituye hardware de TV.
+7. Promover el SHA aprobado de testing a alerta-ec y crear/publicar el tag/Release solo después de superar todas las puertas.
+
+### Corrección de estado previo
+
+La afirmación anterior de que alerta-ec ya estaba preparada para recibir la OTA fue prematura. La rama estable es la destino de publicación, pero al momento de esta revisión conserva 0.1.37/code 139 y no contiene los 81 commits posteriores de testing. No promover ni publicar todavía.
