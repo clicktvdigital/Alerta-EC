@@ -60,6 +60,33 @@ internal class AppUpdateNotifier(
     }
 
     @SuppressLint("LaunchActivityFromNotification")
+    fun promptReadyToInstall(release: Release) {
+        val releaseIntent = Intent(context, AboutActivity::class.java).run {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            PendingIntent.getActivity(
+                context,
+                release.hashCode() + 1,
+                this,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
+        with(notificationBuilder) {
+            setContentTitle("ALERTA EC: actualización descargada")
+            setContentText("Versión ${release.version} verificada. Lista para instalar.")
+            setSmallIcon(android.R.drawable.stat_sys_download_done)
+            setContentIntent(releaseIntent)
+            clearActions()
+            addAction(
+                android.R.drawable.stat_sys_download_done,
+                "Abrir para instalar",
+                releaseIntent
+            )
+        }
+        notificationBuilder.show()
+    }
+
+    @SuppressLint("LaunchActivityFromNotification")
     fun promptUpdate(release: Release) {
         /*val updateIntent = NotificationReceiver.downloadAppUpdatePendingBroadcast(
             context,
