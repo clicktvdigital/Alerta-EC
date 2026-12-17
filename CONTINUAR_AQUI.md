@@ -301,3 +301,47 @@ Para dispositivos ADB, primero ejecutar \`adb devices -l\` y seleccionar el seri
 4. Descargar y verificar el artefacto APK producido por ese mismo run.
 5. Si cloud emulator vuelve a saturarse, usar el artefacto diagnóstico para separar ANR global de crash del paquete. No suprimir el control de proceso ni convertir un fallo real en advertencia.
 6. Solo tras ambas validaciones verdes, entregar la APK para instalación de actualización in-place en el Samsung mediante ADB.
+
+---
+
+## 13. Diagnóstico de «No hay actualizaciones» y candidato OTA 0.1.37 — 17-12-2026
+
+### Síntoma comunicado en Samsung
+
+- El usuario instaló la APK firmada de Actions `0.1.36`, `versionCode 138`.
+- En «Acerca de → Buscar actualizaciones» el servidor respondió «No hay actualizaciones disponibles».
+- El Home tampoco presentó el diálogo esperado.
+
+### Causa raíz confirmada por arquitectura y publicación
+
+1. La APK `0.1.36/code 138` era un artefacto de CI/Automator. Subirla como artefacto no publica una versión OTA en el canal público.
+2. `ReleaseService.latest()` consulta primero `https://clicktvdigital.github.io/Alerta-EC/version.json`. Ese manifiesto se genera y publica mediante `.github/workflows/alerta-ec-descargas.yml`, que es `workflow_dispatch` manual y NO se ejecutó para el artefacto 0.1.36.
+3. La última GitHub Release estable consultada es `v0.1.31`, inferior a la instalada. Por tanto, `GetApplicationRelease.isNewer()` correctamente devuelve `NoNewUpdate`. El comportamiento del servidor es correcto con los datos publicados; falta publicar el candidato como OTA.
+4. La comprobación de Home llamaba `checkForUpdate(forceCheck = false)`, sujeta a un límite de 24 horas. Esto podía impedir una consulta al abrir la app aunque el manifiesto ya se hubiera actualizado.
+5. `AppUpdateNotifier.promptUpdate()` enviaba la notificación a `AboutActivity`, no al Home, en contra de la experiencia acordada.
+
+### Correcciones aplicadas en la rama temporal
+
+- `MainActivityViewModel.kt`: la comprobación al volver a primer plano usa `forceCheck = true` y un debounce local de 60 segundos para evitar solicitudes duplicadas por callbacks de `onResume`.
+- `AppUpdateNotifier.kt`: la notificación de actualización ahora abre `MainActivity`/Home.
+- `HomeFragment.kt`: el texto de novedades se presenta con saltos de línea reales.
+- `app/build.gradle.kts`: candidato incrementado de `0.1.36/code 138` a `0.1.37/code 139`, conservando package y firma.
+- `docs/descargas/novedades.txt`: añadidas las novedades del flujo OTA integrado en Home.
+- Estas correcciones están en `feature/ota-automatico-integrado`; todavía requieren CI, Automator y prueba física.
+
+### Bloqueo de publicación que no debe ocultarse
+
+- El manifiesto público `version.json` NO se actualiza por subir un APK como artefacto de Actions.
+- Para que el Samsung con 0.1.36 detecte 0.1.37, primero debe compilarse y validarse el candidato 0.1.37 y luego ejecutarse el workflow manual `Alerta EC - Descargas directas (4 APK firmados)` sobre el SHA validado. Ese workflow publica los APK y el nuevo `version.json` en GitHub Pages.
+- Esa publicación actualiza el canal público para todos los usuarios, no solo el Samsung de pruebas. No desplegarla sin confirmar que la candidata debe hacerse visible al público.
+- Hasta que Pages sirva `version_code: 139`, el mensaje «No hay actualizaciones» para una instalación code 138 es esperado.
+
+### Próximas puertas obligatorias
+
+1. Terminar CI y Android Release Automator del SHA con 0.1.37/code 139.
+2. Verificar APK firmada, package `com.clicktvdigital.alertaec`, certificate SHA-256 esperado, ABI y versionCode 139.
+3. Aprobar el despliegue del workflow `alerta-ec-descargas.yml` al canal público; no confundirlo con un artifact privado de Actions.
+4. Verificar el contenido publicado de `version.json`: `version=0.1.37`, `version_code=139`, APKs de cuatro perfiles, SHA-256 y certificado.
+5. En Samsung, abrir ALERTA EC: Home debe mostrar las novedades y la acción «Descargar actualización». Descargar en segundo plano y solicitar la instalación nativa; no desinstalar ni borrar datos.
+6. Verificar que la notificación de actualización abre Home y no About ni la landing.
+7. Registrar el resultado físico ADB con el identificador explícito del Samsung.
