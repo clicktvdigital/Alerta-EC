@@ -27,7 +27,7 @@ import org.breezyweather.background.updater.model.Release
 import org.breezyweather.common.extensions.notificationBuilder
 import org.breezyweather.common.extensions.notify
 import org.breezyweather.remoteviews.Notifications
-import org.breezyweather.ui.about.AboutActivity
+import org.breezyweather.ui.main.MainActivity
 
 internal class AppUpdateNotifier(
     private val context: Context,
@@ -61,7 +61,7 @@ internal class AppUpdateNotifier(
 
     @SuppressLint("LaunchActivityFromNotification")
     fun promptReadyToInstall(release: Release) {
-        val releaseIntent = Intent(context, AboutActivity::class.java).run {
+        val releaseIntent = Intent(context, MainActivity::class.java).run {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             PendingIntent.getActivity(
                 context,
