@@ -1,5 +1,13 @@
 # Cambios de ALERTA EC
 
+## En desarrollo — 2026-12-17 (PR #12)
+
+- Ampliado el benchmark funcional clean-room de Amaru y la matriz de diferencias con ALERTA EC.
+- Primera corrección meteorológica: la condición del proveedor ahora se identifica como tal en Ecuador para no confundir «Lluvia» con la medición puntual EPMAPS.
+- Añadida prueba JVM para el texto de procedencia meteorológica.
+- **Pendiente:** CI, compilación y pruebas en Android TV/teléfono. Esta entrada no representa una versión publicada ni un APK estable.
+
+
 Registro en español de las compilaciones de ALERTA EC (rama `alerta-ec`). Lo más reciente va arriba.
 Los 4 perfiles de APK de cada compilación se describen en [README.md](../README.md#descargas-directas).
 
@@ -123,3 +131,18 @@ Jornada de tres versiones (**v0.1.23 → v0.1.25**) centrada en que cada aviso s
 ### Televisión y arranque
 - Intro adaptada a cada perfil (TV FHD, TV Box HD y celular vertical), banner 16:9 de TV y navegación completa con el control remoto (D-pad).
 - Fuentes de Ecuador (EPMAPS e INAMHI) en la cabecera y actualización inmediata al elegir una ubicación.
+
+## Corrección de CI — 2026-12-17 (PR #12)
+
+- **Causa raíz:** dos referencias antiguas quedaron después del cambio de contrato EPMAPS: `WeatherUpdateJob.kt` llamaba `lastHour()` y `HeaderViewHolder.kt` leía `lastHourMm`.
+- **Evidencia:** Verificación continua run `50140448278` y Android Release Automator run `50140448548`, ambos fallaron en `:app:compileBasicDebugKotlin`. El resto de los pasos anteriores, incluidos los siete perfiles de auditoría, terminó correctamente.
+- **Corrección:** se actualizaron ambos usos a `lastTwoHours()` y `accumulatedTwoHoursMm`.
+- **Prevención:** `scripts/validate_alerta_ec.py` ahora detecta referencias EPMAPS obsoletas en todos los Kotlin de producción antes de ejecutar Gradle.
+- **Pendiente:** validar el nuevo commit en GitHub Actions. No representa una versión publicada ni un APK estable.
+
+## Prevención de ejecuciones CI duplicadas — 2026-12-17
+
+- Se detectó una cadena de ejecuciones simultáneas de Verificación continua y Android Release Automator porque cada commit consecutivo de la rama disparaba ambos workflows.
+- Se añadió `concurrency.group` por workflow + PR/ref y `cancel-in-progress: true` en ambos archivos de workflow.
+- La corrección de referencias EPMAPS quedó validada por Verificación continua run `50141676428` (SUCCESS). Android Release Automator y la última pareja de ejecuciones aún deben cerrar en PASS.
+- Las ejecuciones antiguas creadas antes de añadir `concurrency` no se cancelan retroactivamente.

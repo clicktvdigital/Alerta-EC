@@ -1,3 +1,68 @@
+# REGLA CRÍTICA DE ENTORNO ANDROID — LEER ANTES DE EJECUTAR COMANDOS
+
+**Android SDK, Gradle, pruebas JVM Android y compilaciones APK se ejecutan en GitHub Actions, no en Termux/Samsung.** El runner ubuntu-24.04 prepara Java 21 y Gradle mediante .github/workflows/alerta-ec-ci.yml; la configuración Android SDK/AGP se resuelve en ese entorno CI. Termux no es un entorno de compilación Android configurado y no debe intentar resolver sdk.dir, ANDROID_HOME ni instalar otro SDK para este flujo.
+
+## Prohibición operativa para Termux
+- NO ejecutar ./gradlew ni tareas :app:test..., :app:compile..., :app:assemble... o :app:connected....
+- NO pedir al usuario que busque/instale Android SDK en su Samsung para resolver un fallo de CI.
+- NO crear ni modificar local.properties para simular un SDK local.
+- Si Gradle se ejecuta por error en Termux y aparece SDK location not found, clasificarlo como comando ejecutado en entorno equivocado, no como defecto del código ni como SDK faltante del teléfono. No repetir ese diagnóstico.
+- Termux se usa para Fish, Git, Graphify, JCodeMunch, Python de validación estática, ADB, lectura de logs, instalación/pruebas en dispositivos y copia de informes al portapapeles.
+
+## Flujo correcto de validación
+1. Hacer cambios en una rama de trabajo y revisar git diff --check y validadores ligeros disponibles en Termux.
+2. Commit y push a la rama del PR.
+3. Ejecutar/consultar el workflow de GitHub Actions correspondiente y esperar su resultado.
+4. Revisar logs de jobs. Si CI falla, corregir la causa real y repetir CI; no intentar compilar localmente en Termux.
+5. Descargar APKs/artifacts desde GitHub Actions cuando el workflow los produzca.
+6. Instalar por ADB en Samsung/Android TV y validar comportamiento real.
+7. Registrar commit, run ID, jobs, artefactos y resultados en este archivo y en el plan maestro.
+
+## Configuración CI conocida
+- Workflow: .github/workflows/alerta-ec-ci.yml.
+- Runner: ubuntu-24.04.
+- Java: Temurin 21.
+- Gradle: preparado con gradle/actions/setup-gradle.
+- Tareas: :app:testBasicDebugUnitTest, :app:compileBasicReleaseKotlin, :app:assembleBasicDebug.
+- El workflow guarda APK Debug y los informes de auditoría como artifacts.
+- Las advertencias de Termux sobre local.properties, ANDROID_HOME o SDK no son criterio para instalar SDK en el teléfono.
+
+**Incidente recurrente 2026-12-17:** se ejecutó ./gradlew :app:testBasicDebugUnitTest en Termux y falló porque no existe SDK local. No se debe repetir. El resultado no valida ni invalida los cambios Kotlin; la validación debe realizarse en GitHub Actions.
+
+---
+# Continuidad vigente — 17-12-2026
+
+> **Punto único para retomar ALERTA EC:** [Plan maestro, continuidad y cartera de cambios](PLAN_MAESTRO_ALERTA_EC.md). Leerlo antes de cada tanda y actualizarlo después. Los errores, cambios, recomendaciones, decisiones y trabajo futuro permanecen registrados; nunca se borran, solo cambian de estado con evidencia.
+
+**Repositorio:** `clicktvdigital/Alerta-EC`  
+**Base estable observada:** rama `alerta-ec`, commit `c8f9834c0b322018a4f9fc16ef8f6cbf326567d9`.  
+**Rama de trabajo actual:** `work/continuidad-y-graphify-20261217`.  
+**PR:** [#12 Continuidad ALERTA EC y compatibilidad Graphify](https://github.com/clicktvdigital/Alerta-EC/pull/12), abierto como borrador. No fusionado, no Release y sin APK nuevo.  
+**Últimos commits de trabajo:** `1551194d3358b477f266636298724a9a50cafd28` (test) después de `2ba71b367d4ba291990368db92f425842a2b9462` (UI) y `0185d3d72b752047ee9d6455e087120e296deff1` (helper).
+
+## Estado inmediato
+
+- Amaru: benchmark clean-room ampliado en `docs/replica/recon-amaruapp.md`. Ya se comparó con el código existente; no se copia identidad ni código.
+- Meteorología: primera corrección escrita para que Ecuador muestre «Condición informada por el proveedor: Lluvia» y no parezca una medición del pluviómetro. Añadida prueba JVM. **CI y dispositivos pendientes.**
+- Graphify: cambio de compatibilidad ya documentado, pero sigue pendiente ejecutarlo en Termux y validar JCodeMunch.
+- No integrar Gemini API. No añadir IA pagada como requisito. No tocar firma, applicationId, secretos, versionCode ni publicar Release sin autorización.
+
+## Próximo trabajo, en este orden
+
+1. Revisar CI del PR #12; corregir fallos hasta verde y no ocultar errores.
+2. Validar la corrección meteorológica y ampliar pruebas de observado / pronóstico / sin datos / dato vencido.
+3. Reparar Android TV: «Omitir introducción», mapa, meteorología, reseñas, redactar reportes, adjuntar evidencias, ver reportes comunitarios, apoyar al proyecto, «Mover abajo» y X de cerrar alertas. Probar DPAD arriba/abajo/izquierda/derecha, OK y Back.
+4. Auditar `AlertaEcRainRisk` y sus fuentes antes de ampliar el índice; evitar doble conteo y falsas alarmas.
+5. Auditar Supabase/RLS, reportes, reseñas, denuncias y privacidad antes de agregar fotos o confirmaciones.
+6. Mejorar mapa/selección de punto/leyenda, y después investigar rutas y ríos con fuentes abiertas verificables.
+7. Al cerrar cada tanda, actualizar plan maestro, continuidad y changelog.
+
+## Cómo entregar el diagnóstico desde Termux
+
+Los comandos se entregan listos para Fish y copian su salida al portapapeles con `termux-clipboard-set`. Si falta Termux:API, se debe informar el error y no fingir que copió.
+
+---
+
 ## Continuidad ALERTA EC — 25-11-2026 (punto de partida actual)
 
 **Base estable:**
@@ -1567,3 +1632,224 @@ Estado: pistas procedurales implementadas e integradas; validación en dispositi
 - La documentacion historica de versiones anteriores se conserva. Verificar versionName/versionCode reales antes de cualquier publicacion. No cambiar applicationId ni firma. Flujo obligatorio: CI -> pruebas en dispositivo -> documentacion -> autorizacion expresa -> Release estable.
 
 <!-- ALERTA_EC_AUTO_END -->
+
+## SESIÓN 2026-12-17 — SINCRONIZACIÓN Y CAMBIOS METEOROLÓGICOS
+
+### Entorno
+- Termux sincronizado con GitHub: HEAD == origin/work/continuidad-y-graphify-20261217, 0 ahead / 0 behind al iniciar esta sesión.
+- Preservados sin seguimiento: instaladores/alertaec-samsung.apk y instaladores/alertaec-tv.apk. No borrar, mover ni añadir sin solicitud.
+- Regla: nunca ejecutar Gradle/Android SDK local en Termux. Compilación y pruebas Android van por GitHub Actions.
+
+### Cambios de código registrados
+- AlertaEcRainRisk: renombrado el campo EPMAPS a measuredLastTwoHoursMm; validación de minuto 0..60; texto explicativo de acumulación en 2 horas.
+- RainNowViewHolder: usa el nombre de campo de 2 horas; muestra la medición con /2 h; ventana horaria ajustada a timestamps desde now hasta now + 3 h (validar semántica del proveedor antes de considerar calibrada la acumulación).
+- QuitoRainGauges: renombrado Reading.lastHourMm a accumulatedTwoHoursMm y método lastHour a lastTwoHours.
+- HeaderViewHolder: usa el nuevo método/campo y presenta explícitamente “en 2 h”.
+- Pruebas AlertaEcRainRisk ampliadas para minutos negativos/fuera de ventana y periodo real EPMAPS.
+- No cambiar pesos/umbrales hasta calibración con datos históricos y verificación de independencia de fuentes.
+
+### Commits recientes de código
+- 764d046ba8c07fb1d04148bb44404a790592d1ed — nombre de campo del índice EPMAPS.
+- 0c44c0722b81b8b30956095f17691a57378b61e0 — periodo EPMAPS y ventana de pronóstico en pantalla.
+- 6c07de99903431baa9958c5eb7ab7dcbcdd604a5 — pruebas del periodo de dos horas.
+- 17262e87a75674657caa55bc876df09588c5c90b — nombres semánticos de QuitoRainGauges.
+- 7bca920d7a0e647592e6ab70d1d53c10a7bba5c9 — cabecera y periodo de medición.
+- ae910214567a41aa53f7f84cc32582453315b58a — investigación ampliada de AMARU, parroquias eclesiásticas, código postal y Overpass.
+
+### CI
+- PR #12 continúa abierto.
+- Para commit 7bca920d7a0e647592e6ab70d1d53c10a7bba5c9 se observaron:
+  - Verificación continua #310, run 50140237371: IN_PROGRESS.
+  - Android Release Automator #49, run 50140237432: IN_PROGRESS.
+- No declarar PASS/FAIL hasta consultar conclusión final y logs. Commits posteriores pueden disparar nuevas ejecuciones.
+
+### Hallazgos aún abiertos
+- WX-007: verificar semántica exacta de buckets horarios del proveedor; la ventana fue ajustada para no incluir timestamp pasado, pero la suma de milímetros requiere revisar si el timestamp representa inicio o fin del intervalo.
+- WX-008: los reportes comunitarios actualmente cuentan todas las categorías salvo “Error de aplicación”; cambiar a lista explícita de fenómenos relevantes y filtro de distancia geodésica. No sumar categorías ajenas a lluvia/inundación/deslizamiento.
+- WX-009: recentReports filtra por bounding box ±0.5° (~55 km) y límite 30; no equivale a radio cercano. Implementar consulta acotada + radio geodésico en cliente/servidor.
+- WX-010: datos comunitarios pueden no tener coordenadas; no deben sumar riesgo local si no hay ubicación válida.
+- GEO-009: portal oficial de código postal documenta búsqueda por provincia, cantón, calle principal/localidad e intersección; no se confirmó API pública documentada.
+- GEO-011: parroquia eclesiástica: no inferir desde parroquia civil; empezar directorio de jurisdicciones/parroquias con fuentes oficiales de cada diócesis.
+- MAP-002: estudiar capas y flujos públicos de AMARU, sin copiar marca/código/activos/diseño propietario.
+
+### Próximo trabajo
+1. Esperar y revisar CI de los commits de código.
+2. Corregir clasificación y radio real de reportes comunitarios.
+3. Revisar semántica de hora meteorológica y no duplicar pronósticos.
+4. Inspeccionar/validar capas INAMHI por GetCapabilities y metadatos.
+5. Prototipo de proveedor de elevación y modelo territorial.
+6. Inventario real de datasets IEDG MSP/MinEduc y límites IGM con descarga/hash/CRS/licencia.
+7. Pruebas en Samsung y Android TV solo con APK de GitHub Actions y ADB.
+
+
+## INCIDENTE CI-2026-12-17-02 — REFERENCIAS OBSOLETAS TRAS RENOMBRAR EPMAPS
+
+**Estado:** referencias corregidas; verificación continua PASS en run 50141676428 (commit 71e4a3e). Android Release Automator y la última tanda de workflows siguen pendientes de cierre.  
+**Runs fallidos:** Verificación continua #311 (50140448278) y Android Release Automator #50 (50140448548).  
+**Commit que falló:** `639e53a4008c3f296196b45ec0a3c88f8ab2ea35`.
+
+### Evidencia exacta de los logs
+- `WeatherUpdateJob.kt:344`: llamada obsoleta `QuitoRainGauges.lastHour(...)`; el método había pasado a llamarse `lastTwoHours(...)`.
+- `HeaderViewHolder.kt:203`: lectura obsoleta `r.lastHourMm`; la propiedad había pasado a llamarse `accumulatedTwoHoursMm`.
+- Error secundario de inferencia de tipo Kotlin en WeatherUpdateJob fue consecuencia de no resolver el método.
+- Ambos workflows fallaron en `:app:compileBasicDebugKotlin` durante `:app:testBasicDebugUnitTest`; compilación Release y APK quedaron omitidas. No hubo error de SDK, runner, Java ni Gradle.
+
+### Corrección aplicada
+- `WeatherUpdateJob.kt`: llamada actualizada a `QuitoRainGauges.lastTwoHours(...)`.
+- `HeaderViewHolder.kt`: propiedad actualizada a `r.accumulatedTwoHoursMm`.
+- `scripts/validate_alerta_ec.py`: agregado control estático que recorre todos los Kotlin de `app/src/main` y falla si detecta los tres identificadores EPMAPS antiguos. Este validador se ejecuta al inicio de CI antes de Gradle.
+- Commits correctivos: `c0a83edb35b8c8468ce106c1f8c52c5e3a094253`, `6efc058b7de1b4ccc40e2da5720324e1688e3ac8`, `b1b0092733286cb2d5a85a51f8d9aaa8c2d2186c`.
+
+### Lección y puerta obligatoria para próximos cambios
+1. Un cambio de nombre de método/propiedad es un cambio de contrato: localizar definición, todos los usos, tests, jobs, workers, cabeceras, cachés y documentación.
+2. Antes del commit, buscar el identificador anterior en TODO el árbol fuente, no solo en el archivo modificado.
+3. Revisar el diff completo y ejecutar el validador estático; después CI compila Kotlin y ejecuta pruebas.
+4. Si un workflow falla, leer sus logs antes de reintentar. No repetir una ejecución idéntica si el fallo es determinista.
+5. No declarar que los agentes detectaron un defecto si sus informes no muestran ese hallazgo. El informe de siete perfiles era estructural/estático y no hizo análisis semántico de referencias Kotlin.
+
+### Estado real de agentes
+- En la rama revisada existen siete perfiles versionados en `.claude/agents/` y el orquestador `scripts/alerta_ec_autonomous.py` ejecuta siete perfiles deterministas.
+- El propio script advierte que no son siete agentes LLM: son auditorías estáticas que leen definiciones y skills. CI también ejecuta siete, no nueve.
+- El usuario menciona nueve agentes; la configuración versionada inspeccionada no contiene nueve definiciones. Antes de afirmar que se ejecutaron nueve, hay que identificar y versionar los dos perfiles restantes o demostrar dónde están definidos.
+- Graphify/JCodeMunch indexan y ayudan a navegar el código, pero no garantizan que todas las llamadas de un símbolo renombrado se actualicen.
+
+
+## Seguimiento de corrección CI-2026-12-17-02 — actualización
+
+**Commits adicionales:**
+- `c0a83edb35b8c8468ce106c1f8c52c5e3a094253`: WeatherUpdateJob usa `lastTwoHours()`.
+- `6efc058b7de1b4ccc40e2da5720324e1688e3ac8`: HeaderViewHolder usa `accumulatedTwoHoursMm`.
+- `b1b0092733286cb2d5a85a51f8d9aaa8c2d2186c`: guard de referencias antiguas en `validate_alerta_ec.py`.
+- `71e4a3e7e630afd01b63a387423025293ca87586`: texto del caso 0.0 mm también identifica acumulación en 2 h.
+- `3ecb9e008cf2f3c0d73a3328cd6062d9ee831551`: coordinación aclara el número real y el alcance de perfiles.
+
+**Comprobación estática remota:** en `WeatherUpdateJob.kt`, `HeaderViewHolder.kt` y `QuitoRainGauges.kt` no quedan referencias antiguas. El validador ahora busca en todos los archivos `app/src/main/**/*.kt` antes de Gradle.
+
+**Nuevos runs del commit de código 71e4a3e:**
+- Verificación continua: run `50141676428`, IN_PROGRESS.
+- Android Release Automator: run `50141676466`, IN_PROGRESS.
+- Al último sondeo, el validador inicial había pasado y CI continuaba en perfiles/auditoría; Automator preparaba Gradle. Esperar la compilación y las pruebas finales.
+
+**Nota de agentes:** el repositorio versiona 7 perfiles deterministas, no 9 agentes LLM. La documentación de coordinación ya lo aclara. El script no debe venderse como ejecución de nueve agentes ni como análisis semántico completo.
+
+
+## INCIDENTE CI-2026-12-17-03 — EJECUCIONES DUPLICADAS Y CONCURRENTES
+
+**Estado:** MITIGACIÓN CONFIGURADA; observar la última tanda.  
+**Evidencia:** la API de Actions mostró múltiples pares de workflows de Verificación continua y Android Release Automator iniciados en commits consecutivos de esta misma rama, desde `b1b0092` hasta `b7ffe05`. Varios seguían en progreso simultáneamente mientras se procesaban las mismas pruebas Gradle. Los commits sucesivos de documentación también dispararon nuevas validaciones.
+**Causa:** los dos workflows no tenían un grupo `concurrency` por PR/ref; cada commit disparaba nuevas ejecuciones sin cancelar las anteriores.
+**Corrección:** ambos workflows ahora definen:
+- grupo `alerta-ec-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}`;
+- `cancel-in-progress: true`.
+Esto mantiene independiente el CI principal del Automator, pero cada uno cancela su ejecución anterior del mismo PR/ref cuando llega una nueva.
+**Límite:** las ejecuciones antiguas iniciadas antes de añadir esta configuración no tienen esa regla retroactiva y pueden continuar. La API disponible en esta sesión no ofrece una acción de cancelación manual. No confundirlas con una nueva falla de código.
+**Validación observada:** run `50141676428` (Verificación continua, commit `71e4a3e`) terminó SUCCESS. La última pareja tras incorporar concurrencia es `50143222563` (CI) y `50143222677` (Automator); ambas estaban IN_PROGRESS al actualizar esta bitácora. El Automator de la corrección sigue siendo necesario para cerrar pruebas de APK firmado y smoke tests.
+**Lección:** agrupar cambios de documentación/código en un solo commit cuando sea posible; no generar un commit por cada archivo de una misma corrección. No hacer reintentos paralelos sin leer el log y comprobar si el run anterior sigue activo.
+
+
+**Última ejecución tras incorporar la política de concurrencia y cerrar esta bitácora:** Verificación continua run `50143453964` y Android Release Automator run `50143454005`, commit `4934b7e`. Ambas iniciaron y estaban en ejecución al último sondeo. Son la pareja que debe revisarse para el cierre final; las ejecuciones `50143411974` y `50143411998` del commit previo fueron canceladas automáticamente al llegar el siguiente commit, confirmando que `concurrency` ya actúa.
+
+
+## CORRECCIÓN DE COORDINACIÓN — 2026-12-17
+
+**Hallazgo:** la configuración versionada tenía siete perfiles, aunque el equipo de trabajo se refería a nueve. La diferencia estaba en el repositorio.
+
+**Corrección aplicada en esta rama:**
+- Se agregan `data-territorial-specialist` y `performance-reliability-specialist` con alcance, límites, skills y formato de evidencia propios.
+- El orquestador `scripts/alerta_ec_autonomous.py` pasa a declarar nueve perfiles y generar un informe individual por perfil.
+- Se actualizan `COORDINACION_MULTIAGENTE.md`, `AGENTS.md`, la skill `alerta-ec-multiagent` y el nombre del paso de CI para que no sigan anunciando siete.
+- Los nueve perfiles son auditorías deterministas locales; no deben presentarse como nueve LLM autónomos. Los agentes LLM de Claude/Codex, si están disponibles, son una capa distinta y requieren evidencia de ejecución.
+- Los perfiles deben reportar hallazgos con evidencia, impacto, opciones de solución y pruebas sugeridas. El integrador elige la solución con mejor balance entre seguridad, mantenimiento y experiencia.
+
+**Próxima puerta:** ejecutar el orquestador, comprobar nueve informes individuales y revisar CI/Automator del commit. No instalar APK hasta obtener PASS.
+
+
+## PUNTO DE CONTINUIDAD COMPARTIDO — Claude / Codex / ChatGPT
+
+**Regla:** al cambiar de asistente o dispositivo, continuar el trabajo existente. No empezar desde cero ni pedir al usuario que vuelva a explicar el proyecto.
+
+### Estado base confirmado
+- Repositorio: `clicktvdigital/Alerta-EC`.
+- Rama de trabajo actual: `work/continuidad-y-graphify-20261217`.
+- Commit base de sincronización de perfiles: `14436abcb40dcc9a825645e75240d17956c0121b`.
+- PR: #12.
+- Nueve perfiles deterministas definidos en `.claude/agents/` y en `scripts/alerta_ec_autonomous.py`.
+- Los dos perfiles añadidos son `data-territorial-specialist` y `performance-reliability-specialist`.
+- Sincronización completada: hay nueve definiciones Claude y nueve TOML Codex, con los mismos nombres. Se verificó también que el orquestador declara nueve roles.
+- Los nueve perfiles deterministas no son nueve agentes LLM. Distinguir perfiles estáticos, agentes LLM realmente ejecutados y skills efectivamente utilizados.
+
+### Protocolo al abrir una sesión nueva
+1. Leer este documento, `AGENTS.md` y `COORDINACION_MULTIAGENTE.md`.
+2. Consultar GitHub: rama/HEAD, estado de PR #12, commits recientes y últimos runs de CI/Android Automator.
+3. Revisar cambios locales y no versionados sin borrarlos ni ocultarlos.
+4. Identificar el último paso incompleto y continuar desde ahí.
+5. No repetir builds o pruebas exitosas del mismo commit; comprobar primero si siguen siendo válidas.
+6. No usar SDK Android en Termux: compilación y pruebas Android se hacen en GitHub Actions. Termux se usa para Git, scripts compatibles y ADB autorizado.
+7. Al cerrar, actualizar esta sección con el nuevo commit, pruebas y siguiente acción.
+
+### Pendiente inmediato
+- Sincronización Claude/Codex 9/9 completada y verificada.
+- Los runs 50147153288 y 50147153296 pertenecen al commit anterior 14436ab, no validan el nuevo commit de continuidad 29d29aa. Deben considerarse históricos para esta última tanda.
+- Pendiente: conseguir una ejecución CI y Android Release Automator asociada al HEAD actual 29d29aa y esperar sus resultados antes de instalar APK.
+- No instalar APK en Samsung o Android TV hasta que el run actual termine y el artefacto corresponda al commit validado.
+
+
+### Actualización de continuidad — commit 29d29aa
+- Sincronización de perfiles completada: 9/9 archivos `.claude/agents/*.md`, 9/9 archivos `.codex/agents/*.toml` y 9/9 roles en el orquestador.
+- Añadidos TOML de datos territoriales y rendimiento/confiabilidad para Codex.
+- `AGENTS.md`, `COORDINACION_MULTIAGENTE.md` y la skill multiagente ahora obligan a leer el punto de continuidad, comprobar Git/PR/CI y retomar pendientes sin reiniciar ni borrar trabajo.
+- El commit `29d29aa56cfdfad85d9baa6771be3c89e4d3e258` es el nuevo HEAD de esta rama.
+- Los runs `50147153288` y `50147153296` ejecutan el commit anterior `14436ab`; no se deben presentar como validación del nuevo HEAD.
+- Próxima acción: revisar que GitHub Actions cree runs para el nuevo HEAD y comprobar ambos workflows hasta su resultado final.
+
+
+---
+
+# ESTADO VERIFICADO — 17-12-2026 16:27 (Ecuador)
+
+## GitHub Actions: VERDE
+- HEAD de la rama de continuidad: `d82b666650a2bbc411f21309984a18a1174f48b0`.
+- Verificación continua: run `50148497285`, job `verify`, SUCCESS. Incluye pruebas JVM, compilación Kotlin Release y APK Debug de prueba.
+- Android Release Automator: run `50148497360`, job `Build + Native ADB/UIAutomator smoke tests`, SUCCESS. Compiló APK Release, verificó firma v2 y ejecutó smoke test con emulador y UIAutomator: PASS.
+- Artefactos no expirados: `alerta-ec-signed-apk-50148497360` y `alerta-ec-android-automator-50148497360`. Son artefactos de Actions, no una publicación GitHub Release.
+- La última Release pública consultada es `v0.1.31` (11-12-2026); el Gradle de esta rama declara `0.1.37`. No afirmar que v0.1.37 está publicada.
+
+## Ramas y PR: NO están limpias ni unificadas
+- GitHub devuelve 22 ramas. Existe una rama estable/base `alerta-ec`, una rama activa de validación/trabajo `work/continuidad-y-graphify-20261217`, ramas antiguas `validation/*`, `pruebas/*`, `wip/*`, `feature/*`, y una rama legacy `release/v0.1.15`.
+- La rama `release/v0.1.15` está 212 commits detrás de `alerta-ec`; no debe usarse para publicar.
+- PR #12 sigue OPEN y DRAFT, de `work/continuidad-y-graphify-20261217` hacia `alerta-ec`. Los cambios verdes todavía no están integrados en la rama estable.
+- PR #4 también sigue OPEN, de `alerta-ec-control-satelite` hacia `alerta-ec`.
+- Ninguna rama aparece protegida en el inventario consultado. No borrar ramas ni fusionar PR sin revisión/permiso.
+
+## Política objetivo propuesta (pendiente de aprobación)
+- `alerta-ec`: única rama estable/producción.
+- `testing`: única rama permanente de integración y pruebas, donde se agrupan mejoras antes del PR hacia `alerta-ec`.
+- Releases: usar tags `vMAJOR.MINOR.PATCH` y GitHub Releases generadas desde commits aprobados. No usar `release/v0.1.15` como rama activa; archivarla/eliminarla solo después de comprobar referencias y autorización.
+- Mantener como máximo una rama temporal de trabajo por tanda; integrar en `testing` y cerrar las ramas temporales tras validar.
+- Antes de cualquier limpieza: inventariar PR, commits exclusivos y archivos únicos de cada rama; preservar respaldos y no borrar automáticamente.
+
+## Mejoras verificadas en el código de esta rama (no confundir CI verde con validación física)
+- Índice de riesgo de lluvia 0–100 ya existe: probabilidad, pronóstico a 3 h, lluvia EPMAPS a 2 h, INAMHI WRF a 3 h y reportes comunitarios. Tiene pruebas unitarias; falta calibración/frescura/doble conteo y validación meteorológica real.
+- Corrección de presentación: la condición del proveedor en Ecuador se rotula como informada por el proveedor y no como medición del pluviómetro; nueva prueba JVM. Falta contrastar en sectores reales.
+- Tarjeta de donativos de ALERTA EC se hizo más visible después de pronóstico/alertas, con aportes voluntarios y acceso a medios existentes; se adelantó también en Acerca de. No atribuir colaboración a Amaru.
+- Perfiles: nueve definiciones Claude, nueve TOML Codex y nueve roles en el orquestador.
+- Código territorial que ya existía: Nominatim reverse con límites/caché, consulta oficial de código postal por WFS y elevación Open-Meteo. No significa que salud, educación o parroquia eclesiástica estén integradas.
+- Investigación territorial documenta IEDG, MSP/GeoSalud, Ministerio de Educación, IGM, OSM/Nominatim, MapLibre, OSRM y Open-Meteo Elevation. Los datasets/servicios de salud y educación y las parroquias eclesiásticas siguen pendientes de validar e integrar.
+
+## Siguiente tanda priorizada
+1. P0: validar en Samsung la diferencia entre condición del proveedor, lluvia medida y pronóstico; revisar el riesgo para evitar pesos/doble conteo y datos vencidos.
+2. P1: arreglar Android TV (Omitir introducción, foco D-pad, mapa, reportes, reseñas, adjuntos, aportes, mover abajo y cerrar alertas) con prueba física en TV y TV Box.
+3. P1: cerrar la ficha territorial: límites oficiales INEC/IGM, código postal oficial, elevación, coordenadas y precisión; luego integrar establecimientos de salud MSP y educativos del Ministerio desde datasets oficiales con fecha/licencia.
+4. P1: buscar fuente verificable para parroquia eclesiástica; no inferirla de parroquia civil ni de Nominatim.
+5. P1: auditoría Supabase/RLS, reportes, denuncias, moderación, privacidad de fotos y EXIF.
+6. P2: MapLibre, capas de lluvia/satélite/rayos, leyenda, selección de punto y rutas OSRM con advertencia de que ruta no equivale a ruta segura.
+7. P2: medición de rendimiento y consumo en Samsung, Android TV y TV Box; no afirmar optimizaciones sin mediciones comparables.
+
+**Regla de evidencia:** PASS de CI/Emulador no equivale a PASS en Samsung/TV. No publicar ni instalar una versión nueva solo porque Actions esté verde.
+
+
+## Publicación OTA estable
+- La Release firmada se genera desde la rama estable mediante la etiqueta `vMAJOR.MINOR.PATCH` y el workflow `.github/workflows/alerta-ec-release.yml`.
+- Al publicarse la GitHub Release, `.github/workflows/alerta-ec-descargas.yml` despliega automáticamente GitHub Pages con los cuatro APK por perfil y actualiza `version.json`, que consulta la aplicación para detectar la OTA.
+- El workflow de descargas conserva `workflow_dispatch` como mecanismo de recuperación manual.
+- No considerar terminada la OTA hasta verificar Release, despliegue Pages, contenido de `version.json`, SHA-256/certificado, detección desde un dispositivo y confirmación de instalación Android.

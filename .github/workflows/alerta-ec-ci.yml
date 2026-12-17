@@ -9,6 +9,11 @@ on:
     branches:
       - alerta-ec
 
+# Keep only the newest validation for this PR/ref; avoid competing Gradle builds.
+concurrency:
+  group: alerta-ec-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -23,7 +28,7 @@ jobs:
       - name: Validar recursos y documentación
         run: python scripts/validate_alerta_ec.py
 
-      - name: Ejecutar siete perfiles de auditoría autónoma
+      - name: Ejecutar nueve perfiles de auditoría determinista
         run: |
           python3 -m py_compile scripts/alerta_ec_autonomous.py
           python3 scripts/alerta_ec_autonomous.py --root . --no-validators

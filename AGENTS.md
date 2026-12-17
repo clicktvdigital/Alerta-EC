@@ -26,6 +26,10 @@
 - `DetailsScreen` y `DetailScreen` gestionan el selector de variables meteorológicas; `SupportSection` es compartido por teléfono, TV y Acerca de.
 - OTA se concentra en `ReleaseService`, `Release` y `AppUpdateInstaller`; notificaciones/widgets se encuentran en `remoteviews` y los servicios de voz en `alertaec`.
 
+## Roles especializados (9 perfiles)
+
+Los perfiles cubren arquitectura, UI/UX, Android TV, móvil, QA, meteorología/mapas, seguridad/release, datos territoriales y rendimiento/confiabilidad.
+
 ## Roles multiagente
 
 Las revisiones se delegan únicamente con alcance disjunto y el agente principal integra los cambios:
@@ -67,8 +71,24 @@ Rules:
 - A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
 
 
-## Ejecución autónoma de los siete perfiles
+## Ejecución autónoma de los nueve perfiles
 
-Para cada auditoría, mejora o preparación de actualización, leer `COORDINACION_MULTIAGENTE.md` y ejecutar `.agents/skills/alerta-ec-multiagent/SKILL.md`. Usar `fish scripts/alerta-ec-multiagent.fish` o `python3 scripts/alerta_ec_autonomous.py`. El motor ejecuta siete perfiles deterministas con los alcances de `.claude/agents/`, sin requerir Codex, Claude ni credenciales externas. Cada perfil lee su definición y carga los skills disponibles, registrando los ausentes.
+Para cada auditoría, mejora o preparación de actualización, leer `COORDINACION_MULTIAGENTE.md` y ejecutar `.agents/skills/alerta-ec-multiagent/SKILL.md`. Usar `fish scripts/alerta-ec-multiagent.fish` o `python3 scripts/alerta_ec_autonomous.py`. El motor ejecuta nueve perfiles deterministas con los alcances de `.claude/agents/`, sin requerir Codex, Claude ni credenciales externas. Cada perfil lee su definición y carga los skills disponibles, registrando los ausentes.
 
 Graphify y JCodeMunch se ejecutan cuando estén instalados; si faltan, el motor registra WARN y continúa con auditorías estáticas y validaciones locales. No se deben presentar estos perfiles como agentes LLM. El diagnóstico no modifica código. El integrador aplica cambios de forma secuencial y con pruebas. Android Automator cloud se ejecuta mediante `.github/workflows/android-automator.yml`; la skill `.agents/skills/android-release-automator/SKILL.md` coordina la puerta de calidad. Android Automator ADB se usa para pruebas físicas con un serial explícito. No instalar ni modificar dispositivos sin autorización expresa.
+
+
+## Continuidad obligatoria entre ChatGPT, Claude y Codex
+
+ALERTA EC es un trabajo continuo, no un proyecto que se vuelve a iniciar en cada sesión. Antes de analizar o modificar código, Claude y Codex deben:
+
+1. Leer `docs/CONTINUAR_AQUI.md`, `COORDINACION_MULTIAGENTE.md` y este archivo.
+2. Identificar rama, HEAD, cambios sin commit, últimos commits y PR abierto. No cambiar de rama, hacer reset, limpiar archivos, reclonar ni descartar cambios sin autorización.
+3. Leer el último bloque de continuidad y revisar el estado real de CI/Automator asociado al commit actual. No asumir que un estado histórico sigue vigente.
+4. Continuar desde los pendientes abiertos y las decisiones ya tomadas. No repetir auditorías, instalaciones, builds o cambios que ya tengan evidencia válida.
+5. Consultar Graphify/JCodeMunch antes de explorar código cuando estén disponibles. Activar solo los skills relacionados y registrar cuáles se leyeron y cuáles se ejecutaron.
+6. Antes de editar, definir archivos afectados, riesgos, pruebas y criterios de aceptación. Mantener los alcances de los nueve perfiles sin pisar archivos de otro especialista.
+7. Integrar cambios pequeños y relacionados en un solo commit.
+8. Al terminar, actualizar `docs/CONTINUAR_AQUI.md` con commit, archivos, decisiones, pruebas, resultados reales, runs de CI, fallos pendientes y el siguiente paso exacto.
+
+**Regla de oro:** no pedir al usuario que repita contexto que ya está en los documentos o en Git. Buscar primero en el repositorio, PR, bitácora y evidencias. Nunca declarar que una mejora, prueba, agente o instalación se completó sin evidencia.

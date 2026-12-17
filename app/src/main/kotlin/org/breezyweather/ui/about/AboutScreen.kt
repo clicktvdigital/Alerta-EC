@@ -343,6 +343,10 @@ internal fun AboutScreen(
                 largeSeparatorItem()
             }
 
+            // La colaboración se muestra cerca del inicio de Acerca de, no al final de la pantalla.
+            item { SupportSection() }
+            largeSeparatorItem()
+
             item { SectionTitle(stringResource(R.string.about_app)) }
             item {
                 AboutAppLink(
@@ -371,8 +375,6 @@ internal fun AboutScreen(
                 }
             }
 
-            largeSeparatorItem()
-            item { SupportSection() }
             largeSeparatorItem()
             item { SectionTitle(stringResource(R.string.alertaec_creators_title)) }
             itemsIndexed(appCreators) { index, item ->
