@@ -85,10 +85,11 @@ jobs:
             echo "Compilacion Release: intento $attempt/3"
             if [ "$attempt" -eq 1 ]; then
               ./gradlew :app:assembleBasicRelease --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" 2>&1 | tee "$log_file"
+              status=${PIPESTATUS[0]}
             else
               ./gradlew :app:assembleBasicRelease --no-daemon --max-workers=2 --refresh-dependencies -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" 2>&1 | tee "$log_file"
+              status=${PIPESTATUS[0]}
             fi
-            status=${PIPESTATUS[0]}
             if [ "$status" -eq 0 ]; then
               echo "Compilacion Release completada."
               exit 0
