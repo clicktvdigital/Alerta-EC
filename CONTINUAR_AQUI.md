@@ -345,3 +345,27 @@ Para dispositivos ADB, primero ejecutar \`adb devices -l\` y seleccionar el seri
 5. En Samsung, abrir ALERTA EC: Home debe mostrar las novedades y la acción «Descargar actualización». Descargar en segundo plano y solicitar la instalación nativa; no desinstalar ni borrar datos.
 6. Verificar que la notificación de actualización abre Home y no About ni la landing.
 7. Registrar el resultado físico ADB con el identificador explícito del Samsung.
+
+---
+
+## 14. Diagnóstico Automator 0.1.37: expectativas de versión desactualizadas — 17-12-2026
+
+### Causa raíz confirmada
+
+- Runs afectados: `50103932996`, `50104031191`, `50104064504` (tres ejecuciones del Android Release Automator).
+- El workflow `.github/workflows/android-automator.yml` ejecutó correctamente Gradle: `BUILD SUCCESSFUL`.
+- Las pruebas unitarias y la generación de `app-basic-universal-release.apk` finalizaron correctamente.
+- El paso fallido fue `Verify production package, version and signing certificate`.
+- El log muestra que el workflow todavía esperaba `EXPECTED_VERSION=0.1.36` y `EXPECTED_VERSION_CODE=138`, mientras `app/build.gradle.kts` ya define `versionName=0.1.37` y `versionCode=139`.
+- Por tanto, el fallo fue una expectativa desactualizada del propio Automator, no un error de Kotlin, compilación, ADB, emulador ni desconexión del Samsung.
+- El log confirma que apksigner reconoció una firma v2 y un único firmante. La comparación del certificado no produjo evidencia de mismatch; la detención ocurrió al validar la versión contra los valores antiguos.
+
+### Corrección aplicada
+
+- Actualizar `EXPECTED_VERSION` a `0.1.37` y `EXPECTED_VERSION_CODE` a `139` en `.github/workflows/android-automator.yml`.
+- Mantener `EXPECTED_PACKAGE=com.clicktvdigital.alertaec` y el SHA-256 de certificado ya configurado; no relajar ni eliminar validaciones de identidad.
+- Repetir CI y Automator sobre el nuevo SHA. No publicar Pages ni crear release hasta que ambos pasen.
+
+### Lección para el proceso
+
+Cada incremento de `versionName/versionCode` debe actualizar en el mismo cambio todos los contratos de validación, manifiestos de prueba, release notes y verificadores de APK. No se deben corregir estas fallas eliminando las comprobaciones.
