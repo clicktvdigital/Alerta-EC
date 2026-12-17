@@ -45,7 +45,15 @@ class AppUpdateDownloadWorker @AssistedInject constructor(
             val apk = installer.download(applicationContext, release) { progress ->
                 setProgressAsync(workDataOf(KEY_PROGRESS to progress))
             }
-            Result.success(workDataOf(KEY_APK_PATH to apk.absolutePath))
+            AppUpdateNotifier(applicationContext).promptReadyToInstall(release)
+            Result.success(
+                workDataOf(
+                    KEY_APK_PATH to apk.absolutePath,
+                    KEY_VERSION to release.version,
+                    KEY_INFO to release.info,
+                    KEY_VERSION_CODE to (release.versionCode ?: 0),
+                )
+            )
         } catch (error: java.io.IOException) {
             Result.retry()
         } catch (error: Exception) {
@@ -91,7 +99,7 @@ class AppUpdateDownloadWorker @AssistedInject constructor(
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(
                 UNIQUE_NAME,
-                androidx.work.ExistingWorkPolicy.REPLACE,
+                androidx.work.ExistingWorkPolicy.KEEP,
                 request
             )
             return request.id
