@@ -73,39 +73,10 @@ jobs:
             printf 'alertaec.keyPassword=%s\n' "$KEY_PASSWORD"
           } >> local.properties
 
-      - name: Compilar APK Release (reintento seguro ante fallos de repositorio)
+      - name: Compilar APK Release con reintentos controlados
         env:
           ALERTAEC_SUPABASE_ANON_KEY: ${{ secrets.ALERTAEC_SUPABASE_ANON_KEY }}
-        shell: bash
-        run: |
-          set +e
-          log_file="$RUNNER_TEMP/alertaec-release-gradle.log"
-          status=1
-          for attempt in 1 2 3; do
-            echo "Compilacion Release: intento $attempt/3"
-            if [ "$attempt" -eq 1 ]; then
-              ./gradlew :app:assembleBasicRelease --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" 2>&1 | tee "$log_file"
-              status=${PIPESTATUS[0]}
-            else
-              ./gradlew :app:assembleBasicRelease --no-daemon --max-workers=2 --refresh-dependencies -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" 2>&1 | tee "$log_file"
-              status=${PIPESTATUS[0]}
-            fi
-            if [ "$status" -eq 0 ]; then
-              echo "Compilacion Release completada."
-              exit 0
-            fi
-            if ! grep -Eqi 'could not resolve plugin artifact|could not GET|HTTP response code 5[0-9][0-9]|HTTP 429|too many requests|timed out|temporary failure|unknown host|connection reset|connection timed out' "$log_file"; then
-              echo "Fallo no identificado como transitorio; no se repetira la compilacion." >&2
-              exit "$status"
-            fi
-            if [ "$attempt" -lt 3 ]; then
-              delay=$((attempt * 20))
-              echo "Fallo de descarga/repositorio. Reintentando en $delay segundos..." >&2
-              sleep "$delay"
-            fi
-          done
-          echo "No fue posible resolver las dependencias tras 3 intentos." >&2
-          exit "$status"
+        run: bash scripts/ci/gradle-retry.sh ./gradlew :app:assembleBasicRelease --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
 
       - name: Verificar firma y armar los 4 perfiles
         env:

@@ -156,3 +156,11 @@ Para dispositivos ADB, primero ejecutar \`adb devices -l\` y seleccionar el seri
 - Se habilitó explícitamente TCG mediante `ANDROID_I_WANT_MY_TCG=yes` en el paso del emulador para permitir arranque por emulación de software en GitHub-hosted Ubuntu. Esta vía puede ser más lenta; el timeout de arranque se mantiene en 600 s.
 - Se corrigió el workflow de descargas: el código de salida de Gradle ahora se captura inmediatamente después de cada pipeline `gradlew | tee` dentro de cada rama. Así el mecanismo de reintento distingue correctamente fallos temporales de errores reales.
 - Pendiente de verificación: CI, Android Automator (arranque del emulador, Appium/Maestro) y publicación Pages. No declarar release lista hasta completar estas pruebas.
+
+### Estabilización global de Gradle y CI (17-12-2026)
+
+- El fallo más reciente del Automator ocurrió antes de las pruebas y del emulador: Gradle no resolvió el marcador publicado `org.gradle.kotlin.kotlin-dsl:6.7.3` en `buildSrc`. No era un fallo del Samsung ni de la app.
+- Se prioriza Gradle Plugin Portal en `buildSrc/settings.gradle.kts`; Maven Central y Google quedan como respaldo para dependencias transitivas.
+- Se añade `scripts/ci/gradle-retry.sh`, con máximo de tres intentos, espera progresiva y `--refresh-dependencies` en reintentos. Solo repite fallos de resolución/descarga; errores reales de compilación o tests se detienen.
+- CI, Android Automator, descargas y Release estable usan el mismo envoltorio. Se amplía además el timeout/reintentos del Gradle Wrapper.
+- Pendiente: verificar todas las ejecuciones posteriores a este commit y revisar el primer error si vuelve a fallar. No publicar ni instalar APK hasta que compile, firme y pase verificaciones.

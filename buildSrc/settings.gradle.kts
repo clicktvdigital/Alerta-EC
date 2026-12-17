@@ -2,8 +2,9 @@
 // POMs for buildSrc in CI (2026-11-20), aborting the build in ~20 s before any code compiled.
 pluginManagement {
     repositories {
-        mavenCentral()
+        // kotlin-dsl plugin marker is published on Gradle Plugin Portal.
         gradlePluginPortal()
+        mavenCentral()
         google()
     }
 }
