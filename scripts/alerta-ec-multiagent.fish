@@ -52,12 +52,12 @@ or begin
 end
 
 echo "== 3/5 JCodeMunch =="
-jcodemunch-mcp index . > "$out/jcode-index.json"
+jcodemunch-mcp index "$root" > "$out/jcode-index.json"
 or begin
     echo "BLOQUEADO: JCodeMunch no pudo indexar el repositorio."
     exit 7
 end
-jcodemunch-mcp list > "$out/jcode-repositories.json"
+jcodemunch-mcp list-repos > "$out/jcode-repositories.json"
 or begin
     echo "BLOQUEADO: JCodeMunch no pudo verificar el índice."
     exit 8
