@@ -1,13 +1,13 @@
 # ALERTA EC — Coordinación multiagente obligatoria
 
-## 🧭 Regla de organización: una sola rama
+## Política obligatoria de dos ramas
 
-- Rama canónica única: `alerta-ec`.
-- No crear ramas para separar skills, agentes, pruebas, automatizadores o tareas.
-- Los nueve perfiles deterministas, todas las skills, Graphify, JCodeMunch, Android Automator, Appium, Maestro y documentos permanecen juntos en `alerta-ec`.
-- Las pruebas se ejecutan en GitHub Actions y generan artefactos temporales. No requieren ramas permanentes.
-- La Release se identifica mediante tags `vMAJOR.MINOR.PATCH`; no mantener una rama release separada.
-- Solo crear una rama temporal si el usuario lo pide expresamente y documentar su cierre; por defecto trabajar directamente en `alerta-ec` con cambios pequeños y reversibles.
+- `testing`: única rama de desarrollo, integración, agentes, skills, documentación y pruebas.
+- `alerta-ec`: única rama estable. Recibe promociones desde `testing` solo tras aprobar todas las puertas de calidad.
+- No mantener ramas por agente, skill, prueba, automatizador, tarea o versión.
+- Las versiones históricas se conservan mediante tags y GitHub Releases, no con ramas `release/*`.
+- No crear ramas `feature/*`, `docs/*`, `wip/*`, `claude/*` ni `setup/*`.
+- CI y Automator producen artefactos temporales en Actions; no requieren ramas permanentes.
 
 ## Objetivo
 Ejecutar los nueve perfiles especializados en cada ciclo de mejora, con skills concretos, contexto compartido de Graphify y jCodeMunch, y un único integrador responsable de resolver conflictos. No crear ramas de desarrollo paralelas ni aplicaciones duplicadas.
@@ -40,7 +40,7 @@ Los skills del proyecto se conservan en `.agents/skills/`. Cada agente declara l
 11. No publicar Release ni instalar APK automáticamente. La validación física de TV y móvil requiere dispositivos identificados y autorización de instalación.
 
 ## Integración de hallazgos
-Cada agente entrega un informe con severidad, ruta, símbolo, evidencia, impacto, pasos de reproducción, solución y prueba. Hallazgos sin evidencia quedan como hipótesis, no como bugs confirmados. El integrador mantiene un único backlog y una única rama canónica `alerta-ec`.
+Cada agente entrega un informe con severidad, ruta, símbolo, evidencia, impacto, pasos de reproducción, solución y prueba. Hallazgos sin evidencia quedan como hipótesis, no como bugs confirmados. El integrador mantiene un único backlog y concentra todo el trabajo en `testing`; `alerta-ec` queda estable.
 
 ## Ejecución autónoma sin proveedores LLM
 Los nueve roles se ejecutan como perfiles de auditoría determinista mediante `scripts/alerta_ec_autonomous.py`, invocado por `fish scripts/alerta-ec-multiagent.fish`. No requieren Claude Code, Codex CLI, API keys ni autenticación de terceros. Cada perfil lee su definición de `.claude/agents/`, carga los skills declarados que estén disponibles y genera un informe individual con evidencias y límites.
@@ -67,4 +67,4 @@ Claude, Codex, ChatGPT y Termux/Fish comparten el historial técnico versionado.
 - Conservar archivos sin seguimiento y cambios locales; nunca ejecutar `reset --hard`, `clean -fd`, checkout destructivo o reclonado como solución automática.
 - Retomar primero el siguiente paso exacto documentado, evitando repetir tareas ya validadas.
 - Actualizar la bitácora al cerrar cada bloque de trabajo, con evidencia y estado pendiente.
-- Los perfiles de Claude y Codex deben permanecer sincronizados: nueve definiciones Claude y nueve TOML Codex con los mismos nombres y límites.
+- Los perfiles de Claude, Codex y GitHub Copilot deben permanecer sincronizados: nueve definiciones por entorno con los mismos nombres y límites. Los nueve roles también deben figurar en `.github/agents/` cuando esa integración esté habilitada.
