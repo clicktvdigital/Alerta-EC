@@ -45,6 +45,9 @@ jobs:
 
       - name: Run Android emulator, Appium and Maestro
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          # GitHub Ubuntu runners may lack KVM; opt in to emulator TCG software CPU mode.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 34
           target: google_apis
