@@ -10,6 +10,11 @@ on:
     branches:
       - alerta-ec
 
+# Keep only the newest validation for this PR/ref; avoid competing Gradle builds.
+concurrency:
+  group: alerta-ec-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
