@@ -6,21 +6,13 @@
 
 set -l protected testing alerta-ec
 set -l obsolete \
-    alerta-ec-control-satelite \
-    alerta-ec-sonido-temperatura \
     claude/clima-launcher-por-defecto \
     claude/lucid-galileo-kaf294 \
-    diag/intro-retorno \
-    docs/continuidad-flujo \
     docs/plan-maestro-continuidad-20261217 \
     feat/weather-tts-multidevice \
-    feature/ota-automatico-integrado \
-    limpieza-publica \
-    limpieza-publica-ci \
     pruebas/auditoria-integral-2026 \
     release/v0.1.15 \
     respaldo/breezy-wip-20261119 \
-    setup/cloud-agentic-audit \
     test/alerta-ec-tv-panoramico \
     tv-control-remoto \
     validation/phase-10-4 \
@@ -60,14 +52,14 @@ for branch in $obsolete
 end
 
 if not contains -- --execute $argv
-    echo "SIMULACIÓN: se eliminarían estas 21 ramas remotas:"
+    echo "SIMULACIÓN: se eliminarían estas 13 ramas remotas previamente comparadas contra testing:"
     printf '  %s\n' $obsolete
     echo "Se conservarán: testing y alerta-ec."
     echo "Para ejecutar el borrado, usa: fish scripts/cleanup-obsolete-branches.fish --execute"
     exit 0
 end
 
-echo "Eliminando las 21 ramas remotas auditadas..."
+echo "Eliminando las 13 ramas remotas auditadas..."
 git push origin --delete $obsolete; or exit 1
 
 echo "Eliminando ramas locales solo si coinciden exactamente con su ref remota auditada..."
