@@ -1684,7 +1684,7 @@ Estado: pistas procedurales implementadas e integradas; validación en dispositi
 
 ## INCIDENTE CI-2026-12-17-02 — REFERENCIAS OBSOLETAS TRAS RENOMBRAR EPMAPS
 
-**Estado:** CORREGIDO EN RAMA DE TRABAJO; validación CI nueva pendiente.  
+**Estado:** referencias corregidas; verificación continua PASS en run 50141676428 (commit 71e4a3e). Android Release Automator y la última tanda de workflows siguen pendientes de cierre.  
 **Runs fallidos:** Verificación continua #311 (50140448278) y Android Release Automator #50 (50140448548).  
 **Commit que falló:** `639e53a4008c3f296196b45ec0a3c88f8ab2ea35`.
 
@@ -1731,3 +1731,17 @@ Estado: pistas procedurales implementadas e integradas; validación en dispositi
 - Al último sondeo, el validador inicial había pasado y CI continuaba en perfiles/auditoría; Automator preparaba Gradle. Esperar la compilación y las pruebas finales.
 
 **Nota de agentes:** el repositorio versiona 7 perfiles deterministas, no 9 agentes LLM. La documentación de coordinación ya lo aclara. El script no debe venderse como ejecución de nueve agentes ni como análisis semántico completo.
+
+
+## INCIDENTE CI-2026-12-17-03 — EJECUCIONES DUPLICADAS Y CONCURRENTES
+
+**Estado:** MITIGACIÓN CONFIGURADA; observar la última tanda.  
+**Evidencia:** la API de Actions mostró múltiples pares de workflows de Verificación continua y Android Release Automator iniciados en commits consecutivos de esta misma rama, desde `b1b0092` hasta `b7ffe05`. Varios seguían en progreso simultáneamente mientras se procesaban las mismas pruebas Gradle. Los commits sucesivos de documentación también dispararon nuevas validaciones.
+**Causa:** los dos workflows no tenían un grupo `concurrency` por PR/ref; cada commit disparaba nuevas ejecuciones sin cancelar las anteriores.
+**Corrección:** ambos workflows ahora definen:
+- grupo `alerta-ec-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}`;
+- `cancel-in-progress: true`.
+Esto mantiene independiente el CI principal del Automator, pero cada uno cancela su ejecución anterior del mismo PR/ref cuando llega una nueva.
+**Límite:** las ejecuciones antiguas iniciadas antes de añadir esta configuración no tienen esa regla retroactiva y pueden continuar. La API disponible en esta sesión no ofrece una acción de cancelación manual. No confundirlas con una nueva falla de código.
+**Validación observada:** run `50141676428` (Verificación continua, commit `71e4a3e`) terminó SUCCESS. La última pareja tras incorporar concurrencia es `50143222563` (CI) y `50143222677` (Automator); ambas estaban IN_PROGRESS al actualizar esta bitácora. El Automator de la corrección sigue siendo necesario para cerrar pruebas de APK firmado y smoke tests.
+**Lección:** agrupar cambios de documentación/código en un solo commit cuando sea posible; no generar un commit por cada archivo de una misma corrección. No hacer reintentos paralelos sin leer el log y comprobar si el run anterior sigue activo.
