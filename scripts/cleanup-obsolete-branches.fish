@@ -37,8 +37,16 @@ if test (git branch --show-current) != testing
 end
 
 git fetch origin; or exit 1
-if test -n (git status --porcelain --untracked-files=no)
-    echo "ERROR: hay cambios rastreados sin guardar. No se borró ninguna rama."
+
+# Verificación explícita: solo bloquea cambios rastreados; ignora los no rastreados.
+git diff --quiet; or begin
+    echo "ERROR: hay cambios rastreados sin guardar en el árbol de trabajo."
+    git status --short
+    exit 1
+end
+git diff --cached --quiet; or begin
+    echo "ERROR: hay cambios rastreados preparados en staging."
+    git status --short
     exit 1
 end
 # Los archivos no rastreados (por ejemplo tools/agent-skill-sources/) se conservan intactos.
