@@ -10,13 +10,13 @@
 - Termux se usa para Fish, Git, Graphify, JCodeMunch, Python de validación estática, ADB, lectura de logs, instalación/pruebas en dispositivos y copia de informes al portapapeles.
 
 ## Flujo correcto de validación
-1. Hacer cambios en una rama de trabajo y revisar git diff --check y validadores ligeros disponibles en Termux.
-2. Commit y push a la rama del PR.
-3. Ejecutar/consultar el workflow de GitHub Actions correspondiente y esperar su resultado.
-4. Revisar logs de jobs. Si CI falla, corregir la causa real y repetir CI; no intentar compilar localmente en Termux.
-5. Descargar APKs/artifacts desde GitHub Actions cuando el workflow los produzca.
-6. Instalar por ADB en Samsung/Android TV y validar comportamiento real.
-7. Registrar commit, run ID, jobs, artefactos y resultados en este archivo y en el plan maestro.
+1. Trabajar únicamente en la rama permanente `testing`; no crear ramas de tarea, agentes, skills ni dispositivos.
+2. Revisar `git diff --check` y validadores ligeros en Termux/Fish. No compilar Android en el teléfono.
+3. Commit y push a `testing`; esperar CI y Automator del mismo HEAD.
+4. Revisar logs, artefactos y hashes. Corregir la causa real si falla; no lanzar builds duplicados.
+5. Instalar por ADB con serial explícito solo cuando exista APK aprobada y autorización.
+6. Promover `testing` a `alerta-ec` solo tras aprobar todas las puertas de Release.
+7. Registrar commit, run IDs, jobs, artefactos, hashes, pruebas y resultado en esta bitácora.
 
 ## Configuración CI conocida
 - Workflow: .github/workflows/alerta-ec-ci.yml.
@@ -32,34 +32,38 @@
 ---
 # Continuidad vigente — 17-12-2026
 
-> **Punto único para retomar ALERTA EC:** [Plan maestro, continuidad y cartera de cambios](PLAN_MAESTRO_ALERTA_EC.md). Leerlo antes de cada tanda y actualizarlo después. Los errores, cambios, recomendaciones, decisiones y trabajo futuro permanecen registrados; nunca se borran, solo cambian de estado con evidencia.
+> **Punto único para retomar ALERTA EC:** este archivo y [el plan maestro](PLAN_MAESTRO_ALERTA_EC.md). La auditoría de ramas está en [AUDITORIA_RAMAS_20261217.md](AUDITORIA_RAMAS_20261217.md).
 
 **Repositorio:** `clicktvdigital/Alerta-EC`  
-**Base estable observada:** rama `alerta-ec`, commit `c8f9834c0b322018a4f9fc16ef8f6cbf326567d9`.  
-**Rama de trabajo actual:** `work/continuidad-y-graphify-20261217`.  
-**PR:** [#12 Continuidad ALERTA EC y compatibilidad Graphify](https://github.com/clicktvdigital/Alerta-EC/pull/12), abierto como borrador. No fusionado, no Release y sin APK nuevo.  
-**Últimos commits de trabajo:** `1551194d3358b477f266636298724a9a50cafd28` (test) después de `2ba71b367d4ba291990368db92f425842a2b9462` (UI) y `0185d3d72b752047ee9d6455e087120e296deff1` (helper).
+**Ramas permanentes:** `testing` (integración y pruebas) y `alerta-ec` (estable). No crear más ramas.  
+**PR #12:** integrado en `testing` mediante merge commit `6b65758ee945e4512634e7c1e2bf0089f2e55885`.  
+**Rama de trabajo anterior:** `work/continuidad-y-graphify-20261217`; sus 52 commits quedaron integrados en testing.  
+**Último estado de versión:** 0.1.37 / code 139 está instalado según el usuario. El APK Release de los runs `50164284355` y `50164284388` era code 139, no 140.
 
-## Estado inmediato
+## Estado de consolidación de ramas
 
-- Amaru: benchmark clean-room ampliado en `docs/replica/recon-amaruapp.md`. Ya se comparó con el código existente; no se copia identidad ni código.
-- Meteorología: primera corrección escrita para que Ecuador muestre «Condición informada por el proveedor: Lluvia» y no parezca una medición del pluviómetro. Añadida prueba JVM. **CI y dispositivos pendientes.**
-- Graphify: cambio de compatibilidad ya documentado, pero sigue pendiente ejecutarlo en Termux y validar JCodeMunch.
-- No integrar Gemini API. No añadir IA pagada como requisito. No tocar firma, applicationId, secretos, versionCode ni publicar Release sin autorización.
+- PR #12 integrado; incluye mejoras meteorológicas, Amaru clean-room, NOAA, OTA, automatización y los nueve perfiles Claude/Codex.
+- Recuperada en `testing` la skill `alerta-ec-cloud-audit` y los nueve perfiles GitHub Copilot, alineados con los mismos nueve roles.
+- `AGENTS.md` y `COORDINACION_MULTIAGENTE.md` actualizados a la política de dos ramas.
+- Auditoría de 23 ramas y clasificación de las 21 candidatas a retiro: `docs/AUDITORIA_RAMAS_20261217.md`.
+- No se ha eliminado ninguna rama remota todavía. La conexión GitHub disponible no expone una operación de borrado de refs; la limpieza se hará desde Termux/Fish y se verificará después.
+- No publicar OTA ni instalar el APK code 139 como si fuera la versión 140.
 
-## Próximo trabajo, en este orden
+## Pendientes inmediatos
 
-1. Revisar CI del PR #12; corregir fallos hasta verde y no ocultar errores.
-2. Validar la corrección meteorológica y ampliar pruebas de observado / pronóstico / sin datos / dato vencido.
-3. Reparar Android TV: «Omitir introducción», mapa, meteorología, reseñas, redactar reportes, adjuntar evidencias, ver reportes comunitarios, apoyar al proyecto, «Mover abajo» y X de cerrar alertas. Probar DPAD arriba/abajo/izquierda/derecha, OK y Back.
-4. Auditar `AlertaEcRainRisk` y sus fuentes antes de ampliar el índice; evitar doble conteo y falsas alarmas.
-5. Auditar Supabase/RLS, reportes, reseñas, denuncias y privacidad antes de agregar fotos o confirmaciones.
-6. Mejorar mapa/selección de punto/leyenda, y después investigar rutas y ríos con fuentes abiertas verificables.
-7. Al cerrar cada tanda, actualizar plan maestro, continuidad y changelog.
+1. Verificar CI y Android Automator sobre el HEAD final actual de `testing`, después de los cambios de perfiles y documentación.
+2. Confirmar que los nueve agentes Claude, nueve Codex, nueve Copilot y las skills aplicables están sincronizados.
+3. Eliminar desde Termux/Fish las 21 ramas clasificadas como obsoletas, manteniendo solo `testing` y `alerta-ec`.
+4. Continuar con las correcciones funcionales de meteorología, bloques horarios/diarios, paridad móvil/TV, iconos y sonidos.
+5. Solo cuando el alcance esté implementado, fijar 0.1.38 / code 140, generar los cuatro APK, validar firma/hash/OTA y probar físicamente Samsung, Android TV y TV Box.
 
-## Cómo entregar el diagnóstico desde Termux
+## Herramientas y entorno
 
-Los comandos se entregan listos para Fish y copian su salida al portapapeles con `termux-clipboard-set`. Si falta Termux:API, se debe informar el error y no fingir que copió.
+- Termux + Fish: Git, Graphify, JCodeMunch, Python ligero, Termux:API, portapapeles y ADB.
+- SDK Android y Gradle: GitHub Actions/cloud; no saturar el teléfono ni instalar el SDK allí.
+- Dispositivos ADB documentados: Android TV `192.168.100.11:5555`; Samsung `192.168.100.166:5555`. Usar siempre serial explícito.
+- Graphify y JCodeMunch ya forman parte del flujo; consultar estado real y no reconstruirlos desde cero.
+- Claude y Codex deben leer este archivo y `AGENTS.md` antes de continuar. No repetir diagnósticos ya validados.
 
 ---
 
