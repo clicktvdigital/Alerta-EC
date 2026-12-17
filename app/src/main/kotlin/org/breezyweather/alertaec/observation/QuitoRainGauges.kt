@@ -15,7 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Rain actually measured in the last 2 hours by the EPMAPS rain-gauge network of Quito (CLIMATICA,
+ * Rain accumulation measured over the last 2 hours by the EPMAPS rain-gauge network of Quito (CLIMATICA,
  * paramh2o.aguaquito.gob.ec), near the user's point.
  *
  * Why: forecast models (Open-Meteo 10–25 km cells, INAMHI WRF in 3 h steps) showed «Chubascos ligeros» for hours
@@ -30,7 +30,7 @@ object QuitoRainGauges {
     data class Reading(
         val station: Station,
         val distanceKm: Double,
-        val lastHourMm: Double,
+        val accumulatedTwoHoursMm: Double,
         /** Hora de consulta de la última lectura disponible; no es la hora exacta de precipitación. */
         val retrievedAtMillis: Long,
     )
@@ -166,10 +166,10 @@ object QuitoRainGauges {
                 }
         }
 
-    /** Rain measured in the last 2 hours at the nearest station within 5 km; null outside Quito or on error. */
+    /** Rain accumulation over the last 2 hours at the nearest station within 5 km; null outside Quito or on error. */
     fun cachedNear(latitude: Double, longitude: Double, nowMillis: Long = System.currentTimeMillis()): Reading? { val (st, d) = nearest(latitude, longitude) ?: return null; val e = synchronized(cache) { cache[st.id] } ?: return null; if (nowMillis - e.first >= CACHE_MS || !e.second.isFinite() || e.second < 0.0) return null; return Reading(st, d, e.second, e.first) }
 
-    suspend fun lastHour(latitude: Double, longitude: Double): Reading? = withContext(Dispatchers.IO) {
+    suspend fun lastTwoHours(latitude: Double, longitude: Double): Reading? = withContext(Dispatchers.IO) {
         val (station, distance) = nearest(latitude, longitude) ?: return@withContext null
         val now = System.currentTimeMillis()
         synchronized(cache) { cache[station.id] }?.takeIf { now - it.first < CACHE_MS }?.let {
