@@ -377,3 +377,11 @@ El refactor se hizo por etapas en archivos distintos y no se realizó búsqueda 
 
 ### Criterio de cierre
 CI posterior al commit correctivo debe pasar el validador, compilar Kotlin, ejecutar pruebas JVM y compilar Release. Solo entonces se cierra la falla de compilación. Las pruebas en dispositivos y el APK no se consideran hechos hasta que existan evidencias independientes.
+
+
+### Seguimiento de corrección
+- Corregidas las dos referencias detectadas en logs: `WeatherUpdateJob.lastHour()` y `HeaderViewHolder.lastHourMm`.
+- Se añadió un guard global de API antigua a `scripts/validate_alerta_ec.py`, que recorre todo el Kotlin de producción y se ejecuta antes de Gradle.
+- También se corrigió el texto de 0.0 mm para que muestre el mismo período de dos horas.
+- Runs nuevos para el último commit de código `71e4a3e7e630afd01b63a387423025293ca87586`: verificación `50141676428` y Automator `50141676466`, ambos en curso al registrar esta nota. No cerrar incidente hasta obtener PASS en ambos.
+- Configuración comprobada: siete perfiles deterministas en el repositorio, no nueve agentes LLM. La coordinación multiagente fue aclarada para no exagerar lo que realmente ejecuta el script.
