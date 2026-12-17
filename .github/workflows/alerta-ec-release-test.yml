@@ -20,7 +20,7 @@ env:
 
 jobs:
   build-and-release:
-    if: github.repository == 'clicktvdigital/Alerta-EC'
+    if: github.repository == 'clicktvdigital/Alerta-EC' && github.ref == 'refs/heads/alerta-ec'
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
