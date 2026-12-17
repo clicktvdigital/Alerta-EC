@@ -1,3 +1,35 @@
+# REGLA CRÍTICA DE ENTORNO ANDROID — LEER ANTES DE EJECUTAR COMANDOS
+
+**Android SDK, Gradle, pruebas JVM Android y compilaciones APK se ejecutan en GitHub Actions, no en Termux/Samsung.** El runner ubuntu-24.04 prepara Java 21 y Gradle mediante .github/workflows/alerta-ec-ci.yml; la configuración Android SDK/AGP se resuelve en ese entorno CI. Termux no es un entorno de compilación Android configurado y no debe intentar resolver sdk.dir, ANDROID_HOME ni instalar otro SDK para este flujo.
+
+## Prohibición operativa para Termux
+- NO ejecutar ./gradlew ni tareas :app:test..., :app:compile..., :app:assemble... o :app:connected....
+- NO pedir al usuario que busque/instale Android SDK en su Samsung para resolver un fallo de CI.
+- NO crear ni modificar local.properties para simular un SDK local.
+- Si Gradle se ejecuta por error en Termux y aparece SDK location not found, clasificarlo como comando ejecutado en entorno equivocado, no como defecto del código ni como SDK faltante del teléfono. No repetir ese diagnóstico.
+- Termux se usa para Fish, Git, Graphify, JCodeMunch, Python de validación estática, ADB, lectura de logs, instalación/pruebas en dispositivos y copia de informes al portapapeles.
+
+## Flujo correcto de validación
+1. Hacer cambios en una rama de trabajo y revisar git diff --check y validadores ligeros disponibles en Termux.
+2. Commit y push a la rama del PR.
+3. Ejecutar/consultar el workflow de GitHub Actions correspondiente y esperar su resultado.
+4. Revisar logs de jobs. Si CI falla, corregir la causa real y repetir CI; no intentar compilar localmente en Termux.
+5. Descargar APKs/artifacts desde GitHub Actions cuando el workflow los produzca.
+6. Instalar por ADB en Samsung/Android TV y validar comportamiento real.
+7. Registrar commit, run ID, jobs, artefactos y resultados en este archivo y en el plan maestro.
+
+## Configuración CI conocida
+- Workflow: .github/workflows/alerta-ec-ci.yml.
+- Runner: ubuntu-24.04.
+- Java: Temurin 21.
+- Gradle: preparado con gradle/actions/setup-gradle.
+- Tareas: :app:testBasicDebugUnitTest, :app:compileBasicReleaseKotlin, :app:assembleBasicDebug.
+- El workflow guarda APK Debug y los informes de auditoría como artifacts.
+- Las advertencias de Termux sobre local.properties, ANDROID_HOME o SDK no son criterio para instalar SDK en el teléfono.
+
+**Incidente recurrente 2026-12-17:** se ejecutó ./gradlew :app:testBasicDebugUnitTest en Termux y falló porque no existe SDK local. No se debe repetir. El resultado no valida ni invalida los cambios Kotlin; la validación debe realizarse en GitHub Actions.
+
+---
 # Continuidad vigente — 17-12-2026
 
 > **Punto único para retomar ALERTA EC:** [Plan maestro, continuidad y cartera de cambios](PLAN_MAESTRO_ALERTA_EC.md). Leerlo antes de cada tanda y actualizarlo después. Los errores, cambios, recomendaciones, decisiones y trabajo futuro permanecen registrados; nunca se borran, solo cambian de estado con evidencia.
