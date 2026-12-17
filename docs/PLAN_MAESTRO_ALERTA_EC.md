@@ -343,3 +343,37 @@ No permitir que dos agentes editen simultáneamente el mismo archivo. Usar anál
 5. Construir primer adaptador de elevación con caché y condiciones de uso.
 6. Procesar datasets oficiales IEDG de salud/educación y límites administrativos, con CRS, hash, licencia y fecha.
 7. Probar en Samsung y TV mediante APK de Actions.
+
+
+## 13. Incidente de compilación reproducible y prevención — 2026-12-17
+
+**ID:** CI-2026-12-17-02  
+**Prioridad:** P0 para la rama candidata (bloqueaba toda compilación).  
+**Estado:** CORREGIDO EN CÓDIGO; CI posterior pendiente.
+
+### Causa raíz demostrada
+Los workflows Verificación continua #311 (run 50140448278) y Android Release Automator #50 (run 50140448548) fallaron en el mismo paso `:app:compileBasicDebugKotlin`.
+Logs exactos:
+- `WeatherUpdateJob.kt:344`: unresolved reference `QuitoRainGauges.lastHour`.
+- `HeaderViewHolder.kt:203`: unresolved reference `lastHourMm` en `QuitoRainGauges.Reading`.
+- `Cannot infer type parameter R` en WeatherUpdateJob fue error derivado de la llamada no resuelta.
+Las etapas previas de checkout, Java 21, Gradle, siete perfiles de auditoría, validación documental y preparación de recursos finalizaron correctamente. No fue un problema de SDK ni de infraestructura.
+
+### Correcciones
+- WeatherUpdateJob llama ahora a `lastTwoHours`.
+- HeaderViewHolder usa ahora `accumulatedTwoHoursMm`.
+- `scripts/validate_alerta_ec.py` recorre `app/src/main/**/*.kt` y bloquea referencias antiguas: `QuitoRainGauges.lastHour(`, `.lastHourMm`, `measuredLastHourMm`.
+- Como este validador corre antes de Gradle en el workflow continuo, un error equivalente debe detectarse temprano antes de consumir minutos de compilación.
+- Commits: `c0a83ed`, `6efc058`, `b1b0092`.
+
+### Causa de proceso
+El refactor se hizo por etapas en archivos distintos y no se realizó búsqueda global de usos después de cambiar el contrato. Los siete perfiles deterministas del script revisan estructura y alcance, no realizan análisis semántico exhaustivo ni garantizan encontrar referencias obsoletas. Graphify/JCodeMunch tampoco sustituyen una búsqueda global y compilación.
+
+### Acción preventiva obligatoria
+- Para renombrar/eliminar API: buscar definición y todos los call sites en el árbol completo, actualizar todos en un mismo cambio lógico, añadir prueba/guard de regresión, revisar diff y ejecutar validador estático.
+- No iniciar dos workflows equivalentes como sustituto de una puerta previa; ambos consumen el mismo error de compilación. Mantener CI principal y Automator, pero reconocer que comparten el mismo gate Kotlin.
+- Leer logs de cada fallo antes de reintentar. No repetir fallos deterministas sin corregir código.
+- Diferenciar explícitamente siete perfiles versionados de nueve agentes declarados por el usuario. El repositorio inspeccionado tiene siete archivos `.claude/agents` y el orquestador declara siete roles. No afirmar que se ejecutaron nueve hasta integrar/verificar las dos definiciones faltantes.
+
+### Criterio de cierre
+CI posterior al commit correctivo debe pasar el validador, compilar Kotlin, ejecutar pruebas JVM y compilar Release. Solo entonces se cierra la falla de compilación. Las pruebas en dispositivos y el APK no se consideran hechos hasta que existan evidencias independientes.
