@@ -1,0 +1,6 @@
+# Coordinación multiagente de ALERTA EC.
+# Los siete agentes se ejecutan en paralelo; la sesión principal integra resultados.
+[agents]
+enabled = true
+max_concurrent_threads_per_session = 7
+max_depth = 1
