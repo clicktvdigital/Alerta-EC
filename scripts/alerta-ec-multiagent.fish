@@ -97,3 +97,12 @@ end
 
 echo "CICLO COMPLETADO. Informe: $out/informe-multiagente.md"
 echo "Evidencia Graphify/JCode: $out/"
+if command -q termux-clipboard-set
+    set -l report_bytes (wc -c < "$out/informe-multiagente.md")
+    if test "$report_bytes" -le 65536
+        cat "$out/informe-multiagente.md" | termux-clipboard-set
+        echo "Informe copiado al portapapeles."
+    else
+        echo "Informe de $report_bytes bytes: se conserva en archivo para no truncar el portapapeles."
+    end
+end
