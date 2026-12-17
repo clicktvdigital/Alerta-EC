@@ -385,3 +385,28 @@ CI posterior al commit correctivo debe pasar el validador, compilar Kotlin, ejec
 - También se corrigió el texto de 0.0 mm para que muestre el mismo período de dos horas.
 - Runs nuevos para el último commit de código `71e4a3e7e630afd01b63a387423025293ca87586`: verificación `50141676428` y Automator `50141676466`, ambos en curso al registrar esta nota. No cerrar incidente hasta obtener PASS en ambos.
 - Configuración comprobada: siete perfiles deterministas en el repositorio, no nueve agentes LLM. La coordinación multiagente fue aclarada para no exagerar lo que realmente ejecuta el script.
+
+
+## 14. Evitar ejecuciones duplicadas de CI/Automator — 2026-12-17
+
+**ID:** CI-2026-12-17-03  
+**Prioridad:** P1 (consumo de recursos, demora y diagnóstico confuso).  
+**Estado:** mitigación configurada; confirmar en los siguientes runs.
+
+### Evidencia
+La API de GitHub Actions mostró múltiples ejecuciones de ambos workflows en commits consecutivos de PR #12, con varios jobs Gradle en progreso simultáneo. La sucesión de commits para actualizar varios archivos de documentación activó una pareja nueva de workflows por cada commit.
+
+### Causa raíz
+Los workflows `.github/workflows/alerta-ec-ci.yml` y `.github/workflows/android-automator.yml` no tenían `concurrency`; GitHub permitió que las ejecuciones antiguas siguieran activas al llegar commits posteriores.
+
+### Corrección
+Ambos workflows ahora usan un grupo por workflow + número de PR (o ref) y `cancel-in-progress: true`. CI y Automator mantienen grupos separados para que cada flujo complete su función, pero las ejecuciones obsoletas del mismo flujo/ref se cancelan al llegar una nueva.
+
+### Límites y estado
+Las ejecuciones iniciadas antes de introducir `concurrency` no reciben la política retroactivamente. Al registrar este incidente, la verificación continua `50141676428` había terminado SUCCESS en el commit `71e4a3e`; la pareja más reciente con concurrencia `50143222563` y `50143222677` seguía IN_PROGRESS. No declarar el Automator cerrado hasta PASS de compilación firmada y smoke tests.
+
+### Regla permanente
+- Preparar cambios relacionados y guardar los documentos en una sola operación lógica/commit.
+- No disparar workflows repetidos para cada archivo de una misma tarea.
+- Revisar la lista de ejecuciones y los logs antes de reintentar.
+- Solo la ejecución más reciente del mismo workflow/PR debe considerarse candidata para validación final.
