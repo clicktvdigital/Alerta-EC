@@ -97,3 +97,44 @@ Esperar CI/Automator del HEAD final de `testing`. Después ejecutar la limpieza 
 ### Limpieza remota pendiente
 
 La auditoría ya clasificó 21 ramas para retiro, pero ninguna se ha borrado. La conexión GitHub usada en esta sesión no ofrece una acción de eliminación de refs. Tras aprobar CI/Automator, ejecutar la lista segura desde Termux/Fish y comprobar que el repositorio conserve exactamente `testing` y `alerta-ec`.
+
+
+## Corrección de auditoría comparativa contra testing — 2026-12-17 17:35 Ecuador
+
+La comparación inicial no era suficiente para autorizar el borrado. Se compararon nuevamente las 21 ramas contra el HEAD actual de `testing`. Resultado:
+
+### 8 ramas con commits exclusivos: NO BORRAR TODAVÍA
+
+| Rama | Commits exclusivos | Archivos | Acción |
+|---|---:|---:|---|
+| `alerta-ec-control-satelite` | 1 | `NoaaSatellitePlayer.kt` | Comparar con la versión actual y rescatar solo mejoras útiles |
+| `alerta-ec-sonido-temperatura` | 1 | Notifier + NotificationAppearance | Revisar el cambio contra perfiles de sonido v6; no descartar sin diff |
+| `diag/intro-retorno` | 1 | MainActivity + ReturnIntro | Revisar; rama marcada NO fusionar por contener diagnóstico temporal |
+| `docs/continuidad-flujo` | 1 | `ALERTA_EC_CONTINUIDAD.md` | Comparar y conservar información no obsoleta |
+| `feature/ota-automatico-integrado` | 25 | 11 archivos OTA/worker/UI/workflow/docs | Auditar commits y diferencias; PR #11 merged en estable no prueba que todo esté en testing |
+| `limpieza-publica` | 1 | README | Comparar contra README actual y rescatar solo contenido vigente |
+| `limpieza-publica-ci` | 2 | README | Comparar contra README actual y rescatar solo contenido vigente |
+| `setup/cloud-agentic-audit` | 9 | Skill cloud + 8 definiciones de agentes | Integrar/confirmar los nueve perfiles Copilot y skill antes de retirar |
+
+### 13 ramas sin commits exclusivos: aptas para retiro
+
+`claude/clima-launcher-por-defecto`, `claude/lucid-galileo-kaf294`, `docs/plan-maestro-continuidad-20261217`, `feat/weather-tts-multidevice`, `pruebas/auditoria-integral-2026`, `release/v0.1.15`, `respaldo/breezy-wip-20261119`, `test/alerta-ec-tv-panoramico`, `tv-control-remoto`, `validation/phase-10-4`, `wip/v0115-foco`, `wip/v0116-intro`, `work/continuidad-y-graphify-20261217`.
+
+Para estas 13, GitHub Compare reportó `ahead_by=0` frente a `testing`; sus cambios alcanzables ya están en testing o son ancestros. Se pueden retirar una vez validado el script desde Termux.
+
+### Protección añadida
+
+El script `scripts/cleanup-obsolete-branches.fish` fue corregido en commit `875fcc6bc5d097f51183728f1aeb5a696ca9b6b5`: ahora contiene solo las 13 ramas sin commits exclusivos. Las 8 ramas con cambios únicos quedan excluidas del borrado. No ejecutar una copia antigua del script.
+
+### Estado de respaldos locales comunicado por Termux
+
+- Rama local actual: `testing`, sincronizada con `origin/testing` en `028b40ad2` antes del commit de corrección del script.
+- `git rev-list --left-right --count origin/testing...testing`: `0 0`.
+- Bundle completo creado dos veces (1.3 GB cada uno); mantener uno validado y no generar copias adicionales.
+- Dos archivos tar de skills (8 MB cada uno) creados; el listado mostrado confirma al menos el repositorio Superpowers. Verificar explícitamente que Android Skills y Trail of Bits estén dentro del tar antes de borrar o mover la carpeta original.
+- Stashes presentes: `stash@{0}` en testing, `stash@{1}` de pruebas/auditoria y `stash@{2}` histórico de alerta-ec. No hacer pop/drop hasta inspeccionar.
+- La carpeta `tools/agent-skill-sources/` sigue sin seguimiento en Git. No eliminarla; el stash `-u` informó que ignoró rutas internas de repositorios anidados.
+
+### CI
+
+La validación CI `50169296569` y Automator `50169296639` terminaron SUCCESS para el HEAD `028b40ad2`. El commit `875fcc6` modifica únicamente el inventario del script de limpieza; esperar validación del HEAD nuevo antes de ejecutar la limpieza.
