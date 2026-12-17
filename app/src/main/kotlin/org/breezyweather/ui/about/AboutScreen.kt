@@ -118,6 +118,21 @@ internal fun AboutScreen(
 
     LaunchedEffect(downloadWorkInfo?.state) {
         when (downloadWorkInfo?.state) {
+            WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING -> {
+                val input = downloadWorkInfo?.inputData
+                val pendingVersion = input?.getString("version").orEmpty()
+                if (pendingVersion.isNotBlank()) {
+                    pendingUpdate.value = GetApplicationRelease.Result.NewUpdate(
+                        Release(
+                            pendingVersion,
+                            input?.getString("info").orEmpty(),
+                            "",
+                            emptyList(),
+                            input?.getInt("version_code", 0)?.takeIf { it > 0 }
+                        )
+                    )
+                }
+            }
             WorkInfo.State.SUCCEEDED -> {
                 val output = downloadWorkInfo?.outputData
                 downloadedApk.value = output?.getString("apk_path")
@@ -509,7 +524,7 @@ internal fun AboutScreen(
                                 }
                             }
                         }
-                    ) { Text(if (downloadedApk.value == null) "Descargar y actualizar" else "Instalar actualización") }
+                    ) { Text(when { downloadInProgress -> "Descargando actualización..."; downloadedApk.value == null -> "Descargar y actualizar"; else -> "Instalar actualización" }) }
                 },
                 dismissButton = {
                     TextButton(
