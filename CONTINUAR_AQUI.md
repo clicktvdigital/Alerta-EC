@@ -1,20 +1,144 @@
-# Continuar aquí — Alerta EC
+# 🧭 CONTINUAR AQUÍ — ALERTA EC
 
-Actualizado: 2026-11-22 · Versión publicada: **v0.1.16 (versionCode 117)** · Tag: `v0.1.16` · Commit: `c2e172a3d`
+> **Documento principal de continuidad.** Leer antes de iniciar cualquier sesión con Codex, Claude Code, Termux/Fish o cualquier agente. No empezar desde cero ni crear estructuras paralelas.
 
-## Estado actual
+**Actualizado:** 17-12-2026  
+**Repositorio:** \`clicktvdigital/Alerta-EC\`  
+**Rama canónica única:** \`alerta-ec\`  
+**Package Android:** \`com.clicktvdigital.alertaec\`  
+**Versión observada en Samsung:** \`0.1.35\` · \`versionCode 137\` (dato de diagnóstico, no asumir que es la última Release publicada).
 
-- **Proyecto unificado:** un solo repositorio (`clicktvdigital/Alerta-EC`) y un solo código base Android (Kotlin + Views/Compose) para teléfono y Android TV / TV Box, con APKs firmados separados por arquitectura (`arm64-v8a` y `armeabi-v7a`) y misma firma.
-- **Release v0.1.16 publicado:** [https://github.com/clicktvdigital/Alerta-EC/releases/tag/v0.1.16](https://github.com/clicktvdigital/Alerta-EC/releases/tag/v0.1.16).
-- **Verificado en dispositivos:** probado en teléfono Android (`arm64-v8a`) y Android TV / TV Box con `0.1.16` (`versionCode 117`), 10 canales de audio `*_v4`, sin crashes ni ANR, intro operativa y navegación por control remoto estable.
+---
 
-## Cambios clave en v0.1.16
+## 1. 🧱 Fuente única de verdad
 
-- **Actualizador in-app por ABI y variante:** selecciona el APK compatible (`arm64-v8a` o `armeabi-v7a`) y respeta el flavor (`basic` / `freenet`), descargando en caché interna y abriendo el instalador sobre la firma existente sin pedir permisos adicionales.
-- **Audio y notificaciones:** canales `*_v4` con `alertaec_tono_lluvia_informativa`, tonos por nombre de recurso (`/raw/<tono>`), retiro de canales `*_v3` obsoletos, enfriamiento de 2 horas y deduplicación ordenada de 48 horas.
-- **Pantalla principal en Ecuador (`EC`):** oculta las tarjetas vacías de Polen y Visibilidad cuando la ubicación corresponde a Ecuador.
+Todo el proyecto vive y se mantiene en la rama \`alerta-ec\`:
 
-## Próximos pasos al preparar la siguiente versión (`v0.1.17` / `versionCode 118`)
+- Código Android Kotlin/Java, Views y Compose.
+- Siete agentes especializados para Codex y Claude.
+- Skills compartidas en \`.agents/skills/\`.
+- Configuraciones específicas en \`.codex/\` y \`.claude/\`.
+- Graphify y JCodeMunch.
+- Android Automator local y Android Release Automator cloud.
+- Workflows, pruebas, documentación, informes y decisiones técnicas.
 
-1. Mantener el entorno de trabajo limpio sin archivos debug o temporales dentro del repositorio.
-2. Incrementar `versionName` a `"0.1.17"` y `versionCode` a `118` en `app/build.gradle.kts`, validar con `python3 scripts/validate_alerta_ec.py` y publicar el tag `v0.1.17` para probar de punta a punta la actualización automática desde `0.1.16`.
+**No crear ramas separadas** para skills, agentes, Automator, pruebas o correcciones. Las pruebas se ejecutan en runners cloud y sus APK/logs/capturas se guardan como artefactos temporales de GitHub Actions. Las Releases estables se identifican mediante tags \`vMAJOR.MINOR.PATCH\`, no con una rama release paralela. Una rama temporal solo se crea si el usuario lo solicita expresamente.
+
+## 2. 🧠 Orden de lectura obligatorio
+
+1. \`AGENTS.md\` — reglas generales, seguridad, arquitectura y validación.
+2. \`COORDINACION_MULTIAGENTE.md\` — siete agentes, responsabilidades y secuencia.
+3. \`.agents/skills/alerta-ec-multiagent/SKILL.md\` — orquestación de los agentes.
+4. \`.agents/skills/android-release-automator/SKILL.md\` — puerta de calidad cloud.
+5. \`.agents/skills/android-automator/SKILL.md\` — pruebas físicas ADB/UIAutomator.
+6. Este documento — estado, decisiones y siguiente paso.
+
+No inventar agentes ejecutados ni resultados. Si Codex/Claude no puede lanzar los siete agentes o falta una herramienta, marcar BLOQUEADO y explicar el motivo.
+
+## 3. 👥 Equipo especializado
+
+Los siete agentes oficiales se mantienen en \`.claude/agents/\` y \`.codex/agents/\`:
+
+1. 🏗️ Android Architect — arquitectura, Kotlin, Compose, Views y persistencia.
+2. 🎨 UI/UX Design Engineer — diseño, accesibilidad, estados y adaptación.
+3. 📺 Android TV Specialist — D-pad, foco, scroll y pantallas de TV.
+4. 📱 Mobile Specialist — táctil, widgets, notificaciones y móviles antiguos.
+5. 🧪 QA Android — pruebas, regresión, capturas, logs y ANR.
+6. 🌦️ Weather and Maps Specialist — fuentes meteorológicas, INAMHI y mapas.
+7. 🔐 Security and Release Auditor — package, firma, ABI, OTA, secretos y publicación.
+
+Cada agente debe leer sus skills pertinentes, trabajar con un alcance claro y entregar evidencia. El integrador principal consolida el diagnóstico y evita que dos agentes editen el mismo archivo.
+
+## 4. 🔬 Herramientas de análisis y automatización
+
+- **Graphify:** consultar arquitectura y relaciones antes de explorar el código; actualizar el grafo después de los cambios.
+- **JCodeMunch:** indexar el repositorio y localizar símbolos antes de abrir archivos extensos. Si no está instalado o configurado, declararlo; no simular su uso.
+- **Android Automator cloud:** \`.github/workflows/android-automator.yml\`. Compila Debug en GitHub Actions, ejecuta pruebas de humo con Appium/UiAutomator2 y Maestro, y guarda evidencias.
+- **Android Automator físico:** \`.agents/skills/android-automator/SKILL.md\`. Usa ADB/UIAutomator para Samsung, Android TV y TV Box cuando haya dispositivos conectados y autorizados.
+- **CI existente:** \`.github/workflows/alerta-ec-ci.yml\` y los demás workflows del repositorio. Revisar sus responsabilidades antes de duplicar tareas.
+
+El Automator cloud inicial usa un emulador móvil x86_64. No equivale a probar físicamente un Samsung ARM64, Android TV 1080p o TV Box ARMv7 720p. Esos perfiles necesitan validación separada y evidencia propia.
+
+## 5. 📱 Matriz obligatoria de compatibilidad
+
+| Perfil | Arquitectura / pantalla | Qué comprobar |
+|---|---|---|
+| Móvil moderno | arm64-v8a | táctil, widgets, notificaciones, rotación, memoria, ANR |
+| Móvil antiguo compatible | armeabi-v7a | arranque, memoria limitada, rendimiento y compatibilidad |
+| Android TV | 1080p | D-pad, foco, legibilidad, banner, navegación y estabilidad |
+| TV Box | ARMv7, 720p | ABI, resolución, memoria, mando y rendimiento |
+
+No declarar compatible un perfil solo porque otro pasó. Si no existe el equipo o emulador apropiado, marcar BLOCKED/NOT RUN.
+
+## 6. 🔁 Ciclo de trabajo obligatorio
+
+### ① Diagnóstico
+- Leer los documentos de continuidad y revisar \`git status --short --branch\`.
+- Confirmar que la rama es \`alerta-ec\`; conservar cambios locales.
+- Consultar Graphify y JCodeMunch cuando estén disponibles.
+- Ejecutar los siete agentes en diagnóstico de solo lectura.
+- Entregar hallazgos P0–P3 con rutas, símbolos, evidencia y pasos para reproducir.
+
+### ② Plan e implementación
+- El integrador crea un plan priorizado y asigna responsables.
+- Acordar qué archivos se modifican; evitar ediciones concurrentes.
+- Corregir primero errores críticos, luego compatibilidad, rendimiento, accesibilidad y mejoras visuales.
+- Mantener la misma aplicación y el mismo package para los perfiles previstos.
+
+### ③ Verificación intermedia
+- Ejecutar validadores del proyecto, pruebas unitarias, lint disponible y compilación Debug.
+- Ejecutar el Android Automator cloud.
+- Revisar logs, capturas y jerarquía de interfaz.
+- Corregir fallos y repetir las pruebas afectadas.
+
+### ④ Validación física
+- Seleccionar el ID ADB explícitamente cuando haya varios dispositivos.
+- Registrar modelo, Android, ABI, resolución, densidad y versión instalada.
+- Probar cada perfil real de la matriz.
+- No instalar ni actualizar equipos personales sin autorización expresa.
+
+### ⑤ Candidato y Release
+- Reunir informe final con PASS/FAIL/BLOCKED/NOT RUN y enlaces a evidencias.
+- Verificar package, versionCode/versionName, ABI, firma, SHA-256, OTA y datos existentes.
+- Solo después de la aprobación del usuario preparar/publicar una Release etiquetada.
+- Nunca publicar ni instalar automáticamente por el simple hecho de que CI esté verde.
+
+## 7. 🧾 Reglas Git para no volver a confundirnos
+
+- Rama permanente de trabajo: \`alerta-ec\`.
+- No crear ramas \`test\`, \`testing\`, \`automator\`, \`skills\`, \`agents\` ni \`release\`.
+- No mover skills ni agentes a repositorios separados.
+- Usar GitHub Actions para pruebas; guardar APK Debug, logs y capturas como artefactos con retención limitada.
+- Usar tags versionados para identificar Releases estables.
+- Antes de cualquier operación Git, inspeccionar estado y cambios locales. Nunca usar comandos destructivos para “limpiar” sin revisar.
+
+## 8. 💻 Comandos de referencia para Termux/Fish
+
+\`\`\`fish
+cd ~/Alerta-EC
+git status --short --branch
+git branch --show-current
+git log -5 --oneline --decorate
+\`\`\`
+
+Validación local cuando el entorno tenga las herramientas necesarias:
+
+\`\`\`fish
+git diff --check
+python scripts/validate_alerta_ec.py
+./gradlew :app:testBasicDebugUnitTest --no-daemon
+\`\`\`
+
+Para dispositivos ADB, primero ejecutar \`adb devices -l\` y seleccionar el serial exacto. No usar \`adb shell\` sin \`-s SERIAL\` si hay más de un dispositivo.
+
+## 9. 📌 Estado y siguiente punto de partida
+
+- La base oficial del proyecto es \`alerta-ec\`.
+- La integración del Android Release Automator se incorpora en esta misma rama.
+- El primer workflow cloud debe terminar y sus resultados deben revisarse antes de considerarlo operativo.
+- El alcance inicial de Appium/Maestro es emulador móvil; faltan escenarios específicos de Android TV y pruebas físicas ARMv7/ARM64.
+- El PR experimental creado por error no debe convertirse en otra línea de desarrollo. La integración canónica debe quedar directamente en \`alerta-ec\`; cerrar el PR experimental después de comprobar que sus cambios están incorporados aquí.
+
+### ▶️ Instrucción para la próxima sesión
+
+**No empieces desde cero.** Lee este archivo, \`AGENTS.md\` y \`COORDINACION_MULTIAGENTE.md\`; comprueba el estado real de la rama \`alerta-ec\`, el workflow Android Automator y los artefactos de su última ejecución. Continúa desde los fallos y pendientes demostrables, coordina los siete agentes y conserva toda la estructura en esta única rama.
