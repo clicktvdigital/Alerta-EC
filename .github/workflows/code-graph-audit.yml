@@ -50,6 +50,8 @@ jobs:
           test -s graphify-out/graph.json
           graphify query "Arquitectura y flujos principales de ALERTA EC: UI, TV, móvil, meteorología, mapas, notificaciones y OTA" --budget 3500 > .github/code-index/graphify-architecture.txt
           graphify query "Riesgos de seguridad, permisos, servicios, intents, almacenamiento y publicación de ALERTA EC" --budget 2500 > .github/code-index/graphify-security.txt
+          graphify cluster-only .
+          test -s graphify-out/GRAPH_REPORT.md
           cp graphify-out/GRAPH_REPORT.md .github/code-index/GRAPH_REPORT.md
           cp graphify-out/graph.json .github/code-index/graph.json
 
