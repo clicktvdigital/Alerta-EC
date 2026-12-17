@@ -4,7 +4,7 @@
 set -euo pipefail
 
 OUT="build/android-automator"
-PACKAGE="com.clicktvdigital.alertaec.debug"
+PACKAGE="com.clicktvdigital.alertaec"
 mkdir -p "$OUT"
 
 fail() {
@@ -28,14 +28,14 @@ adb shell getprop ro.product.cpu.abi | tee "$OUT/device-abi.txt"
 adb shell wm size | tee "$OUT/device-resolution.txt"
 adb shell wm density | tee "$OUT/device-density.txt"
 
-APK="$(find app/build/outputs/apk/basic/debug -maxdepth 1 -type f -name '*universal*debug*.apk' -print -quit)"
+APK="$(find app/build/outputs/apk/basic/release -maxdepth 1 -type f -name '*universal*release*.apk' -print -quit)"
 if [[ -z "$APK" ]]; then
-  APK="$(find app/build/outputs/apk/basic/debug -maxdepth 1 -type f -name '*debug.apk' -print -quit)"
+  APK="$(find app/build/outputs/apk/basic/release -maxdepth 1 -type f -name '*release.apk' -print -quit)"
 fi
-[[ -n "$APK" && -s "$APK" ]] || fail "No se encontró un APK Basic Debug instalable."
+[[ -n "$APK" && -s "$APK" ]] || fail "No se encontró el APK Basic Release firmado de producción."
 echo "APK seleccionado: $APK" | tee "$OUT/apk-selected.txt"
 
-echo "===== INSTALL DEBUG APK IN TEMPORARY CLOUD EMULATOR ====="
+echo "===== INSTALL SIGNED PRODUCTION APK IN TEMPORARY CLOUD EMULATOR ====="
 adb install -r "$APK" | tee "$OUT/install.txt"
 adb shell dumpsys package "$PACKAGE" | grep -E 'versionName=|versionCode=' | tee "$OUT/installed-version.txt" || fail "El paquete Debug no quedó instalado."
 
