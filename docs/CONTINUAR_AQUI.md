@@ -1,19 +1,33 @@
 # Continuidad vigente — 17-12-2026
 
-> **Punto único para retomar ALERTA EC:** [Plan maestro, continuidad y cartera de cambios](PLAN_MAESTRO_ALERTA_EC.md). Antes de iniciar una sesión, leer ese documento y actualizar los estados con evidencia. Allí se registran errores, correcciones, recomendaciones, propuestas, aprobaciones, pruebas y decisiones futuras. No borrar tareas resueltas: conservar su historial.
+> **Punto único para retomar ALERTA EC:** [Plan maestro, continuidad y cartera de cambios](PLAN_MAESTRO_ALERTA_EC.md). Leerlo antes de cada tanda y actualizarlo después. Los errores, cambios, recomendaciones, decisiones y trabajo futuro permanecen registrados; nunca se borran, solo cambian de estado con evidencia.
 
-**Base observada:** `alerta-ec` · commit `c8f9834c0b322018a4f9fc16ef8f6cbf326567d9`.
-**Rama actual de documentación:** `docs/plan-maestro-continuidad-20261217`. No es una versión de la aplicación ni se ha publicado un APK.
-**Regla:** los defectos reproducidos se corrigen; las funciones nuevas, pagos, permisos, datos adicionales y cambios de política se presentan como propuestas para aprobación. No declarar PASS funcional con una auditoría estática.
+**Repositorio:** `clicktvdigital/Alerta-EC`  
+**Base estable observada:** rama `alerta-ec`, commit `c8f9834c0b322018a4f9fc16ef8f6cbf326567d9`.  
+**Rama de trabajo actual:** `work/continuidad-y-graphify-20261217`.  
+**PR:** [#12 Continuidad ALERTA EC y compatibilidad Graphify](https://github.com/clicktvdigital/Alerta-EC/pull/12), abierto como borrador. No fusionado, no Release y sin APK nuevo.  
+**Últimos commits de trabajo:** `1551194d3358b477f266636298724a9a50cafd28` (test) después de `2ba71b367d4ba291990368db92f425842a2b9462` (UI) y `0185d3d72b752047ee9d6455e087120e296deff1` (helper).
 
-## Próximas tareas al retomar
-1. Resolver OPS-001/002: Copy total debe seleccionar el informe de la ejecución más reciente y copiar exactamente ese archivo.
-2. Resolver OPS-003/004: compatibilidad de Graphify y comprobar integridad del índice JCodeMunch.
-3. Reproducir y corregir TV-001 a TV-005 con UIAutomator y TV real.
-4. Revisar WX-001 a WX-003: diferencia entre lluvia medida y pronosticada, selección de estación y explicación de temperatura.
-5. Auditar GEO-001 a GEO-005 con coordenadas, precisión, antigüedad y fuentes territoriales.
-6. Revisar las propuestas de Amaru antes de implementar funciones nuevas.
-7. Al finalizar cada tanda, actualizar este documento, el plan maestro y `docs/CHANGELOG_ALERTA_EC.md`.
+## Estado inmediato
+
+- Amaru: benchmark clean-room ampliado en `docs/replica/recon-amaruapp.md`. Ya se comparó con el código existente; no se copia identidad ni código.
+- Meteorología: primera corrección escrita para que Ecuador muestre «Condición informada por el proveedor: Lluvia» y no parezca una medición del pluviómetro. Añadida prueba JVM. **CI y dispositivos pendientes.**
+- Graphify: cambio de compatibilidad ya documentado, pero sigue pendiente ejecutarlo en Termux y validar JCodeMunch.
+- No integrar Gemini API. No añadir IA pagada como requisito. No tocar firma, applicationId, secretos, versionCode ni publicar Release sin autorización.
+
+## Próximo trabajo, en este orden
+
+1. Revisar CI del PR #12; corregir fallos hasta verde y no ocultar errores.
+2. Validar la corrección meteorológica y ampliar pruebas de observado / pronóstico / sin datos / dato vencido.
+3. Reparar Android TV: «Omitir introducción», mapa, meteorología, reseñas, redactar reportes, adjuntar evidencias, ver reportes comunitarios, apoyar al proyecto, «Mover abajo» y X de cerrar alertas. Probar DPAD arriba/abajo/izquierda/derecha, OK y Back.
+4. Auditar `AlertaEcRainRisk` y sus fuentes antes de ampliar el índice; evitar doble conteo y falsas alarmas.
+5. Auditar Supabase/RLS, reportes, reseñas, denuncias y privacidad antes de agregar fotos o confirmaciones.
+6. Mejorar mapa/selección de punto/leyenda, y después investigar rutas y ríos con fuentes abiertas verificables.
+7. Al cerrar cada tanda, actualizar plan maestro, continuidad y changelog.
+
+## Cómo entregar el diagnóstico desde Termux
+
+Los comandos se entregan listos para Fish y copian su salida al portapapeles con `termux-clipboard-set`. Si falta Termux:API, se debe informar el error y no fingir que copió.
 
 ---
 
