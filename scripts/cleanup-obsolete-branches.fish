@@ -59,6 +59,12 @@ for branch in $obsolete
         echo "No se borró ninguna rama. Actualiza el inventario antes de continuar."
         exit 1
     end
+    # Guardia adicional: solo borrar si el HEAD de la rama ya es ancestro de testing.
+    if not git merge-base --is-ancestor "origin/$branch" origin/testing
+        echo "ERROR: $branch contiene commits que no están integrados en testing."
+        echo "No se borró ninguna rama. Revisar y rescatar antes de continuar."
+        exit 1
+    end
 end
 
 if not contains -- --execute $argv
