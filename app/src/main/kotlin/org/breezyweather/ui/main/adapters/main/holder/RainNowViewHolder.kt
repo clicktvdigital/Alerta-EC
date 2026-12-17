@@ -156,7 +156,7 @@ class RainNowViewHolder(
         val weather = location.weather ?: return AlertaEcRainRisk.Inputs()
         val now = Date()
         val in3h = Date(now.time + 3 * 60 * 60 * 1000L)
-        val hours = weather.hourlyForecast.filter { it.date >= Date(now.time - 60 * 60 * 1000L) && it.date < in3h }
+        val hours = weather.hourlyForecast.filter { it.date >= now && it.date < in3h }
         val probability = hours.mapNotNull {
             it.precipitationProbability?.total?.inPercent?.takeIf { p -> p.isFinite() && p in 0.0..100.0 }
         }.maxOrNull()?.roundToInt()
@@ -235,7 +235,7 @@ class RainNowViewHolder(
                         "Estaciones cercanas (la estación no representa automáticamente tu domicilio):\n" +
                             gauges.joinToString("\n") { gauge ->
                                 val distance = String.format(es, "%.1f km", gauge.distanceKm)
-                                val value = gauge.precipitationMm?.let { String.format(es, "%.1f mm", it) } ?: "sin dato"
+                                val value = gauge.precipitationMm?.let { String.format(es, "%.1f mm / 2 h", it) } ?: "sin dato"
                                 val time = gauge.retrievedAtMillis?.let {
                                     SimpleDateFormat("HH:mm", es).apply { timeZone = location.timeZone }.format(Date(it))
                                 } ?: "sin hora"
@@ -253,7 +253,7 @@ class RainNowViewHolder(
         val ecuadorLines = ecuador.lines
         val risk = AlertaEcRainRisk.evaluate(
             baseInputs.copy(
-                measuredLastHourMm = ecuador.measuredMm,
+                measuredLastTwoHoursMm = ecuador.measuredMm,
                 inamhi3hMm = ecuador.inamhiMm,
                 communityReports = ecuador.reports,
             )
