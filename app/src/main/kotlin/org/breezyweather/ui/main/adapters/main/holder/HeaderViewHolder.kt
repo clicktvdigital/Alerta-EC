@@ -200,7 +200,7 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
                         .format(java.util.Date(r.retrievedAtMillis))
                     add(
                         if (r.accumulatedTwoHoursMm > 0.0) {
-                            "EPMAPS: " + String.format(es, "%.1f", r.lastHourMm) + " mm medidos en 2 h · $where · consulta $measuredAt. La estación es cercana; no representa automáticamente toda tu zona."
+                            "EPMAPS: " + String.format(es, "%.1f", r.accumulatedTwoHoursMm) + " mm medidos en 2 h · $where · consulta $measuredAt. La estación es cercana; no representa automáticamente toda tu zona."
                         } else {
                             "EPMAPS: 0.0 mm medidos · $where · consulta $measuredAt. Esto describe la estación, no garantiza que no llueva en tu sector."
                         }
