@@ -485,9 +485,9 @@ class HomeFragment : MainModuleFragment() {
         appUpdateDialog = android.app.AlertDialog.Builder(requireContext())
             .setTitle("¡Hay una nueva versión de ALERTA EC!")
             .setMessage(
-                "Actualización de ${org.breezyweather.BuildConfig.VERSION_NAME} a ${release.version}\\n\\n" +
+                "Actualización de ${org.breezyweather.BuildConfig.VERSION_NAME} a ${release.version}\n\n" +
                     release.info.take(2_000) +
-                    "\\n\\nPuedes seguir consultando el clima mientras se descarga."
+                    "\n\nPuedes seguir consultando el clima mientras se descarga."
             )
             .setPositiveButton("Descargar actualización") { _, _ ->
                 try {
@@ -542,7 +542,7 @@ class HomeFragment : MainModuleFragment() {
         lastUpdatePrompt = key
         appUpdateDialog = android.app.AlertDialog.Builder(requireContext())
             .setTitle("Actualización lista para instalar")
-            .setMessage("ALERTA EC se descargó y verificó correctamente.\\n\\nVersión actual: ${org.breezyweather.BuildConfig.VERSION_NAME}\\nNueva versión: $version\\n\\nAndroid solicitará confirmar la instalación.")
+            .setMessage("ALERTA EC se descargó y verificó correctamente.\n\nVersión actual: ${org.breezyweather.BuildConfig.VERSION_NAME}\nNueva versión: $version\n\nAndroid solicitará confirmar la instalación.")
             .setPositiveButton("Instalar actualización") { _, _ ->
                 val apk = java.io.File(apkPath)
                 if (!apk.isFile || apk.length() == 0L) {
