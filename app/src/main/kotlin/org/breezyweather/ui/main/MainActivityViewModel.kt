@@ -93,6 +93,8 @@ class MainActivityViewModel @Inject constructor(
     val dialogChooseDebugLocationOpen = _dialogChooseDebugLocationOpen.asStateFlow()
 
     private val _pendingAppUpdate = MutableStateFlow<Release?>(null)
+    // Avoid duplicate requests from rapid Activity onResume callbacks, without the 24-hour auto-check limit.
+    private var lastForegroundAppUpdateCheckAt = 0L
     val pendingAppUpdate = _pendingAppUpdate.asStateFlow()
 
     private val _dialogRefreshErrorDetails = MutableStateFlow(false)
@@ -482,9 +484,15 @@ class MainActivityViewModel @Inject constructor(
             !SettingsManager.getInstance(context).isAppUpdateCheckEnabled
         ) return
 
+        val now = System.currentTimeMillis()
+        if (now - lastForegroundAppUpdateCheckAt < 60_000L) return
+        lastForegroundAppUpdateCheckAt = now
+
         viewModelScope.launchIO {
             try {
-                when (val result = updateChecker.checkForUpdate(context, forceCheck = false)) {
+                // Foreground checks bypass the once-per-day background throttle. A brief
+                // in-process debounce above prevents duplicate requests during Activity resumes.
+                when (val result = updateChecker.checkForUpdate(context, forceCheck = true)) {
                     is org.breezyweather.background.updater.interactor.GetApplicationRelease.Result.NewUpdate -> {
                         _pendingAppUpdate.value = result.release
                     }
