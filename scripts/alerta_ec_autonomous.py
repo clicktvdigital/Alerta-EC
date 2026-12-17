@@ -45,9 +45,9 @@ def main():
     tools={}
     if shutil_which("graphify"):
         if (root/"graphify-out/graph.json").exists():
-            tools["graphify_update"]=run(["graphify","update",".","--no-viz","--code-only"],root,900)
+            tools["graphify_update"]=run(["graphify","update","."],root,900)
         else:
-            tools["graphify_build"]=run(["graphify",".","--no-viz","--code-only"],root,900)
+            tools["graphify_build"]=run(["graphify","."],root,900)
         tools["graphify_query"]=run(["graphify","query","Arquitectura y flujos principales de ALERTA EC: móvil, TV, meteorología, mapas, notificaciones y OTA","--budget","3500"],root,180)
         (out/"graphify.txt").write_text(tools.get("graphify_query",{}).get("output",""),encoding="utf-8")
     else:
