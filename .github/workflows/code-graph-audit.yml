@@ -59,13 +59,19 @@ jobs:
 
       - name: Indexar símbolos con JCodeMunch
         run: |
-          jcodemunch-mcp index . > .github/code-index/jcode-index-result.json
-          jcodemunch-mcp list > .github/code-index/jcode-repositories.json
+          jcodemunch-mcp index "$GITHUB_WORKSPACE" > .github/code-index/jcode-index-result.json
           python - <<'PY'
-          import json, subprocess
-          listing = json.load(open(".github/code-index/jcode-repositories.json", encoding="utf-8"))
+          import json
+          from jcodemunch_mcp.tools.list_repos import list_repos
+          from jcodemunch_mcp.tools.search_symbols import search_symbols
+          from jcodemunch_mcp.tools.get_repo_outline import get_repo_outline
+
+          listing = list_repos()
           repos = listing.get("repos", [])
-          repo = next((r for r in repos if "Alerta-EC" in (r.get("display_name", "") + r.get("source_root", ""))), None)
+          repo = next(
+              (r for r in repos if "Alerta-EC" in (r.get("display_name", "") + r.get("source_root", ""))),
+              None,
+          )
           if repo is None and len(repos) == 1:
               repo = repos[0]
           if repo is None:
@@ -73,25 +79,31 @@ jobs:
           repo_id = repo.get("repo") or repo.get("repo_id")
           if not repo_id:
               raise SystemExit("El índice JCodeMunch no contiene repo_id")
+
+          with open(".github/code-index/jcode-repositories.json", "w", encoding="utf-8") as f:
+              json.dump(listing, f, ensure_ascii=False, indent=2)
           with open(".github/code-index/jcode-repo-id.txt", "w", encoding="utf-8") as f:
               f.write(repo_id)
+
           for name, query in [
               ("main-architecture", "MainActivity HomeFragment MainAdapter"),
               ("weather-map", "WeatherProvider MapLibre INAMHI"),
               ("location-notifications", "ActiveLocationService NotificationForecastSummary"),
               ("release-ota", "ReleaseService AppUpdateInstaller"),
           ]:
-              result = subprocess.run(
-                  ["jcodemunch-mcp", "search", repo_id, query, "--lang", "kotlin", "-n", "12"],
-                  check=True, text=True, capture_output=True
+              result = search_symbols(
+                  repo_id,
+                  query,
+                  language="kotlin",
+                  max_results=12,
+                  detail_level="standard",
               )
               with open(f".github/code-index/jcode-{name}.json", "w", encoding="utf-8") as f:
-                  f.write(result.stdout)
-          outline = subprocess.run(
-              ["jcodemunch-mcp", "outline", repo_id],
-              check=True, text=True, capture_output=True
-          )
-          open(".github/code-index/jcode-outline.json", "w", encoding="utf-8").write(outline.stdout)
+                  json.dump(result, f, ensure_ascii=False, indent=2)
+
+          outline = get_repo_outline(repo_id)
+          with open(".github/code-index/jcode-outline.json", "w", encoding="utf-8") as f:
+              json.dump(outline, f, ensure_ascii=False, indent=2)
           PY
 
       - name: Publicar evidencia Graphify y JCodeMunch
