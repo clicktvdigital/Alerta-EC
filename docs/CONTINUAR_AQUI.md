@@ -1,3 +1,22 @@
+# Continuidad vigente — 17-12-2026
+
+> **Punto único para retomar ALERTA EC:** [Plan maestro, continuidad y cartera de cambios](PLAN_MAESTRO_ALERTA_EC.md). Antes de iniciar una sesión, leer ese documento y actualizar los estados con evidencia. Allí se registran errores, correcciones, recomendaciones, propuestas, aprobaciones, pruebas y decisiones futuras. No borrar tareas resueltas: conservar su historial.
+
+**Base observada:** `alerta-ec` · commit `c8f9834c0b322018a4f9fc16ef8f6cbf326567d9`.
+**Rama actual de documentación:** `docs/plan-maestro-continuidad-20261217`. No es una versión de la aplicación ni se ha publicado un APK.
+**Regla:** los defectos reproducidos se corrigen; las funciones nuevas, pagos, permisos, datos adicionales y cambios de política se presentan como propuestas para aprobación. No declarar PASS funcional con una auditoría estática.
+
+## Próximas tareas al retomar
+1. Resolver OPS-001/002: Copy total debe seleccionar el informe de la ejecución más reciente y copiar exactamente ese archivo.
+2. Resolver OPS-003/004: compatibilidad de Graphify y comprobar integridad del índice JCodeMunch.
+3. Reproducir y corregir TV-001 a TV-005 con UIAutomator y TV real.
+4. Revisar WX-001 a WX-003: diferencia entre lluvia medida y pronosticada, selección de estación y explicación de temperatura.
+5. Auditar GEO-001 a GEO-005 con coordenadas, precisión, antigüedad y fuentes territoriales.
+6. Revisar las propuestas de Amaru antes de implementar funciones nuevas.
+7. Al finalizar cada tanda, actualizar este documento, el plan maestro y `docs/CHANGELOG_ALERTA_EC.md`.
+
+---
+
 ## Continuidad ALERTA EC — 25-11-2026 (punto de partida actual)
 
 **Base estable:**
