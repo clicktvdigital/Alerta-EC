@@ -131,3 +131,54 @@ No promover hasta que:
 6. Promover `testing` a `alerta-ec`, publicar Release/OTA y documentar hashes y resultados. No repetir la instalación 0.1.37 (139).
 
 **Regla final:** toda sesión debe continuar desde el último commit, run y pendiente registrado aquí. Nunca reiniciar diagnóstico, duplicar ramas, reconstruir herramientas instaladas ni afirmar que algo está hecho sin evidencia.
+
+
+---
+
+## 11. Actualización de ejecución y decisión — 2026-12-17 16:58 (Ecuador)
+
+### Resultado final de CI del HEAD del PR #12
+
+HEAD evaluado: `d21ba504dc9fe201acea723ed466c2b9e16ecb91`.
+
+- Android Release Automator run `50164284355`: **SUCCESS**.
+- Verificación continua run `50164284388`: **SUCCESS**.
+- Nueve perfiles de auditoría determinista: paso del workflow SUCCESS.
+- Pruebas unitarias JVM: SUCCESS.
+- Compilación Kotlin Release: SUCCESS.
+- APK Debug de prueba: SUCCESS.
+- APK Release firmado: SUCCESS.
+- Verificación de package/certificado: SUCCESS.
+- Smoke test en emulador cloud, screenshot y jerarquía UIAutomator: SUCCESS.
+- Artefactos Actions disponibles al momento de consulta:
+  - APK Release firmado, artifact ID `17168802877`, SHA-256 del ZIP `0d662abde59010f0dc363d003fb962df9c99dc6c6b9dabc85425fee72159ac73`.
+  - Evidencia Android Automator, artifact ID `17168397654`, SHA-256 del ZIP `82c1b59c874ad5320d96fccb1c70c981443dc6d41be50ef9dc89c82730e686ed`.
+  - APK Debug, artifact ID `17168855748`, SHA-256 del ZIP `e8b551a977b8fb9c2e451badb1d8c90f93e18c46f3ea199a61c689b2a98b765a`.
+  - Informe de auditoría, artifact ID `17168925527`, SHA-256 del ZIP `db51e4758eba5a810b1da199b4f837bb0324d8ecd88f54d1057b40eb0622c7e5`.
+- El log de Automator muestra `versionCode=139`, `minSdk=24`, `targetSdk=37`. El APK es aún versión instalada 0.1.37 (139), no la OTA candidata 0.1.38 (140).
+- La prueba cloud reportó dos intentos ADB fallidos durante el arranque del emulador, pero el flujo se recuperó y el smoke final terminó PASS. No ocultar este detalle en diagnósticos futuros.
+- Certificado esperado configurado en el workflow: SHA-256 `06badd26afa4dfe2653209d6d4e9431ef4cffbd535c9d55297aa24f8df7a125e`; el paso de verificación terminó SUCCESS.
+
+### Reorganización de PR y ramas
+
+- Se creó `testing` desde `alerta-ec`; commit inicial de continuidad `73d5a23344145a294c6f0471e80f930733ae6c24`.
+- PR #12 fue retargeteado de `alerta-ec` a `testing`; permanece OPEN y DRAFT.
+- Título actualizado: “Integrar mejoras ALERTA EC y preparar OTA 0.1.38 (140)”.
+- El PR contiene 52 commits y 31 archivos modificados, con base de integración `testing`.
+- Inventario actual observado: 23 ramas (incluida `testing`). Todavía no se ha limpiado ninguna rama histórica.
+- Comparación `testing` → head del PR: 52 commits adelante y 1 commit detrás, porque `testing` contiene este documento de continuidad. No fusionar ni borrar ramas hasta resolver esa divergencia con una integración controlada.
+- PR #12 sigue siendo mergeable en la consulta previa al último cambio de descripción; verificar estado de mergeabilidad y checks actuales antes de cualquier merge.
+- No fusionar todavía PR #12: aunque CI del head pasó, la versión del APK es 139 y faltan implementar/validar requisitos de la OTA 140.
+
+### Decisión actual
+
+**Se puede continuar con integración y correcciones en `testing`; no se puede publicar ni instalar OTA 0.1.38 todavía.**
+
+Próximo paso:
+1. Integrar el contenido del PR #12 a `testing` mediante una operación controlada que conserve el commit de continuidad y vuelva a ejecutar CI sobre el HEAD resultante.
+2. Analizar los 31 archivos y el inventario de ramas para detectar mejoras que siguen aisladas (sonidos, iconos, TV, pronóstico diario, OTA), evitando duplicados o regresiones.
+3. Implementar los cambios P0/P1 solicitados con pruebas antes/después y actualizar Graphify/JCodeMunch.
+4. Cambiar a 0.1.38/140 al cerrar alcance, luego construir y validar los cuatro APK.
+5. Probar físicamente los dispositivos autorizados. No afirmar que el emulador representa la experiencia del Samsung, TV o TV Box.
+
+**Nota de continuidad:** el retarget del PR no integra sus cambios automáticamente. La rama `testing` aún no contiene los 52 commits del PR #12.
