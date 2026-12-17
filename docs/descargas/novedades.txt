@@ -12,3 +12,6 @@ Mapa de Ecuador con capas INAMHI, leyenda, reproducción y satélite GOES (nubes
 Pronóstico de 16 días y unidades de Ecuador (°C, mm, km/h, km, hPa) con ejemplos.
 Temperatura en la barra de estado y sensación térmica activadas por defecto.
 Autosoporte que se repara solo y control remoto completo en Smart TV y TV Box.
+Comprobación de actualizaciones al abrir ALERTA EC, con aviso de novedades directamente en Home.
+Descarga de la nueva versión en segundo plano y opción de instalación dentro de la misma aplicación.
+Notificaciones de actualización que abren Home para continuar el proceso sin salir a la página de descargas.
