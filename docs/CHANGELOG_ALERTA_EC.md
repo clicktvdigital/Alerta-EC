@@ -1,5 +1,13 @@
 # Cambios de ALERTA EC
 
+## En desarrollo — 2026-12-17 (PR #12)
+
+- Ampliado el benchmark funcional clean-room de Amaru y la matriz de diferencias con ALERTA EC.
+- Primera corrección meteorológica: la condición del proveedor ahora se identifica como tal en Ecuador para no confundir «Lluvia» con la medición puntual EPMAPS.
+- Añadida prueba JVM para el texto de procedencia meteorológica.
+- **Pendiente:** CI, compilación y pruebas en Android TV/teléfono. Esta entrada no representa una versión publicada ni un APK estable.
+
+
 Registro en español de las compilaciones de ALERTA EC (rama `alerta-ec`). Lo más reciente va arriba.
 Los 4 perfiles de APK de cada compilación se describen en [README.md](../README.md#descargas-directas).
 
