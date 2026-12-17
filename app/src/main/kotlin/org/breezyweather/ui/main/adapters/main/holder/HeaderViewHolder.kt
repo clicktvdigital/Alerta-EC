@@ -185,7 +185,7 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
             val es = java.util.Locale.forLanguageTag("es-EC")
             val gauge = async {
                 runCatching {
-                    org.breezyweather.alertaec.observation.QuitoRainGauges.lastHour(latitude, longitude)
+                    org.breezyweather.alertaec.observation.QuitoRainGauges.lastTwoHours(latitude, longitude)
                 }.getOrNull()
             }
             val inamhi = async {
@@ -199,8 +199,8 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
                     val measuredAt = java.text.SimpleDateFormat("HH:mm", es).apply { timeZone = location.timeZone }
                         .format(java.util.Date(r.retrievedAtMillis))
                     add(
-                        if (r.lastHourMm > 0.0) {
-                            "EPMAPS: " + String.format(es, "%.1f", r.lastHourMm) + " mm medidos · $where · consulta $measuredAt. La estación es cercana; no representa automáticamente toda tu zona."
+                        if (r.accumulatedTwoHoursMm > 0.0) {
+                            "EPMAPS: " + String.format(es, "%.1f", r.lastHourMm) + " mm medidos en 2 h · $where · consulta $measuredAt. La estación es cercana; no representa automáticamente toda tu zona."
                         } else {
                             "EPMAPS: 0.0 mm medidos · $where · consulta $measuredAt. Esto describe la estación, no garantiza que no llueva en tu sector."
                         }
