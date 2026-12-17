@@ -149,3 +149,10 @@ Para dispositivos ADB, primero ejecutar \`adb devices -l\` y seleccionar el seri
 - Se añadió al paso de compilación Release un máximo de tres intentos, con espera progresiva y `--refresh-dependencies` en los reintentos. Solo repite fallos reconocidos como descarga/repositorio; los errores reales de compilación se detienen sin reintentar.
 - La publicación de GitHub Pages sigue dependiendo de que compile y verifique la firma. No se publica una página ni APK si el build falla.
 - Pendiente: comprobar el nuevo ciclo CI → descargas → deploy y revisar hashes de los cuatro archivos. Los perfiles ARMv7 comparten actualmente el mismo binario por ABI; las páginas son perfiles de instalación, no cuatro variantes compiladas con código distinto.
+
+### 🧰 Corrección adicional del Android Automator y reintentos Gradle (17-12-2026)
+
+- El log de `android-automator.yml` mostró la causa exacta del fallo del emulador: el runner Linux no tiene aceleración KVM disponible y el emulador Android termina con `Software CPU emulation (-accel off) is not supported`.
+- Se habilitó explícitamente TCG mediante `ANDROID_I_WANT_MY_TCG=yes` en el paso del emulador para permitir arranque por emulación de software en GitHub-hosted Ubuntu. Esta vía puede ser más lenta; el timeout de arranque se mantiene en 600 s.
+- Se corrigió el workflow de descargas: el código de salida de Gradle ahora se captura inmediatamente después de cada pipeline `gradlew | tee` dentro de cada rama. Así el mecanismo de reintento distingue correctamente fallos temporales de errores reales.
+- Pendiente de verificación: CI, Android Automator (arranque del emulador, Appium/Maestro) y publicación Pages. No declarar release lista hasta completar estas pruebas.
