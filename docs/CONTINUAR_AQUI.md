@@ -1632,3 +1632,51 @@ Estado: pistas procedurales implementadas e integradas; validación en dispositi
 - La documentacion historica de versiones anteriores se conserva. Verificar versionName/versionCode reales antes de cualquier publicacion. No cambiar applicationId ni firma. Flujo obligatorio: CI -> pruebas en dispositivo -> documentacion -> autorizacion expresa -> Release estable.
 
 <!-- ALERTA_EC_AUTO_END -->
+
+## SESIÓN 2026-12-17 — SINCRONIZACIÓN Y CAMBIOS METEOROLÓGICOS
+
+### Entorno
+- Termux sincronizado con GitHub: HEAD == origin/work/continuidad-y-graphify-20261217, 0 ahead / 0 behind al iniciar esta sesión.
+- Preservados sin seguimiento: instaladores/alertaec-samsung.apk y instaladores/alertaec-tv.apk. No borrar, mover ni añadir sin solicitud.
+- Regla: nunca ejecutar Gradle/Android SDK local en Termux. Compilación y pruebas Android van por GitHub Actions.
+
+### Cambios de código registrados
+- AlertaEcRainRisk: renombrado el campo EPMAPS a measuredLastTwoHoursMm; validación de minuto 0..60; texto explicativo de acumulación en 2 horas.
+- RainNowViewHolder: usa el nombre de campo de 2 horas; muestra la medición con /2 h; ventana horaria ajustada a timestamps desde now hasta now + 3 h (validar semántica del proveedor antes de considerar calibrada la acumulación).
+- QuitoRainGauges: renombrado Reading.lastHourMm a accumulatedTwoHoursMm y método lastHour a lastTwoHours.
+- HeaderViewHolder: usa el nuevo método/campo y presenta explícitamente “en 2 h”.
+- Pruebas AlertaEcRainRisk ampliadas para minutos negativos/fuera de ventana y periodo real EPMAPS.
+- No cambiar pesos/umbrales hasta calibración con datos históricos y verificación de independencia de fuentes.
+
+### Commits recientes de código
+- 764d046ba8c07fb1d04148bb44404a790592d1ed — nombre de campo del índice EPMAPS.
+- 0c44c0722b81b8b30956095f17691a57378b61e0 — periodo EPMAPS y ventana de pronóstico en pantalla.
+- 6c07de99903431baa9958c5eb7ab7dcbcdd604a5 — pruebas del periodo de dos horas.
+- 17262e87a75674657caa55bc876df09588c5c90b — nombres semánticos de QuitoRainGauges.
+- 7bca920d7a0e647592e6ab70d1d53c10a7bba5c9 — cabecera y periodo de medición.
+- ae910214567a41aa53f7f84cc32582453315b58a — investigación ampliada de AMARU, parroquias eclesiásticas, código postal y Overpass.
+
+### CI
+- PR #12 continúa abierto.
+- Para commit 7bca920d7a0e647592e6ab70d1d53c10a7bba5c9 se observaron:
+  - Verificación continua #310, run 50140237371: IN_PROGRESS.
+  - Android Release Automator #49, run 50140237432: IN_PROGRESS.
+- No declarar PASS/FAIL hasta consultar conclusión final y logs. Commits posteriores pueden disparar nuevas ejecuciones.
+
+### Hallazgos aún abiertos
+- WX-007: verificar semántica exacta de buckets horarios del proveedor; la ventana fue ajustada para no incluir timestamp pasado, pero la suma de milímetros requiere revisar si el timestamp representa inicio o fin del intervalo.
+- WX-008: los reportes comunitarios actualmente cuentan todas las categorías salvo “Error de aplicación”; cambiar a lista explícita de fenómenos relevantes y filtro de distancia geodésica. No sumar categorías ajenas a lluvia/inundación/deslizamiento.
+- WX-009: recentReports filtra por bounding box ±0.5° (~55 km) y límite 30; no equivale a radio cercano. Implementar consulta acotada + radio geodésico en cliente/servidor.
+- WX-010: datos comunitarios pueden no tener coordenadas; no deben sumar riesgo local si no hay ubicación válida.
+- GEO-009: portal oficial de código postal documenta búsqueda por provincia, cantón, calle principal/localidad e intersección; no se confirmó API pública documentada.
+- GEO-011: parroquia eclesiástica: no inferir desde parroquia civil; empezar directorio de jurisdicciones/parroquias con fuentes oficiales de cada diócesis.
+- MAP-002: estudiar capas y flujos públicos de AMARU, sin copiar marca/código/activos/diseño propietario.
+
+### Próximo trabajo
+1. Esperar y revisar CI de los commits de código.
+2. Corregir clasificación y radio real de reportes comunitarios.
+3. Revisar semántica de hora meteorológica y no duplicar pronósticos.
+4. Inspeccionar/validar capas INAMHI por GetCapabilities y metadatos.
+5. Prototipo de proveedor de elevación y modelo territorial.
+6. Inventario real de datasets IEDG MSP/MinEduc y límites IGM con descarga/hash/CRS/licencia.
+7. Pruebas en Samsung y Android TV solo con APK de GitHub Actions y ADB.
