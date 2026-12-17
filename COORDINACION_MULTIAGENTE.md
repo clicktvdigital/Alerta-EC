@@ -1,5 +1,14 @@
 # ALERTA EC — Coordinación multiagente obligatoria
 
+## 🧭 Regla de organización: una sola rama
+
+- Rama canónica única: `alerta-ec`.
+- No crear ramas para separar skills, agentes, pruebas, automatizadores o tareas.
+- Los siete agentes, todas las skills, Graphify, JCodeMunch, Android Automator, Appium, Maestro y documentos permanecen juntos en `alerta-ec`.
+- Las pruebas se ejecutan en GitHub Actions y generan artefactos temporales. No requieren ramas permanentes.
+- La Release se identifica mediante tags `vMAJOR.MINOR.PATCH`; no mantener una rama release separada.
+- Solo crear una rama temporal si el usuario lo pide expresamente y documentar su cierre; por defecto trabajar directamente en `alerta-ec` con cambios pequeños y reversibles.
+
 ## Objetivo
 Ejecutar los siete agentes especializados en cada ciclo de mejora, con skills concretos, contexto compartido de Graphify y jCodeMunch, y un único integrador responsable de resolver conflictos. No crear ramas de desarrollo paralelas ni aplicaciones duplicadas.
 
@@ -15,7 +24,7 @@ Ejecutar los siete agentes especializados en cada ciclo de mejora, con skills co
 ## Skills
 Los skills del proyecto se conservan en `.agents/skills/`. Cada agente declara los skills directamente relacionados con su especialidad y debe abrir el SKILL.md de cada uno antes de trabajar. No cargar cientos de documentos irrelevantes en cada contexto: activar los skills aplicables al alcance y registrar cuáles se ejecutaron. El skill `android-automator` es transversal a TV, móvil y QA.
 
-## Secuencia obligatoria
+## 🔄 Secuencia obligatoria
 1. Verificar `git status --short --branch`; nunca descartar cambios locales.
 2. Actualizar Graphify. Si `graphify-out/graph.json` existe, ejecutar `graphify update .`; si no existe, ejecutar `graphify . --no-viz`.
 3. Indexar el repositorio con `jcodemunch-mcp index .` y comprobarlo con `jcodemunch-mcp list`.
@@ -25,7 +34,8 @@ Los skills del proyecto se conservan en `.agents/skills/`. Cada agente declara l
 7. Solo el integrador aplica cambios aprobados, de forma pequeña y secuencial. Cada cambio requiere prueba de regresión.
 8. Ejecutar Graphify update e indexación incremental JCodeMunch después de los cambios.
 9. QA ejecuta tests, lint, compilaciones y validaciones disponibles. Security and Release Auditor verifica package, firma, ABI, SHA-256, OTA y workflows.
-10. No publicar Release ni instalar APK automáticamente. La validación física de TV y móvil requiere dispositivos identificados y autorización de instalación.
+10. Ejecutar `.agents/skills/android-release-automator/SKILL.md` y `.github/workflows/android-automator.yml` antes de preparar una Release.
+11. No publicar Release ni instalar APK automáticamente. La validación física de TV y móvil requiere dispositivos identificados y autorización de instalación.
 
 ## Integración de hallazgos
 Cada agente entrega un informe con severidad, ruta, símbolo, evidencia, impacto, pasos de reproducción, solución y prueba. Hallazgos sin evidencia quedan como hipótesis, no como bugs confirmados. El integrador mantiene un único backlog y una única rama canónica `alerta-ec`.
