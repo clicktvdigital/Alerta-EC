@@ -43,7 +43,7 @@ jobs:
           ALERTAEC_SUPABASE_ANON_KEY: ${{ secrets.ALERTAEC_SUPABASE_ANON_KEY }}
         run: bash scripts/ci/gradle-retry.sh ./gradlew :app:assembleBasicDebug --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
 
-      - name: Run Android emulator, Appium and Maestro
+      - name: Run Android emulator with native ADB and UIAutomator smoke tests
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         env:
           # GitHub Ubuntu runners may lack KVM; opt in to emulator TCG software CPU mode.
@@ -55,6 +55,7 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
+          emulator-boot-timeout: 900
           script: bash scripts/android-automator/run-cloud-smoke.sh
 
       - name: Upload Android Automator evidence

@@ -11,8 +11,8 @@ Ser la puerta de calidad común para teléfono, Android TV y TV Box. Toda prepar
 ## 🧰 Herramientas
 - GitHub Actions: runners cloud para análisis y pruebas reproducibles.
 - Android Emulator: smoke tests automatizados en Android API 34.
-- Appium + UiAutomator2: apertura, jerarquía de interfaz, capturas y navegación D-pad.
-- Maestro: recorridos de interfaz sencillos y repetibles.
+- ADB + UIAutomator nativo del sistema: instalación temporal, apertura, jerarquía de interfaz, capturas, memoria y Logcat.
+- No instalar Appium, Maestro, Node ni drivers adicionales en el runner para el smoke test básico; solo incorporarlos si existe una prueba funcional concreta que los requiera y se justifica su coste.
 - Android Automator: ADB/UIAutomator en dispositivos físicos autorizados.
 - Graphify y JCodeMunch: contexto de arquitectura y símbolos; solo declarar uso cuando estén instalados y ejecutados.
 
@@ -22,7 +22,7 @@ Ser la puerta de calidad común para teléfono, Android TV y TV Box. Toda prepar
 3. Consultar Graphify y JCodeMunch antes de explorar fuentes; comprobar disponibilidad real de ambos.
 4. Coordinar los siete agentes definidos en `.claude/agents/` y `.codex/agents/`. Diagnóstico inicial de solo lectura.
 5. Ejecutar pruebas unitarias, validadores, lint disponible y compilación Debug.
-6. Ejecutar `.github/workflows/android-automator.yml` en GitHub Actions. Debe generar evidencias Appium y Maestro.
+6. Ejecutar `.github/workflows/android-automator.yml` en GitHub Actions. Debe generar evidencias ADB/UIAutomator nativo, captura, memoria y Logcat.
 7. Para hardware físico, usar `.agents/skills/android-automator/SKILL.md` con identificador ADB elegido explícitamente por el usuario.
 8. Clasificar cada comprobación como PASS, FAIL, BLOCKED o NOT RUN. Adjuntar evidencia y pasos reproducibles.
 9. Corregir por prioridad, sin que dos agentes editen el mismo archivo. Repetir las pruebas afectadas y la regresión.
@@ -35,7 +35,7 @@ Ser la puerta de calidad común para teléfono, Android TV y TV Box. Toda prepar
 - TV Box ARMv7 720p: resolución, memoria, ABI, navegación con mando y rendimiento limitado.
 
 ## 🔒 Seguridad
-- El runner cloud instala únicamente el APK Debug en su emulador temporal.
+- El runner cloud instala únicamente el APK Debug en su emulador temporal. No instala herramientas de automatización dentro del Samsung o Android TV.
 - Nunca instalar, actualizar, borrar datos ni cambiar ajustes de dispositivos físicos sin autorización expresa.
 - Nunca elegir automáticamente `emulator-5554` si existen varios dispositivos.
 - No cambiar package, certificado, keystore, secretos, versionCode ni versionName como parte de una auditoría.
