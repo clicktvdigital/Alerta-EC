@@ -7,7 +7,7 @@ if test -z "$root"
 end
 cd "$root"
 
-for tool in git graphify jcodemunch-mcp claude
+for tool in git graphify jcodemunch-mcp
     if not command -q $tool
         echo "BLOQUEADO: falta el comando $tool."
         exit 3
@@ -63,20 +63,36 @@ or begin
     exit 8
 end
 
-echo "== 4/5 Autenticación Claude =="
-claude auth status > "$out/claude-auth.txt" 2>&1
-or begin
-    echo "BLOQUEADO: Claude Code no tiene una sesión autenticada disponible."
-    echo "No se simulará la ejecución de los siete agentes."
+echo "== 4/5 Detectar un runner multiagente autenticado =="
+set -l runner ""
+if command -q codex
+    codex login status > "$out/codex-auth.txt" 2>&1
+    and set runner codex
+end
+if test -z "$runner"; and command -q claude
+    claude auth status > "$out/claude-auth.txt" 2>&1
+    and set runner claude
+end
+if test -z "$runner"
+    echo "BLOQUEADO: no hay una sesión autenticada de Codex ni Claude Code."
+    echo "Graphify y JCodeMunch sí se ejecutaron; los agentes no se marcarán como ejecutados."
     exit 9
 end
 
 echo "== 5/5 Lanzamiento de los siete agentes =="
 set -l prompt "Trabaja en el repositorio ALERTA EC siguiendo COORDINACION_MULTIAGENTE.md y el skill alerta-ec-multiagent. Es OBLIGATORIO lanzar en paralelo los siete subagentes personalizados exactos: android-architect, ui-ux-engineer, android-tv-specialist, mobile-specialist, qa-engineer, weather-maps-specialist y security-release-auditor. Cada uno debe cargar los skills declarados en su .claude/agents/*.md. Usa Graphify y JCodeMunch antes de leer fuentes. Cada subagente hará auditoría de solo lectura y entregará evidencia, severidad P0-P3, rutas, símbolos, reproducción y pruebas. Espera los siete resultados; si falta uno, informa ciclo incompleto. No edites archivos, no crees ramas, no cambies package/firma/secretos/versiones, no instales APK ni publiques Release. Consolida un informe final completo en español con estado real de cada agente y skill."
-claude -p --output-format text --permission-mode plan --max-turns 80 "$prompt" > "$out/informe-multiagente.md" 2> "$out/claude-stderr.log"
-or begin
-    echo "ERROR: Claude no terminó el ciclo multiagente. Revisa $out/claude-stderr.log"
-    exit 10
+if test "$runner" = codex
+    codex exec --json --sandbox read-only --output-last-message "$out/informe-multiagente.md" "$prompt" > "$out/codex-events.jsonl" 2> "$out/codex-stderr.log"
+    or begin
+        echo "ERROR: Codex no terminó el ciclo multiagente. Revisa $out/codex-stderr.log"
+        exit 10
+    end
+else
+    claude -p --output-format text --permission-mode plan --max-turns 80 "$prompt" > "$out/informe-multiagente.md" 2> "$out/claude-stderr.log"
+    or begin
+        echo "ERROR: Claude no terminó el ciclo multiagente. Revisa $out/claude-stderr.log"
+        exit 10
+    end
 end
 
 echo "CICLO COMPLETADO. Informe: $out/informe-multiagente.md"
