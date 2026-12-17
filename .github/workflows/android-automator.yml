@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   cloud-android-automator:
-    name: Build + Appium + Maestro smoke tests
+    name: Build + Native ADB/UIAutomator smoke tests
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
