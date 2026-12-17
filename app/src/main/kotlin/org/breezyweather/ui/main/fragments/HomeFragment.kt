@@ -36,12 +36,17 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.work.WorkInfo
 import androidx.compose.ui.platform.AbstractComposeView
 import org.breezyweather.ui.support.TvCardActions
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import breezyweather.domain.location.model.Location
 import kotlinx.coroutines.launch
+import org.breezyweather.background.updater.AppUpdateDownloadWorker
+import org.breezyweather.background.updater.AppUpdateInstaller
+import org.breezyweather.background.updater.model.Release
+import org.breezyweather.common.extensions.workManager
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.activities.livedata.EqualtableLiveData
@@ -93,6 +98,9 @@ class HomeFragment : MainModuleFragment() {
     private var scrollListener: OnScrollListener? = null
     private var recyclerViewAnimator: Animator? = null
     private var resourceProvider: ResourceProvider? = null
+    private var appUpdateDialog: android.app.AlertDialog? = null
+    private var lastUpdatePrompt: String? = null
+    private val appUpdateInstaller = AppUpdateInstaller()
 
     private val previewOffset = EqualtableLiveData(0)
     private var callback: Callback? = null
@@ -163,6 +171,8 @@ class HomeFragment : MainModuleFragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        appUpdateDialog?.dismiss()
+        appUpdateDialog = null
         adapter = null
         binding.recyclerView.clearOnScrollListeners()
         scrollListener = null
@@ -404,6 +414,47 @@ class HomeFragment : MainModuleFragment() {
             }
         }
 
+        // Las actualizaciones se presentan en Home: el usuario decide cuándo descargar.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.pendingAppUpdate.collect { release ->
+                    if (release != null) showAppUpdateAvailable(release)
+                }
+            }
+        }
+
+        // Si la descarga terminó mientras ALERTA EC estaba en segundo plano, al volver a Home
+        // se ofrece instalar la APK ya verificada sin volver a descargarla.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                requireContext().workManager
+                    .getWorkInfosForUniqueWorkFlow(AppUpdateDownloadWorker.UNIQUE_NAME)
+                    .collect { workInfos ->
+                        val work = workInfos.firstOrNull() ?: return@collect
+                        when (work.state) {
+                            WorkInfo.State.RUNNING, WorkInfo.State.ENQUEUED -> {
+                                val version = work.inputData.getString("version").orEmpty()
+                                if (version.isNotBlank()) showAppUpdateDownloading(version)
+                            }
+                            WorkInfo.State.SUCCEEDED -> {
+                                val apkPath = work.outputData.getString(AppUpdateDownloadWorker.KEY_APK_PATH)
+                                val version = work.outputData.getString("version").orEmpty()
+                                if (!apkPath.isNullOrBlank() && version.isNotBlank()) {
+                                    showAppUpdateReadyToInstall(version, apkPath)
+                                }
+                            }
+                            WorkInfo.State.FAILED -> {
+                                val error = work.outputData.getString(AppUpdateDownloadWorker.KEY_ERROR)
+                                if (!error.isNullOrBlank()) {
+                                    android.widget.Toast.makeText(requireContext(), error, android.widget.Toast.LENGTH_LONG).show()
+                                }
+                            }
+                            else -> Unit
+                        }
+                    }
+            }
+        }
+
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.indicator.collect {
@@ -420,6 +471,82 @@ class HomeFragment : MainModuleFragment() {
                 }
             }
         }
+    }
+
+    private fun showAppUpdateAvailable(release: Release) {
+        if (!isAdded || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
+        val key = "available:${release.version}"
+        if (lastUpdatePrompt == key && appUpdateDialog?.isShowing == true) return
+        appUpdateDialog?.dismiss()
+        lastUpdatePrompt = key
+        appUpdateDialog = android.app.AlertDialog.Builder(requireContext())
+            .setTitle("¡Hay una nueva versión de ALERTA EC!")
+            .setMessage(
+                "Actualización de ${org.breezyweather.BuildConfig.VERSION_NAME} a ${release.version}\\n\\n" +
+                    release.info.take(2_000) +
+                    "\\n\\nPuedes seguir consultando el clima mientras se descarga."
+            )
+            .setPositiveButton("Descargar actualización") { _, _ ->
+                try {
+                    AppUpdateDownloadWorker.enqueue(requireContext(), release)
+                    lastUpdatePrompt = "downloading:${release.version}"
+                    viewModel.dismissPendingAppUpdate()
+                    showAppUpdateDownloading(release.version)
+                } catch (error: Exception) {
+                    android.widget.Toast.makeText(
+                        requireContext(),
+                        error.message ?: "No se pudo iniciar la descarga",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+            .setNegativeButton("Más tarde") { dialog, _ ->
+                lastUpdatePrompt = null
+                viewModel.dismissPendingAppUpdate()
+                dialog.dismiss()
+            }
+            .create()
+        appUpdateDialog?.show()
+    }
+
+    private fun showAppUpdateDownloading(version: String) {
+        if (!isAdded || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
+        val key = "downloading:$version"
+        if (lastUpdatePrompt == key && appUpdateDialog?.isShowing == true) return
+        appUpdateDialog?.dismiss()
+        lastUpdatePrompt = key
+        appUpdateDialog = android.app.AlertDialog.Builder(requireContext())
+            .setTitle("Descargando actualización")
+            .setMessage("ALERTA EC está descargando la versión $version en segundo plano. Puedes seguir usando la aplicación.")
+            .setNegativeButton("Cerrar") { dialog, _ -> dialog.dismiss() }
+            .create()
+        appUpdateDialog?.show()
+    }
+
+    private fun showAppUpdateReadyToInstall(version: String, apkPath: String) {
+        if (!isAdded || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
+        val key = "ready:$version"
+        if (lastUpdatePrompt == key && appUpdateDialog?.isShowing == true) return
+        appUpdateDialog?.dismiss()
+        lastUpdatePrompt = key
+        appUpdateDialog = android.app.AlertDialog.Builder(requireContext())
+            .setTitle("Actualización lista para instalar")
+            .setMessage("ALERTA EC se descargó y verificó correctamente.\\n\\nVersión actual: ${org.breezyweather.BuildConfig.VERSION_NAME}\\nNueva versión: $version\\n\\nAndroid solicitará confirmar la instalación.")
+            .setPositiveButton("Instalar actualización") { _, _ ->
+                val apk = java.io.File(apkPath)
+                if (!apk.isFile || apk.length() == 0L) {
+                    lastUpdatePrompt = null
+                    android.widget.Toast.makeText(requireContext(), "La APK descargada ya no está disponible. Busca actualizaciones nuevamente.", android.widget.Toast.LENGTH_LONG).show()
+                } else if (!appUpdateInstaller.canInstallPackages(requireContext())) {
+                    startActivity(appUpdateInstaller.unknownSourcesSettingsIntent(requireContext()))
+                    lastUpdatePrompt = null
+                } else {
+                    startActivity(appUpdateInstaller.installIntent(requireContext(), apk))
+                }
+            }
+            .setNegativeButton("Más tarde") { dialog, _ -> dialog.dismiss() }
+            .create()
+        appUpdateDialog?.show()
     }
 
     private fun updateDayNightColors() {
