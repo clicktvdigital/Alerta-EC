@@ -218,3 +218,44 @@ Para dispositivos ADB, primero ejecutar \`adb devices -l\` y seleccionar el seri
 4. Cuando el cambio OTA esté validado, integrar ordenadamente en `alerta-ec` y actualizar esta bitácora con SHA, run IDs, resultados y pendientes.
 5. La meta funcional sigue siendo verificar la actualización OTA en Home, descargar en segundo plano, validar APK/firma/hash y solicitar instalación del usuario sin alterar la aplicación instalada ni sus datos.
 
+
+
+---
+
+## 11. 🧾 Bitácora de falla ADB/Emulador y endurecimiento del Automator — 17-12-2026
+
+### Evidencia del RUN FAILED
+
+- Run: `50085083518`.
+- SHA probado: `ec8b340a7137561e4a98643a30d37b4ab730d35c`.
+- Job: `Build + Native ADB/UIAutomator smoke tests`.
+- Falló únicamente el paso `Run Android emulator with native ADB and UIAutomator smoke tests`.
+- El log confirma que:
+  - Las pruebas JVM terminaron correctamente.
+  - La APK Basic Release se compiló correctamente.
+  - El certificado de producción y el paquete se verificaron correctamente.
+  - ADB instaló la APK: `Success`.
+  - El paquete `com.clicktvdigital.alertaec` se lanzó y `pidof` encontró un proceso.
+  - El fallo ocurrió después, al capturar pantalla: `Error opening file: /sdcard/alertaec-screen.png (Transport endpoint is not connected)`.
+- Diagnóstico: pérdida del transporte ADB/emulador durante la captura diagnóstica posterior al arranque. No hay evidencia en este log de fallo de compilación, firma o instalación de la aplicación.
+
+### Corrección aplicada
+
+- Archivo: `scripts/android-automator/run-cloud-smoke.sh`.
+- Commit: `cf6e83b288db74bfc6e5677f9ed4b7b29fe3459c`.
+- Cambios:
+  1. Añadir `ensure_adb()` con tres intentos de reconexión, espera del dispositivo y reinicio del servidor ADB cuando sea necesario.
+  2. Captura de pantalla mediante `adb exec-out screencap -p`, en vez de escribir primero en almacenamiento compartido del emulador y luego hacer pull.
+  3. La captura de pantalla pasa a ser diagnóstico no bloqueante; una desconexión transitoria no debe invalidar una instalación/arranque que ya pasó.
+  4. Reintentar la captura UIAutomator tras recuperar ADB.
+  5. Captura de memoria, logcat y actividad pasa a ser best-effort.
+  6. Si ADB continúa desconectado y no puede recuperarse, el script falla con un mensaje explícito de transporte, no con un error engañoso de screenshot.
+- Estado: **corrección enviada; validación posterior pendiente**.
+
+### Disciplina para continuar
+
+- No cambiar Kotlin ni firma por este fallo: el log confirma que esas etapas pasaron.
+- No afirmar que Automator está verde hasta que el workflow termine con `conclusion=success`.
+- Revisar la ejecución asociada al commit `cf6e83b...` y su primer paso fallido, si lo hubiera.
+- La ejecución `50085152774` pertenece al SHA anterior `8f737a1...`; no valida la corrección ADB del commit `cf6e83b...`.
+- No instalar en el Samsung ni integrar el PR hasta que el nuevo SHA complete CI y Automator satisfactoriamente.
