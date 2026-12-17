@@ -1680,3 +1680,35 @@ Estado: pistas procedurales implementadas e integradas; validación en dispositi
 5. Prototipo de proveedor de elevación y modelo territorial.
 6. Inventario real de datasets IEDG MSP/MinEduc y límites IGM con descarga/hash/CRS/licencia.
 7. Pruebas en Samsung y Android TV solo con APK de GitHub Actions y ADB.
+
+
+## INCIDENTE CI-2026-12-17-02 — REFERENCIAS OBSOLETAS TRAS RENOMBRAR EPMAPS
+
+**Estado:** CORREGIDO EN RAMA DE TRABAJO; validación CI nueva pendiente.  
+**Runs fallidos:** Verificación continua #311 (50140448278) y Android Release Automator #50 (50140448548).  
+**Commit que falló:** `639e53a4008c3f296196b45ec0a3c88f8ab2ea35`.
+
+### Evidencia exacta de los logs
+- `WeatherUpdateJob.kt:344`: llamada obsoleta `QuitoRainGauges.lastHour(...)`; el método había pasado a llamarse `lastTwoHours(...)`.
+- `HeaderViewHolder.kt:203`: lectura obsoleta `r.lastHourMm`; la propiedad había pasado a llamarse `accumulatedTwoHoursMm`.
+- Error secundario de inferencia de tipo Kotlin en WeatherUpdateJob fue consecuencia de no resolver el método.
+- Ambos workflows fallaron en `:app:compileBasicDebugKotlin` durante `:app:testBasicDebugUnitTest`; compilación Release y APK quedaron omitidas. No hubo error de SDK, runner, Java ni Gradle.
+
+### Corrección aplicada
+- `WeatherUpdateJob.kt`: llamada actualizada a `QuitoRainGauges.lastTwoHours(...)`.
+- `HeaderViewHolder.kt`: propiedad actualizada a `r.accumulatedTwoHoursMm`.
+- `scripts/validate_alerta_ec.py`: agregado control estático que recorre todos los Kotlin de `app/src/main` y falla si detecta los tres identificadores EPMAPS antiguos. Este validador se ejecuta al inicio de CI antes de Gradle.
+- Commits correctivos: `c0a83edb35b8c8468ce106c1f8c52c5e3a094253`, `6efc058b7de1b4ccc40e2da5720324e1688e3ac8`, `b1b0092733286cb2d5a85a51f8d9aaa8c2d2186c`.
+
+### Lección y puerta obligatoria para próximos cambios
+1. Un cambio de nombre de método/propiedad es un cambio de contrato: localizar definición, todos los usos, tests, jobs, workers, cabeceras, cachés y documentación.
+2. Antes del commit, buscar el identificador anterior en TODO el árbol fuente, no solo en el archivo modificado.
+3. Revisar el diff completo y ejecutar el validador estático; después CI compila Kotlin y ejecuta pruebas.
+4. Si un workflow falla, leer sus logs antes de reintentar. No repetir una ejecución idéntica si el fallo es determinista.
+5. No declarar que los agentes detectaron un defecto si sus informes no muestran ese hallazgo. El informe de siete perfiles era estructural/estático y no hizo análisis semántico de referencias Kotlin.
+
+### Estado real de agentes
+- En la rama revisada existen siete perfiles versionados en `.claude/agents/` y el orquestador `scripts/alerta_ec_autonomous.py` ejecuta siete perfiles deterministas.
+- El propio script advierte que no son siete agentes LLM: son auditorías estáticas que leen definiciones y skills. CI también ejecuta siete, no nueve.
+- El usuario menciona nueve agentes; la configuración versionada inspeccionada no contiene nueve definiciones. Antes de afirmar que se ejecutaron nueve, hay que identificar y versionar los dos perfiles restantes o demostrar dónde están definidos.
+- Graphify/JCodeMunch indexan y ayudan a navegar el código, pero no garantizan que todas las llamadas de un símbolo renombrado se actualicen.
