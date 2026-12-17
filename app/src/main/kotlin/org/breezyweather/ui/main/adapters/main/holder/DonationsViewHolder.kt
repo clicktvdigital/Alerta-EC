@@ -26,7 +26,7 @@ import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
 import org.breezyweather.ui.common.widgets.NeonButton
 
-/** Invitación discreta bajo el primer pronóstico, nunca por encima de alertas. */
+/** Invitación voluntaria después de la información meteorológica prioritaria; accesible con D-pad. */
 class DonationsViewHolder(
     private val composeView: ComposeView,
 ) : AbstractMainViewHolder(composeView) {
@@ -66,6 +66,9 @@ class DonationsViewHolder(
         val expanded = rememberSaveable { mutableStateOf(false) }
         ElevatedCard(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            colors = androidx.compose.material3.CardDefaults.elevatedCardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+            ),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -77,7 +80,7 @@ class DonationsViewHolder(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Una aplicación gratuita para todos. Tu apoyo voluntario ayuda a seguir mejorándola.",
+                    text = "Proyecto ecuatoriano, independiente y gratuito. Tu aporte voluntario ayuda a mantener y mejorar ALERTA EC.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -86,11 +89,16 @@ class DonationsViewHolder(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
+                Text(
+                    text = "Aporte 100 % voluntario. No hay cobros automáticos y colaborar no cambia la prioridad de ninguna alerta.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 NeonButton(
                     onClick = { expanded.value = !expanded.value },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(if (expanded.value) "Ocultar opciones de apoyo ▲" else "Ver formas de colaborar ▼")
+                    Text(if (expanded.value) "Cerrar opciones de aporte ▲" else "Ver opciones para colaborar ▼")
                 }
                 if (expanded.value) {
                     Text(

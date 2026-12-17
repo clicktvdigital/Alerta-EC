@@ -202,9 +202,10 @@ class MainAdapter(
             if (showAlerts && alertsPosition == "bottom") {
                 mViewTypeList.add(ViewType.ALERT)
             }
-            // La información complementaria y los aportes quedan después de todas las tarjetas.
-            mViewTypeList.add(VIEW_TYPE_INAMHI_MAP)
+            // La colaboración aparece después de los pronósticos y alertas, antes del mapa complementario.
+            // Así gana visibilidad sin desplazar ni ocultar información meteorológica prioritaria.
             mViewTypeList.add(VIEW_TYPE_DONATIONS)
+            mViewTypeList.add(VIEW_TYPE_INAMHI_MAP)
             mViewTypeList.add(ViewType.FOOTER)
         }
         repeat(mViewTypeList.size) {
