@@ -6,6 +6,13 @@
 - Redacta en español los avances, explicaciones, preguntas, advertencias, resúmenes e informes.
 - Conserva en inglés únicamente nombres técnicos, rutas, comandos, APIs, identificadores, errores literales y texto de código cuando sea necesario.
 
+## 🧭 Rama canónica y continuidad
+
+- La única rama permanente de trabajo es `alerta-ec`. Skills, agentes, Graphify, JCodeMunch, Automator y documentación viven juntos en esa rama.
+- No crear ramas separadas para pruebas, skills, automatizadores, agentes o correcciones. Los APK de prueba y evidencias se generan como artefactos de CI.
+- Las Releases estables se identifican con tags versionados; no crear una rama `release` paralela.
+- Antes de trabajar, leer `CONTINUAR_AQUI.md` y `COORDINACION_MULTIAGENTE.md`. Ese documento es el punto de entrada compartido por Codex, Claude y Termux/Fish.
+
 ## Conservación y seguridad
 
 - Antes de modificar archivos, revisa el estado Git y conserva todos los cambios locales existentes.
@@ -64,4 +71,4 @@ Rules:
 
 Para cada solicitud de auditoría, mejora, corrección o preparación de actualización, leer `COORDINACION_MULTIAGENTE.md` y ejecutar `.agents/skills/alerta-ec-multiagent/SKILL.md`. Es obligatorio despachar en paralelo los siete agentes especializados de `.claude/agents/` o `.codex/agents/`; no reemplazarlos por un agente genérico ni dar por terminada la tarea si falta uno. Cada agente debe cargar los skills declarados en su configuración y registrar cuáles aplicó.
 
-Antes de leer fuentes, consultar Graphify y JCodeMunch. El diagnóstico inicial es de solo lectura; el agente principal consolida resultados y asigna archivos disjuntos para la implementación. La fase queda incompleta si no hay siete informes verificables. Android Automator se usa para pruebas ADB/UIAutomator cuando exista un dispositivo autorizado; nunca instalar ni modificar dispositivos sin autorización expresa.
+Antes de leer fuentes, consultar Graphify y JCodeMunch. El diagnóstico inicial es de solo lectura; el agente principal consolida resultados y asigna archivos disjuntos para la implementación. La fase queda incompleta si no hay siete informes verificables. Android Automator cloud se ejecuta mediante `.github/workflows/android-automator.yml`; la skill `.agents/skills/android-release-automator/SKILL.md` coordina la puerta de calidad. Android Automator ADB se usa para pruebas físicas cuando exista un dispositivo autorizado; nunca instalar ni modificar dispositivos sin autorización expresa.
