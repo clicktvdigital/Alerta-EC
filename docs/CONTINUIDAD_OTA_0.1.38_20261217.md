@@ -215,3 +215,11 @@ La continuidad del proyecto identifica como trabajo pendiente antes de 0.1.38: c
 ### Corrección de estado previo
 
 La afirmación anterior de que alerta-ec ya estaba preparada para recibir la OTA fue prematura. La rama estable es la destino de publicación, pero al momento de esta revisión conserva 0.1.37/code 139 y no contiene los 81 commits posteriores de testing. No promover ni publicar todavía.
+
+## Primera mejora funcional — iconografía de notificaciones — 2026-12-17
+
+- Se identificó una causa concreta del icono poco reconocible en la barra de estado: `AlertaEcNotificationAppearance.icon()` devolvía el mismo recurso de marca para todos los fenómenos, aunque ya existían vectores monocromáticos específicos.
+- Cambio preparado en `testing`: asignar iconos de lluvia, tormenta/ciclón, viento, inundación, deslizamiento, sismo, volcán, incendio y tsunami; mantener un icono meteorológico genérico para nieve, niebla y temperaturas extremas; usar la marca solo para eventos genéricos.
+- Se actualizó la prueba unitaria para verificar la correspondencia de los 17 fenómenos y que no falte ninguno.
+- Alcance deliberadamente acotado: no se cambian sonidos, canales, vibración, severidad, permisos ni reglas de notificación.
+- Estado: cambio enviado a validación cloud en el commit que registra esta entrada. No declarar aprobado hasta CI Kotlin/JVM y Android Automator; después revisar visualmente en Samsung y TV. No se ejecutó compilación en Termux.

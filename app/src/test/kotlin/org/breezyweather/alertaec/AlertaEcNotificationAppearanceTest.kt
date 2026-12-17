@@ -7,9 +7,29 @@ import org.junit.jupiter.api.Test
 
 class AlertaEcNotificationAppearanceTest {
     @Test
-    fun everyNotificationUsesTheBrandSmallIcon() {
-        AlertaEcPhenomenon.entries.forEach {
-            AlertaEcNotificationAppearance.icon(it) shouldBe R.drawable.ic_notification_alertaec
+    fun notificationSmallIconMatchesTheWeatherPhenomenon() {
+        val expected = mapOf(
+            AlertaEcPhenomenon.RAIN to R.drawable.ic_notification_rain,
+            AlertaEcPhenomenon.HEAVY_RAIN to R.drawable.ic_notification_rain,
+            AlertaEcPhenomenon.THUNDERSTORM to R.drawable.ic_notification_thunderstorm,
+            AlertaEcPhenomenon.TROPICAL_CYCLONE to R.drawable.ic_notification_thunderstorm,
+            AlertaEcPhenomenon.HAIL to R.drawable.ic_notification_weather,
+            AlertaEcPhenomenon.SNOW to R.drawable.ic_notification_weather,
+            AlertaEcPhenomenon.STRONG_WIND to R.drawable.ic_notification_wind,
+            AlertaEcPhenomenon.FLOOD to R.drawable.ic_notification_flood,
+            AlertaEcPhenomenon.LANDSLIDE to R.drawable.ic_notification_landslide,
+            AlertaEcPhenomenon.EARTHQUAKE to R.drawable.ic_notification_earthquake,
+            AlertaEcPhenomenon.VOLCANIC_ACTIVITY to R.drawable.ic_notification_volcano,
+            AlertaEcPhenomenon.WILDFIRE to R.drawable.ic_notification_wildfire,
+            AlertaEcPhenomenon.FOG to R.drawable.ic_notification_weather,
+            AlertaEcPhenomenon.EXTREME_HEAT to R.drawable.ic_notification_weather,
+            AlertaEcPhenomenon.EXTREME_COLD to R.drawable.ic_notification_weather,
+            AlertaEcPhenomenon.TSUNAMI to R.drawable.ic_notification_tsunami,
+            AlertaEcPhenomenon.OTHER to R.drawable.ic_notification_alertaec,
+        )
+        expected.size shouldBe AlertaEcPhenomenon.entries.size
+        expected.forEach { (phenomenon, icon) ->
+            AlertaEcNotificationAppearance.icon(phenomenon) shouldBe icon
         }
     }
 

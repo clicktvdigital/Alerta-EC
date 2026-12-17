@@ -121,10 +121,25 @@ internal object AlertaEcNotificationAppearance {
         (if (severity == AlertaEcSeverity.EMERGENCY) AlertaEcSoundProfile.CRITICAL else AlertaEcSoundProfile.forPhenomenon(phenomenon))
             ?.vibration ?: longArrayOf(0, 180)
 
+    /** Use a recognizable monochrome status-bar glyph for each supported phenomenon. */
     fun icon(phenomenon: AlertaEcPhenomenon): Int = when (phenomenon) {
-        // La barra de estado siempre usa la silueta de marca; la condición
-        // meteorológica se conserva en el contenido/largeIcon de la notificación.
-        else -> R.drawable.ic_notification_alertaec
+        AlertaEcPhenomenon.RAIN,
+        AlertaEcPhenomenon.HEAVY_RAIN -> R.drawable.ic_notification_rain
+        AlertaEcPhenomenon.THUNDERSTORM,
+        AlertaEcPhenomenon.TROPICAL_CYCLONE -> R.drawable.ic_notification_thunderstorm
+        AlertaEcPhenomenon.HAIL,
+        AlertaEcPhenomenon.SNOW -> R.drawable.ic_notification_weather
+        AlertaEcPhenomenon.STRONG_WIND -> R.drawable.ic_notification_wind
+        AlertaEcPhenomenon.FLOOD -> R.drawable.ic_notification_flood
+        AlertaEcPhenomenon.LANDSLIDE -> R.drawable.ic_notification_landslide
+        AlertaEcPhenomenon.EARTHQUAKE -> R.drawable.ic_notification_earthquake
+        AlertaEcPhenomenon.VOLCANIC_ACTIVITY -> R.drawable.ic_notification_volcano
+        AlertaEcPhenomenon.WILDFIRE -> R.drawable.ic_notification_wildfire
+        AlertaEcPhenomenon.FOG,
+        AlertaEcPhenomenon.EXTREME_HEAT,
+        AlertaEcPhenomenon.EXTREME_COLD -> R.drawable.ic_notification_weather
+        AlertaEcPhenomenon.TSUNAMI -> R.drawable.ic_notification_tsunami
+        AlertaEcPhenomenon.OTHER -> R.drawable.ic_notification_alertaec
     }
 }
 
