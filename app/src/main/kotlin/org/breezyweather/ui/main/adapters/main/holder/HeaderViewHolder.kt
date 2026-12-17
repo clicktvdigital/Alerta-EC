@@ -84,10 +84,15 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
 
         val temperatureUnit = SettingsManager.getInstance(context).getTemperatureUnit(context)
         location.weather?.current?.let { current ->
-            if (!current.weatherText.isNullOrEmpty()) {
+            val weatherDescription = org.breezyweather.alertaec.AlertaEcWeatherPresentation.currentConditionText(
+                location.countryCode,
+                current.weatherText,
+            )
+            if (!weatherDescription.isNullOrEmpty()) {
                 mWeatherText.visibility = View.VISIBLE
-                mWeatherText.text = current.weatherText
-                appendEcuadorSources(location, current.weatherText.orEmpty())
+                mWeatherText.text = weatherDescription
+                // This provider condition is not a local rain-gauge observation.
+                appendEcuadorSources(location, weatherDescription)
             } else {
                 mWeatherText.visibility = View.GONE
             }
