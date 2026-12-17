@@ -753,3 +753,10 @@ Estado: pistas procedurales implementadas e integradas; validación en dispositi
 - La documentacion historica de versiones anteriores se conserva. Verificar versionName/versionCode reales antes de cualquier publicacion. No cambiar applicationId ni firma. Flujo obligatorio: CI -> pruebas en dispositivo -> documentacion -> autorizacion expresa -> Release estable.
 
 <!-- ALERTA_EC_AUTO_END -->
+
+## Arquitectura y continuidad de ALERTA EC
+
+- [Plan maestro del proyecto](docs/alertaec/MASTER_PLAN.md)
+- [Informe de continuidad y estado tecnico](docs/validation/ALERTA_EC_CONTINUATION_REPORT.md)
+
+Consultar estos documentos antes de modificar el proyecto. Las compilaciones Android se realizan mediante GitHub Actions.
