@@ -73,6 +73,11 @@ for attempt in $(seq 1 60); do
   fi
   sleep 2
 done
+# ALERTA EC plays a first-run intro (video can last up to 30 s, plus logo holds).
+# Do not capture the intro and call it a Home/UI validation.
+echo "===== WAIT FOR FIRST-RUN INTRO TO FINISH ====="
+sleep 36
+
 if [[ -z "$process_id" ]]; then
   echo "===== APP START FAILURE DIAGNOSTICS ====="
   timeout 20 adb logcat -d -t 6000 > "$OUT/logcat-start-failure.txt" 2>&1 || true
@@ -85,11 +90,11 @@ fi
 echo "===== SCREENSHOT (BEST-EFFORT DIAGNOSTIC) ====="
 screenshot_status="PASS"
 if ensure_adb && timeout 35 adb exec-out screencap -p > "$OUT/screen.png" 2>"$OUT/screenshot-error.txt" && [[ -s "$OUT/screen.png" ]]; then
-  echo "PASS: screenshot saved."
+  echo "PASS: post-intro screenshot saved."
 else
-  screenshot_status="WARN_ADB_TRANSPORT"
-  echo "WARN: screenshot unavailable because emulator ADB transport was unstable." | tee "$OUT/screenshot-status.txt"
+  screenshot_status="FAIL"
   cat "$OUT/screenshot-error.txt" 2>/dev/null || true
+  fail "No se pudo capturar la pantalla posterior al arranque; no se acepta un smoke sin evidencia visual."
 fi
 
 echo "===== NATIVE UIAUTOMATOR CAPTURE (3 CONTROLLED ATTEMPTS) ====="
@@ -136,11 +141,14 @@ else
   echo "WARN: ADB unavailable for optional memory/logcat diagnostics." | tee "$OUT/diagnostics-status.txt"
 fi
 
-if [[ "$uiautomator_status" == "PASS" ]]; then
-  result="PASS"
-else
-  result="PASS_WITH_WARN"
+if [[ "$uiautomator_status" != "PASS" ]]; then
+  fail "UIAutomator no validó la jerarquía de ALERTA EC. No convertir una captura bloqueada o incompleta en PASS."
 fi
+if ! grep -Fq 'resource-id="com.clicktvdigital.alertaec:id/action_settings"' "$OUT/window.xml" ||
+   ! grep -Fq 'resource-id="com.clicktvdigital.alertaec:id/recycler_view"' "$OUT/window.xml"; then
+  fail "La pantalla principal no expuso los controles esperados después de finalizar la introducción."
+fi
+result="PASS"
 cat > "$OUT/smoke-summary.txt" <<EOF
 ANDROID AUTOMATOR CLOUD SMOKE: $result
 Package: $PACKAGE
