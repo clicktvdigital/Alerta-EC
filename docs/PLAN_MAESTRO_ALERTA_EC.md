@@ -75,7 +75,7 @@
 |---|---|---|---|---|
 | OPS-001 | P1 | REPORTADO | «Copy total» no entrega el informe recién generado y puede copiar una salida anterior. | Ordenar por ejecución/fecha, seleccionar el artefacto de la sesión actual, validar hash y contenido, y probar dos informes consecutivos distintos. |
 | OPS-002 | P1 | REPORTADO | Los comandos de Termux no siempre copian el resultado correcto al portapapeles. | Un helper común escribe archivo, verifica que exista/no esté vacío, copia ese path exacto y confirma resultado; fallback visible si falta Termux:API. |
-| OPS-003 | P1 | EN ANÁLISIS | Graphify update usa `--no-viz`, opción no soportada en la versión instalada. | Detectar opciones soportadas o ejecutar `graphify update .` sin la bandera inválida; conservar salida/exit code. |
+| OPS-003 | P1 | IMPLEMENTADO EN RAMA / PENDIENTE DE VALIDACIÓN | El orquestador usaba `--no-viz`, opción rechazada por la versión instalada. | Cambio en `3292c113`: usar `graphify update .` y `graphify .` sin flags adicionales. Falta ejecutar el orquestador en Termux, comprobar actualización del grafo, query y código de salida. |
 | OPS-004 | P1 | EN ANÁLISIS | JCodeMunch informa warning del parser C# de Tree-sitter en Termux. | Comprobar que Kotlin/Java/XML/Gradle requeridos estén indexados; warning no debe ocultar indexación incompleta. |
 | OPS-005 | P1 | PROPUESTO | Orquestador con agentes por dominio y contrato común de tareas. | Cada agente entrega hallazgos, archivos, evidencia, propuesta, riesgo y pruebas; coordinador resuelve conflictos y evita ediciones simultáneas. |
 | OPS-006 | P1 | PROPUESTO | Recomendaciones separadas de cambios automáticos. | Autocorrección solo para defectos aprobados y acotados; nuevas funciones requieren decisión del propietario. |
@@ -211,7 +211,7 @@ No permitir que dos agentes editen simultáneamente el mismo archivo. Usar anál
 3. Emitir recomendaciones priorizadas y estimación de coste/dependencias.
 4. Solicitar aprobación solo para nuevas funciones, pagos y cambios de privacidad.
 
-## 9. Registro de decisiones
+### Cambio inicial en rama de trabajo — 2026-12-17\n\n- `scripts/alerta_ec_autonomous.py`: retiradas las opciones Graphify `--no-viz` y `--code-only` tanto de actualización como de creación inicial. Se usa la sintaxis documentada en README (`graphify update .`).\n- Commit: `3292c113dc5234f8551e28ac755619b40f1e0239`.\n- **No validado en Termux:** no declarar OPS-003 resuelto hasta ejecutar el script y comprobar Graphify update/query, JCodeMunch y los validadores.\n\n## 9. Registro de decisiones
 
 | Fecha | Decisión | Estado |
 |---|---|---|
