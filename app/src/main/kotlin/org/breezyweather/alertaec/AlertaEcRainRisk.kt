@@ -23,8 +23,7 @@ object AlertaEcRainRisk {
         val probabilityPercent: Int? = null,
         val forecastMm3h: Double? = null,
         val rainingWithinMinutes: Int? = null,
-        // EPMAPS CLIMATICA currently returns an accumulation over QuitoRainGauges.WINDOW_HOURS (2 h).
-        val measuredLastHourMm: Double? = null,
+        val measuredLastTwoHoursMm: Double? = null,
         val inamhi3hMm: Double? = null,
         val communityReports: Int = 0,
     )
@@ -50,12 +49,11 @@ object AlertaEcRainRisk {
             score += min(it / 20.0, 1.0) * 30.0
             if (it > 0.0) reasons += String.format(es, "Pronóstico: %.1f mm en 3 h", it)
         }
-        // The minute-by-minute provider supplies only the next hour. Ignore negative or out-of-window values.
         inputs.rainingWithinMinutes?.takeIf { it in 0..60 }?.let {
             score += if (it <= 5) 10.0 else 5.0
             reasons += if (it <= 5) "Lluvia ahora o en minutos (minuto a minuto)" else "Lluvia en ~$it min"
         }
-        inputs.measuredLastHourMm?.takeIf { it.isFinite() && it >= 0.0 }?.let {
+        inputs.measuredLastTwoHoursMm?.takeIf { it.isFinite() && it >= 0.0 }?.let {
             score += min(it / 10.0, 1.0) * 20.0
             reasons += if (it > 0.0) String.format(es, "Pluviómetro EPMAPS: %.1f mm en las últimas 2 horas", it)
             else "Pluviómetro EPMAPS: sin lluvia medida en las últimas 2 horas"
