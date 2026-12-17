@@ -23,3 +23,14 @@ Cuando el usuario solicite auditar, mejorar, corregir o preparar una actualizaci
 12. No cambies package, firma, keystore, secretos ni versionCode; no publiques ni instales Release sin autorización expresa.
 
 Entrega una tabla con los nueve perfiles, skills efectivamente cargados, archivos/símbolos revisados, hallazgos, pruebas y estado. Nunca afirmes que un agente o skill trabajó si no existe evidencia de ejecución.
+
+
+## Continuación, no reinicio
+
+Antes de ejecutar el ciclo:
+- Lee `docs/CONTINUAR_AQUI.md`, `AGENTS.md` y `COORDINACION_MULTIAGENTE.md`.
+- Comprueba rama, HEAD, árbol de trabajo, PR y CI del commit actual.
+- Retoma el pendiente documentado; no rehagas pasos que ya tienen evidencia.
+- No borres ni sobrescribas cambios locales o archivos no versionados.
+- Al cerrar, añade a la bitácora el commit, informes, pruebas, resultados y siguiente acción.
+- Mantén las nueve definiciones Claude y las nueve definiciones Codex sincronizadas.

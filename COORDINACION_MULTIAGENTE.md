@@ -55,3 +55,16 @@ El motor no modifica código de producción por sí solo, no ejecuta ADB físico
 - Estos nueve perfiles son auditorías deterministas locales, no nueve procesos LLM autónomos. Los agentes LLM de Claude/Codex son una capa distinta y requieren evidencia de ejecución.
 - Los perfiles del script no son procesos LLM autónomos: revisan estructura, cargan archivos de skills y ejecutan comprobaciones estáticas. Leer un archivo SKILL.md no equivale a ejecutar todo el procedimiento del skill.
 - Ningún perfil estático garantiza detectar errores de compilación semánticos. La puerta obligatoria para Kotlin es el validador global + compilación/tests en GitHub Actions.
+
+
+## Continuidad de sesión compartida (obligatoria)
+
+Claude, Codex, ChatGPT y Termux/Fish comparten el historial técnico versionado. No se inicia una tarea desde cero al cambiar de herramienta.
+
+- Punto de entrada único: `docs/CONTINUAR_AQUI.md`.
+- Leer también `AGENTS.md` y esta coordinación antes de actuar.
+- Confirmar rama, HEAD, estado Git, PR y workflows del commit actual antes de editar.
+- Conservar archivos sin seguimiento y cambios locales; nunca ejecutar `reset --hard`, `clean -fd`, checkout destructivo o reclonado como solución automática.
+- Retomar primero el siguiente paso exacto documentado, evitando repetir tareas ya validadas.
+- Actualizar la bitácora al cerrar cada bloque de trabajo, con evidencia y estado pendiente.
+- Los perfiles de Claude y Codex deben permanecer sincronizados: nueve definiciones Claude y nueve TOML Codex con los mismos nombres y límites.

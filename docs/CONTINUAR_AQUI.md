@@ -1762,3 +1762,33 @@ Esto mantiene independiente el CI principal del Automator, pero cada uno cancela
 - Los perfiles deben reportar hallazgos con evidencia, impacto, opciones de solución y pruebas sugeridas. El integrador elige la solución con mejor balance entre seguridad, mantenimiento y experiencia.
 
 **Próxima puerta:** ejecutar el orquestador, comprobar nueve informes individuales y revisar CI/Automator del commit. No instalar APK hasta obtener PASS.
+
+
+## PUNTO DE CONTINUIDAD COMPARTIDO — Claude / Codex / ChatGPT
+
+**Regla:** al cambiar de asistente o dispositivo, continuar el trabajo existente. No empezar desde cero ni pedir al usuario que vuelva a explicar el proyecto.
+
+### Estado base confirmado
+- Repositorio: `clicktvdigital/Alerta-EC`.
+- Rama de trabajo actual: `work/continuidad-y-graphify-20261217`.
+- Commit base de sincronización de perfiles: `14436abcb40dcc9a825645e75240d17956c0121b`.
+- PR: #12.
+- Nueve perfiles deterministas definidos en `.claude/agents/` y en `scripts/alerta_ec_autonomous.py`.
+- Los dos perfiles añadidos son `data-territorial-specialist` y `performance-reliability-specialist`.
+- En el último inventario, Claude tenía nueve definiciones, pero Codex todavía tenía siete TOML. La tarea siguiente es crear los dos TOML faltantes y verificar que haya exactamente nueve en ambos directorios.
+- Los nueve perfiles deterministas no son nueve agentes LLM. Distinguir perfiles estáticos, agentes LLM realmente ejecutados y skills efectivamente utilizados.
+
+### Protocolo al abrir una sesión nueva
+1. Leer este documento, `AGENTS.md` y `COORDINACION_MULTIAGENTE.md`.
+2. Consultar GitHub: rama/HEAD, estado de PR #12, commits recientes y últimos runs de CI/Android Automator.
+3. Revisar cambios locales y no versionados sin borrarlos ni ocultarlos.
+4. Identificar el último paso incompleto y continuar desde ahí.
+5. No repetir builds o pruebas exitosas del mismo commit; comprobar primero si siguen siendo válidas.
+6. No usar SDK Android en Termux: compilación y pruebas Android se hacen en GitHub Actions. Termux se usa para Git, scripts compatibles y ADB autorizado.
+7. Al cerrar, actualizar esta sección con el nuevo commit, pruebas y siguiente acción.
+
+### Pendiente inmediato
+- Añadir `.codex/agents/data-territorial-specialist.toml` y `.codex/agents/performance-reliability-specialist.toml`.
+- Confirmar sincronización 9/9 entre Claude y Codex.
+- Verificar CI y Android Release Automator del commit más reciente. No confundir un run cancelado por concurrencia con una falla de código.
+- No instalar APK en Samsung o Android TV hasta que el run actual termine y el artefacto corresponda al commit validado.
