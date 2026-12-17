@@ -138,3 +138,30 @@ El script `scripts/cleanup-obsolete-branches.fish` fue corregido en commit `875f
 ### CI
 
 La validación CI `50169296569` y Automator `50169296639` terminaron SUCCESS para el HEAD `028b40ad2`. El commit `875fcc6` modifica únicamente el inventario del script de limpieza; esperar validación del HEAD nuevo antes de ejecutar la limpieza.
+
+
+## Incidencia de Termux y regla permanente de operación — 2026-12-17 17:45 Ecuador
+
+### Diagnóstico
+- En Termux, `git status --short` mostró únicamente `?? tools/agent-skill-sources/`.
+- `git diff --name-status` y `git diff --cached --name-status` no mostraron cambios rastreados.
+- `git rev-list --left-right --count origin/testing...testing` devolvió `0 0`.
+- Por tanto, el bloqueo de la limpieza era un falso positivo del chequeo Fish de estado, no una modificación rastreada ni un desajuste de rama.
+- Se corrigió el script en el commit `a750d4dd208ee19dd6bdc0788fb97bf3fbfe4035`: ahora usa `git diff --quiet` y `git diff --cached --quiet` por separado, y conserva intactos los archivos no rastreados.
+
+### Regla operativa permanente: nube primero
+- El teléfono/Termux es únicamente terminal ligera de control, Git y ADB; no compilar APK, no instalar SDK/NDK/Gradle localmente ni descargar dependencias pesadas al almacenamiento del teléfono.
+- Las compilaciones, pruebas, análisis, generación de APK/AAB y artefactos se ejecutan en GitHub Actions/infraestructura cloud con SDK disponible en la nube.
+- En el dispositivo solo se mantienen herramientas esenciales y se usa ADB para instalar/verificar artefactos generados en la nube.
+- Antes de pedir trabajo al usuario, revisar esta bitácora y el estado real del repositorio; no pedir que repita contexto ni reconstruir auditorías ya registradas.
+
+### Regla de salida Termux
+- Todo comando de diagnóstico/operación entregado al usuario debe venir como un bloque único Fish, completo y pegable, con salida visible y copia automática: `begin ... end 2>&1 | tee /dev/tty | termux-clipboard-set`.
+- No enviar secuencias de líneas que requieran pegar una por una ni instrucciones ambiguas para “añadir al final”.
+- La copia se ejecuta al finalizar el bloque; verificar que `termux-api` y `termux-clipboard-set` estén disponibles si el comando informa que no puede copiar.
+
+### Estado tras la corrección
+- Rama de trabajo: `testing`.
+- Los cambios locales rastreados están limpios según las comprobaciones aportadas por Termux.
+- `tools/agent-skill-sources/` permanece como contenido no rastreado y debe conservarse.
+- Limpieza remota aún no ejecutada. Revalidar CI del commit `a750d4d`, actualizar Termux y correr simulación antes de autorizar borrado de las 13 ramas listadas en esta auditoría.
