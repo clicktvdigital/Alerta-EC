@@ -4,15 +4,15 @@
 
 - Rama canónica única: `alerta-ec`.
 - No crear ramas para separar skills, agentes, pruebas, automatizadores o tareas.
-- Los siete agentes, todas las skills, Graphify, JCodeMunch, Android Automator, Appium, Maestro y documentos permanecen juntos en `alerta-ec`.
+- Los siete perfiles deterministas, todas las skills, Graphify, JCodeMunch, Android Automator, Appium, Maestro y documentos permanecen juntos en `alerta-ec`.
 - Las pruebas se ejecutan en GitHub Actions y generan artefactos temporales. No requieren ramas permanentes.
 - La Release se identifica mediante tags `vMAJOR.MINOR.PATCH`; no mantener una rama release separada.
 - Solo crear una rama temporal si el usuario lo pide expresamente y documentar su cierre; por defecto trabajar directamente en `alerta-ec` con cambios pequeños y reversibles.
 
 ## Objetivo
-Ejecutar los siete agentes especializados en cada ciclo de mejora, con skills concretos, contexto compartido de Graphify y jCodeMunch, y un único integrador responsable de resolver conflictos. No crear ramas de desarrollo paralelas ni aplicaciones duplicadas.
+Ejecutar los siete perfiles especializados en cada ciclo de mejora, con skills concretos, contexto compartido de Graphify y jCodeMunch, y un único integrador responsable de resolver conflictos. No crear ramas de desarrollo paralelas ni aplicaciones duplicadas.
 
-## Agentes obligatorios
+## Perfiles obligatorios
 1. Android Architect — `.claude/agents/android-architect.md` / `.codex/agents/android-architect.toml`.
 2. UI/UX Design Engineer — `.claude/agents/ui-ux-engineer.md` / `.codex/agents/ui-ux-engineer.toml`.
 3. Android TV Specialist — `.claude/agents/android-tv-specialist.md` / `.codex/agents/android-tv-specialist.toml`.
@@ -43,6 +43,13 @@ Cada agente entrega un informe con severidad, ruta, símbolo, evidencia, impacto
 ## Ejecución autónoma sin proveedores LLM
 Los siete roles se ejecutan como perfiles de auditoría determinista mediante `scripts/alerta_ec_autonomous.py`, invocado por `fish scripts/alerta-ec-multiagent.fish`. No requieren Claude Code, Codex CLI, API keys ni autenticación de terceros. Cada perfil lee su definición de `.claude/agents/`, carga los skills declarados que estén disponibles y genera un informe individual con evidencias y límites.
 
-Graphify y JCodeMunch son analizadores opcionales, no agentes LLM. Si faltan o fallan, se registra WARN y continúa el análisis estático y las validaciones disponibles. Los perfiles deterministas no deben presentarse como modelos de IA ni como sustitutos de revisión humana. La ausencia de un skill se informa, pero no bloquea los otros perfiles.
+Graphify y JCodeMunch son analizadores opcionales, no agentes LLM. Si faltan o fallan, se registra WARN y continúa el análisis estático y las validaciones disponibles. Los perfiles deterministas no deben presentarse como agentes LLM ni como sustitutos de revisión humana. La ausencia de un skill se informa, pero no bloquea los otros perfiles.
 
 El motor no modifica código de producción por sí solo, no ejecuta ADB físico, no instala APK, no cambia package/firma/secretos/versionCode y no publica Releases. Las pruebas físicas se ejecutan por separado con ADB y un serial explícito. La compilación y el APK de prueba se obtienen mediante GitHub Actions.
+
+
+## Límite verificado de la configuración actual
+- En esta rama hay **7 definiciones versionadas** en `.claude/agents/`, 7 roles en `scripts/alerta_ec_autonomous.py` y 7 informes deterministas en cada ejecución.
+- No hay evidencia en el repositorio de nueve agentes ejecutables. Si hay dos agentes adicionales en una instalación local, deben identificarse y versionarse antes de afirmar que CI los ejecutó.
+- Los perfiles del script no son procesos LLM autónomos: revisan estructura, cargan archivos de skills y ejecutan comprobaciones estáticas. Leer un archivo SKILL.md no equivale a ejecutar todo el procedimiento del skill.
+- Ningún perfil estático garantiza detectar errores de compilación semánticos. La puerta obligatoria para Kotlin es el validador global + compilación/tests en GitHub Actions.
