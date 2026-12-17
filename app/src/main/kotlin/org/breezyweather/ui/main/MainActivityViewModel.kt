@@ -471,6 +471,30 @@ class MainActivityViewModel @Inject constructor(
         _loading.value = false
     }
 
+    /** Checks the OTA manifest once per day when the app enters the foreground and queues a verified download. */
+    fun checkAppUpdatesOnLaunch() {
+        val context = getApplication<Application>()
+        if (BuildConfig.FLAVOR == "freenet" ||
+            !SettingsManager.getInstance(context).isAppUpdateCheckEnabled
+        ) return
+
+        viewModelScope.launchIO {
+            try {
+                when (val result = updateChecker.checkForUpdate(context, forceCheck = false)) {
+                    is org.breezyweather.background.updater.interactor.GetApplicationRelease.Result.NewUpdate -> {
+                        org.breezyweather.background.updater.AppUpdateDownloadWorker.enqueue(
+                            context,
+                            result.release
+                        )
+                    }
+                    else -> Unit
+                }
+            } catch (error: Exception) {
+                android.util.Log.w("AlertaEcUpdater", "No se pudo comprobar/descargar la actualización", error)
+            }
+        }
+    }
+
     fun checkToUpdate() {
         checkToUpdateCurrentLocation()
     }
