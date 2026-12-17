@@ -229,3 +229,29 @@ No permitir que dos agentes editen simultáneamente el mismo archivo. Usar anál
 - Documentación pública de Amaru indicada en la sección 4.
 
 **Este documento es una cartera inicial basada en la evidencia disponible. No representa una auditoría completa del código ni afirma que los cambios funcionales estén implementados.**
+
+
+## Actualización de trabajo — 2026-12-17 (Amaru + primera corrección meteorológica)
+
+### Benchmark Amaru ampliado
+- Se amplió `docs/replica/recon-amaruapp.md` con revisión pública actualizada de mapa/capas, ficha de punto, niveles 0–100, reportes, seguimiento de zonas, rutas, apagones y asistente.
+- Fuentes consultadas: `https://amaruapp.com/app`, `/info.php`, `/como-medimos`, ficha Google Play y artículo de Primicias.
+- Diferencias clave detectadas: ALERTA EC ya dispone de `AlertaEcRainRisk`, capas GOES/INAMHI, selección de pluviómetros, reportes y reseñas en cliente; faltan validar integración real y UX. El riesgo actual no integra expresamente terreno/ríos/tormentas/marea y los reportes no aportan confianza/corroboración al índice. Rutas seguras y cortes no están verificados como funciones implementadas.
+- No se va a copiar código, marca, textos, recursos ni endpoints privados de Amaru. No se añade Gemini API ni asistente de pago. Pagos/donaciones quedan sujetos a autorización expresa.
+
+### Primera corrección funcional en revisión
+- Hallazgo: en la cabecera de Ecuador se mostraba directamente `current.weatherText` (por ejemplo «Lluvia») junto a la medición EPMAPS, lo que podía hacer parecer que la palabra era una medición local. La estación a 1,4 km es una observación puntual, no una medición del domicilio.
+- Cambio: nuevo helper `AlertaEcWeatherPresentation.currentConditionText`; en Ecuador antepone «Condición informada por el proveedor:» al texto meteorológico. Los demás países conservan el texto original.
+- Pruebas JVM añadidas: Ecuador, otros países y texto vacío.
+- Archivos: `app/src/main/kotlin/org/breezyweather/alertaec/AlertaEcWeatherPresentation.kt`, `app/src/main/kotlin/org/breezyweather/ui/main/adapters/main/holder/HeaderViewHolder.kt`, `app/src/test/kotlin/org/breezyweather/alertaec/AlertaEcWeatherPresentationTest.kt`.
+- Commits de la rama de trabajo: `0185d3d72b752047ee9d6455e087120e296deff1`, `2ba71b367d4ba291990368db92f425842a2b9462`, `1551194d3358b477f266636298724a9a50cafd28`.
+- Estado: código y prueba escritos en rama del PR; **pendiente de CI/compilación y validación en TV/celular**. No está resuelto hasta pasar esas pruebas.
+
+### Siguiente tanda obligatoria
+1. Ejecutar CI del PR y corregir cualquier fallo hasta obtener verde; no crear builds/release manuales.
+2. Revisar el flujo de tarjeta meteorológica completo: condición del proveedor, medición EPMAPS, pronóstico minutely/hourly, INAMHI, score y explicaciones. Agregar tests para cero, dato ausente, dato vencido y lluvia prevista sin observación actual.
+3. Reproducir y corregir DPAD/OK/Back en botones de mapa, comunidad, reportes, evidencias, apoyo, mover abajo y cerrar tarjeta.
+4. Auditar el índice `AlertaEcRainRisk`: pesos, doble conteo, calidad/antigüedad y confianza de reportes. No agregar terreno/ríos hasta identificar fuentes y cobertura verificables.
+5. Auditar los reportes comunitarios y RLS antes de adjuntos multimedia o confirmaciones.
+6. Mantener pagos, rutas, apagones y cualquier IA de pago como propuestas; no integrar sin aprobación.
+
