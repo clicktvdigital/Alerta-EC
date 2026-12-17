@@ -300,3 +300,46 @@ No permitir que dos agentes editen simultáneamente el mismo archivo. Usar anál
 - POI-003 P1: bomberos, SNGR, refugios y atención de emergencia por fuentes oficiales GAD/institución.
 - MAP-001 P1: Overpass/OSM como complemento, caché, atribución y límites.
 - ROUTE-001 P2: OSRM propio/proveedor; no llamar “ruta segura” hasta cruzar riesgos por segmento.
+
+
+## 12. Ejecución real y nuevos hallazgos — sesión 2026-12-17
+
+### Cambios de código realizados (pendientes de CI)
+- `AlertaEcRainRisk.Inputs.measuredLastTwoHoursMm` sustituye el nombre ambiguo `measuredLastHourMm`.
+- `QuitoRainGauges.Reading.accumulatedTwoHoursMm` y `QuitoRainGauges.lastTwoHours()` sustituyen nombres que afirmaban una hora cuando el formulario consulta dos.
+- `RainNowViewHolder` y `HeaderViewHolder` actualizados para presentar el periodo de 2 horas.
+- Validación de `rainingWithinMinutes` solo entre 0 y 60.
+- Pruebas actualizadas para el nuevo campo y periodo real.
+- Ventana horaria de pronóstico ajustada para no sumar timestamps anteriores a `now`; falta validar si el proveedor fecha cada bucket por inicio o fin y cómo representa acumulación. No considerar calibrado hasta resolver WX-007.
+- Commits de código: 764d046, 0c44c07, 6c07de9, 17262e8, 7bca920.
+- Estado CI observado para 7bca920: Verificación continua #310 (50140237371) y Android Release Automator #49 (50140237432), ambos IN_PROGRESS al momento de documentar. Consultar conclusión real antes de integrar.
+
+### Nuevos problemas del sistema comunitario
+- `RainNowViewHolder` cuenta todo reporte cuyo category no sea “Error de aplicación”. Esto significa que categorías no meteorológicas pueden aumentar el índice de lluvia.
+- `AlertaEcCommunity.recentReports()` usa un rectángulo de ±0.5 grados (aprox. 55 km) y máximo 30 resultados, no un radio geodésico. Coordenadas opcionales también requieren validación.
+- WX-008: crear clasificador explícito de categorías relacionadas con lluvia, inundación/anegamiento, crecida de río y deslizamiento; categorías no relacionadas no suman riesgo.
+- WX-009: usar bounding box como pre-filtro eficiente y después distancia geodésica real configurable; ordenar por distancia y antigüedad.
+- WX-010: reportes sin coordenadas válidas no suman riesgo local. Mostrar reportes regionales por separado, si se decide, sin incorporarlos al índice del punto.
+
+### Investigación AMARU y diseño de producto
+- Sitio y mapa público muestran capas NASA, alertas, calles con agua, radar/rayos, reportes, ciudades, centrales y ríos; también flujo de reporte en mapa con foto/gravedad y explicación del índice: https://amaruapp.com/app .
+- Sitio describe mapa de impacto, ríos vigilados, seguimiento de ubicaciones, avisos por zona, alertas de ruta y asistente: https://amaruapp.com/ .
+- Google Play describe mapa de riesgo, pronóstico horario, ubicaciones seguidas, notificaciones y reportes fotográficos: https://play.google.com/store/apps/details?id=ec.bonsai.amaru .
+- Fuentes mencionadas públicamente por reportajes: Google Flood Forecasting, RainViewer, Open-Meteo, OpenStreetMap y CARTO. No asumir endpoints o convenios privados de Amaru; implementar conectores propios con licencias y pruebas.
+- MAP-002: estudiar conceptos y flujos de usuario, no copiar código, marca, textos ni recursos propietarios.
+
+### Parroquia eclesiástica y código postal
+- Conferencia Episcopal Ecuatoriana enumera jurisdicciones eclesiásticas: https://www.conferenciaepiscopal.ec/ .
+- Arquidiócesis de Quito mantiene directorio de parroquias y vicarías: https://arquidiocesisdequito.com.ec/parroquias.html .
+- Diócesis de Santo Domingo mantiene parroquias por zonas pastorales con dirección/teléfono: https://diocesisdestodgo.org/parroquias-2/ .
+- GEO-011: no se identificó API nacional unificada de parroquias eclesiásticas; construir catálogo verificable por diócesis y mantenerlo separado de parroquia civil.
+- Portal oficial de código postal explica consulta con provincia, cantón, calle principal/localidad e intersección: https://www.codigopostal.gob.ec/html/ayuda.html . No se verificó API pública documentada; GEO-009 sigue pendiente de endpoint oficial o integración asistida.
+
+### Próxima prioridad de ingeniería
+1. Cerrar CI y revisar logs; corregir únicamente fallos reales.
+2. Corregir filtro de reportes comunitarios y radio geodésico.
+3. Validar ventanas de forecast por semántica del proveedor.
+4. Inventariar GetCapabilities de INAMHI y descargar metadatos de capas relevantes.
+5. Construir primer adaptador de elevación con caché y condiciones de uso.
+6. Procesar datasets oficiales IEDG de salud/educación y límites administrativos, con CRS, hash, licencia y fecha.
+7. Probar en Samsung y TV mediante APK de Actions.
