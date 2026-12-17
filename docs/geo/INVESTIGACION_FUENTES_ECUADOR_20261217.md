@@ -79,3 +79,28 @@ Ampliar ALERTA EC a una plataforma territorial ecuatoriana: provincia, cantón, 
 - OSRM demo policy: https://github.com/Project-OSRM/osrm-backend/wiki/Demo-server
 
 **Conclusión:** se identificaron fuentes oficiales y servicios abiertos candidatos. Ningún dataset se declara descargado o integrado todavía. La primera implementación debe corregir EPMAPS y reportes comunitarios, y construir el modelo territorial reutilizable.
+
+## Actualización de investigación — 2026-12-17: AMARU, parroquias eclesiásticas y Overpass
+
+### AMARU: funciones públicas observadas para análisis comparativo
+- Web app pública: https://amaruapp.com/app . Se observan capas para satélites NASA, alertas, calles con agua, radar/rayos, reportes, ciudades, centrales y ríos; permite reportar en un punto con foto y gravedad, muestra niveles y explicación del índice.
+- Página pública: https://amaruapp.com/ . Describe mapa de impacto, lluvia/pronóstico, ríos vigilados, reportes ciudadanos, avisos de zonas seguidas, alertas por ruta y asistente conversacional.
+- Google Play: https://play.google.com/store/apps/details?id=ec.bonsai.amaru . La ficha pública describe mapa de riesgo, consulta horaria, seguimiento de ubicaciones, notificaciones al subir el riesgo y reportes con foto.
+- Reportaje Primicias: https://www.primicias.ec/ciencia-tecnologia/lluvias-inundaciones-ecuador-guayaquil-amaru-aplicacion-alertas-135827/ . Describe uso de Google Flood Forecasting, RainViewer, Open-Meteo, OpenStreetMap y CARTO como algunas fuentes, y aclara que Amaru no es fuente oficial.
+- Reportaje Teleamazonas: https://www.teleamazonas.com/tendencias/entretenimiento/tecnologia/amaru-quienes-son-creadores-plataforma-alerta-sobre-lluvias-e-inundaciones-135295/ . Describe integración de datos satelitales, meteorológicos, geográficos y reportes ciudadanos.
+- Decisión ALERTA EC: estudiar conceptos, capas, flujos, accesibilidad, explicación del riesgo, seguimiento de puntos y ruta. No copiar código privado, marca, textos, recursos gráficos ni diseño propietario. Construir UI y backend propios con atribución/licencias de las fuentes.
+
+### Parroquias eclesiásticas
+- La Conferencia Episcopal Ecuatoriana publica el listado de jurisdicciones eclesiásticas: https://www.conferenciaepiscopal.ec/ .
+- Arquidiócesis de Quito publica un directorio de parroquias y vicarías territoriales: https://arquidiocesisdequito.com.ec/parroquias.html .
+- Diócesis de Santo Domingo publica parroquias organizadas por zonas pastorales con direcciones/teléfonos: https://diocesisdestodgo.org/parroquias-2/ .
+- Arquidiócesis de Guayaquil publica información de parroquias y vicarías: https://arquidiocesisdeguayaquil.org.ec/ .
+- Decisión: no existe evidencia de una API nacional abierta unificada. Crear catálogo normalizado por jurisdicción, extraer solo información pública autorizada, conservar fuente y fecha, permitir corrección manual y geocodificar dirección de cada templo/parroquia con verificación. No inferir parroquia eclesiástica a partir de límites civiles. Primero prototipo de Quito con fuente oficial de la Arquidiócesis y luego ampliar diócesis.
+
+### Código postal
+- Ayuda oficial del portal: https://www.codigopostal.gob.ec/html/ayuda.html . El flujo documentado exige provincia, cantón, calle principal/localidad y calle de intersección antes de entregar código postal. La página consultada no documenta una API pública.
+- Decisión: mantener la búsqueda oficial asistida hasta confirmar endpoint/permiso de integración. No inventar API ni usar scraping frágil del formulario. Un punto GPS por sí solo podría no determinar código postal con exactitud en zonas de límite; solicitar dirección/localidad cuando el proveedor lo requiera.
+
+### Overpass
+- Referencia de instancias públicas y límites: https://wiki.openstreetmap.org/wiki/Overpass_API .
+- No existe garantía general de “API gratuita ilimitada” para producción en instancias comunitarias. Para cargas pequeñas, cachear y limitar consultas; para cobertura nacional o muchos usuarios, descargar extracto OSM de Ecuador y autoalojar Overpass/servicio de consulta, o contratar proveedor con SLA.
