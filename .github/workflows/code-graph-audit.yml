@@ -9,6 +9,8 @@ on:
       - ".agents/skills/**"
       - ".claude/agents/**"
       - ".codex/agents/**"
+      - ".codex/config.toml"
+      - "scripts/alerta-ec-multiagent.fish"
       - "AGENTS.md"
       - "COORDINACION_MULTIAGENTE.md"
       - ".github/workflows/code-graph-audit.yml"
@@ -39,7 +41,7 @@ jobs:
       - name: Instalar Graphifyy y JCodeMunch
         run: |
           python -m pip install --upgrade pip setuptools wheel
-          pip install --no-cache-dir graphifyy jcodemunch-mcp
+          pip install --no-cache-dir "graphifyy[sql,solidity]" jcodemunch-mcp
           graphify --version
           jcodemunch-mcp --version
 
