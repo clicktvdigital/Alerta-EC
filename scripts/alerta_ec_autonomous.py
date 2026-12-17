@@ -134,7 +134,7 @@ def main():
     for p in reports: md.append(f"- **{p['title']} ({p['id']}):** {p['status']}; {p['files_matched']} rutas; skills leídos: {len(p['skills_loaded'])}. Informe: `{p['id']}.md`")
     md += ["","## Validaciones"]
     for k,v in validations.items(): md.append(f"- **{k}:** {'PASS' if v['ok'] else 'FAIL / NOT RUN'} (código {v['code']})")
-    md += ["","## Seguridad y límites","- No se modificó código de la aplicación ni se ejecutó ADB sobre dispositivos físicos.","- No se instalaron APK, no se publicaron Releases y no se cambiaron package, firma, secretos o versionCode.","- Los perfiles son auditorías deterministas, no siete modelos LLM. Graphify/JCodeMunch son herramientas de análisis, no agentes.","- Para validar el teléfono, usar el APK Debug generado por GitHub Actions y la sesión ADB local autorizada."]
+    md += ["","## Seguridad y límites","- No se modificó código de la aplicación ni se ejecutó ADB sobre dispositivos físicos.","- No se instalaron APK, no se publicaron Releases y no se cambiaron package, firma, secretos o versionCode.","- Los nueve perfiles son auditorías deterministas; no son modelos LLM. Graphify/JCodeMunch son herramientas de análisis, no agentes.","- Para validar el teléfono, usar el APK Debug generado por GitHub Actions y la sesión ADB local autorizada."]
     (out/"informe-multiagente.md").write_text("\n".join(md)+"\n",encoding="utf-8")
     print("\n".join(md))
     print(f"\nINFORMES: {out}")

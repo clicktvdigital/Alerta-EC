@@ -1775,7 +1775,7 @@ Esto mantiene independiente el CI principal del Automator, pero cada uno cancela
 - PR: #12.
 - Nueve perfiles deterministas definidos en `.claude/agents/` y en `scripts/alerta_ec_autonomous.py`.
 - Los dos perfiles añadidos son `data-territorial-specialist` y `performance-reliability-specialist`.
-- En el último inventario, Claude tenía nueve definiciones, pero Codex todavía tenía siete TOML. La tarea siguiente es crear los dos TOML faltantes y verificar que haya exactamente nueve en ambos directorios.
+- Sincronización completada: hay nueve definiciones Claude y nueve TOML Codex, con los mismos nombres. Se verificó también que el orquestador declara nueve roles.
 - Los nueve perfiles deterministas no son nueve agentes LLM. Distinguir perfiles estáticos, agentes LLM realmente ejecutados y skills efectivamente utilizados.
 
 ### Protocolo al abrir una sesión nueva
@@ -1788,7 +1788,16 @@ Esto mantiene independiente el CI principal del Automator, pero cada uno cancela
 7. Al cerrar, actualizar esta sección con el nuevo commit, pruebas y siguiente acción.
 
 ### Pendiente inmediato
-- Añadir `.codex/agents/data-territorial-specialist.toml` y `.codex/agents/performance-reliability-specialist.toml`.
-- Confirmar sincronización 9/9 entre Claude y Codex.
-- Verificar CI y Android Release Automator del commit más reciente. No confundir un run cancelado por concurrencia con una falla de código.
+- Sincronización Claude/Codex 9/9 completada y verificada.
+- Los runs 50147153288 y 50147153296 pertenecen al commit anterior 14436ab, no validan el nuevo commit de continuidad 29d29aa. Deben considerarse históricos para esta última tanda.
+- Pendiente: conseguir una ejecución CI y Android Release Automator asociada al HEAD actual 29d29aa y esperar sus resultados antes de instalar APK.
 - No instalar APK en Samsung o Android TV hasta que el run actual termine y el artefacto corresponda al commit validado.
+
+
+### Actualización de continuidad — commit 29d29aa
+- Sincronización de perfiles completada: 9/9 archivos `.claude/agents/*.md`, 9/9 archivos `.codex/agents/*.toml` y 9/9 roles en el orquestador.
+- Añadidos TOML de datos territoriales y rendimiento/confiabilidad para Codex.
+- `AGENTS.md`, `COORDINACION_MULTIAGENTE.md` y la skill multiagente ahora obligan a leer el punto de continuidad, comprobar Git/PR/CI y retomar pendientes sin reiniciar ni borrar trabajo.
+- El commit `29d29aa56cfdfad85d9baa6771be3c89e4d3e258` es el nuevo HEAD de esta rama.
+- Los runs `50147153288` y `50147153296` ejecutan el commit anterior `14436ab`; no se deben presentar como validación del nuevo HEAD.
+- Próxima acción: revisar que GitHub Actions cree runs para el nuevo HEAD y comprobar ambos workflows hasta su resultado final.
