@@ -5,13 +5,13 @@ import argparse, datetime as dt, json, os, re, subprocess, sys
 from pathlib import Path
 
 ROLES = [
- ("android-architect", "Arquitectura Android", [r"app/src/main/.+\\.kt$", r"app/src/main/.+\\.java$", r"(^|/)build\\.gradle(\\.kts)?$", r"gradle/libs\\.versions\\.toml$"], ["android-autonomous-auditor","systematic-debugging","writing-plans","test-driven-development","agp-9-upgrade"]),
+ ("android-architect", "Arquitectura Android", [r"app/src/main/.+\.kt$", r"app/src/main/.+\.java$", r"(^|/)build\.gradle(\.kts)?$", r"gradle/libs\.versions\.toml$"], ["android-autonomous-auditor","systematic-debugging","writing-plans","test-driven-development","agp-9-upgrade"]),
  ("ui-ux-engineer", "Interfaz y accesibilidad", [r"app/src/main/.+/(ui|compose|view|layout).+", r"app/src/main/res/(layout|drawable|values)/.+"], ["emil-design-eng","edge-to-edge","jetpack-compose-performance"]),
  ("android-tv-specialist", "Android TV y control remoto", [r".*(tv|leanback|focus|remote|dpad).*", r"app/src/main/.+/(ui|view|compose)/.+"], ["leanback-to-compose-tv-migration","android-cli","android-profiler","android-automator"]),
- ("mobile-specialist", "Experiencia móvil", [r".*(notification|widget|permission|intent|mobile).*", r"app/src/main/AndroidManifest\\.xml$", r"app/src/main/.+\\.kt$"], ["android-permissions-security","android-intent-security","android-profiler","anr-audit-and-fix","android-automator"]),
- ("qa-engineer", "Calidad y pruebas", [r"app/src/test/.+", r"app/src/androidTest/.+", r"scripts/(test|validate|ci)/.+", r"\\.github/workflows/.+"], ["testing-setup","test-driven-development","post-patch-validation","verification-before-completion","firebase-apk-scanner"]),
+ ("mobile-specialist", "Experiencia móvil", [r".*(notification|widget|permission|intent|mobile).*", r"app/src/main/AndroidManifest\.xml$", r"app/src/main/.+\.kt$"], ["android-permissions-security","android-intent-security","android-profiler","anr-audit-and-fix","android-automator"]),
+ ("qa-engineer", "Calidad y pruebas", [r"app/src/test/.+", r"app/src/androidTest/.+", r"scripts/(test|validate|ci)/.+", r"\.github/workflows/.+"], ["testing-setup","test-driven-development","post-patch-validation","verification-before-completion","firebase-apk-scanner"]),
  ("weather-maps-specialist", "Meteorología y mapas", [r".*(weather|map|inamhi|location|alert|forecast).*"], ["android-autonomous-auditor","systematic-debugging","variant-analysis","android-automator"]),
- ("security-release-auditor", "Seguridad y distribución", [r"\\.github/workflows/.+", r"app/src/main/AndroidManifest\\.xml$", r".*build\\.gradle(\\.kts)?$", r"scripts/.+(release|apk|ota|sign).*"], ["agentic-actions-auditor","supply-chain-risk-auditor","codeql","semgrep","variant-analysis","sharp-edges","r8-analyzer"]),
+ ("security-release-auditor", "Seguridad y distribución", [r"\.github/workflows/.+", r"app/src/main/AndroidManifest\.xml$", r".*build\.gradle(\.kts)?$", r"scripts/.+(release|apk|ota|sign).*"], ["agentic-actions-auditor","supply-chain-risk-auditor","codeql","semgrep","variant-analysis","sharp-edges","r8-analyzer"]),
 ]
 SKILL_ROOT = Path(".agents/skills")
 
@@ -71,8 +71,8 @@ def main():
         declared=[]
         if config_present:
             raw=cfg.read_text(encoding="utf-8",errors="replace")
-            m=re.search(r"(?ms)^skills:\\s*\\n((?:\\s+-\\s+[^\\n]+\\n?)+)",raw)
-            if m: declared=[x.strip() for x in re.findall(r"^\\s+-\\s+(.+)$",m.group(1),re.M)]
+            m=re.search(r"(?ms)^skills:\s*\n((?:\s+-\s+[^\n]+\n?)+)",raw)
+            if m: declared=[x.strip() for x in re.findall(r"^\s+-\s+(.+)$",m.group(1),re.M)]
         loaded=[]
         missing=[]
         for skill in (declared or skills):

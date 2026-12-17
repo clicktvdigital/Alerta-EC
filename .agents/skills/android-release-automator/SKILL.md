@@ -20,7 +20,7 @@ Ser la puerta de calidad común para teléfono, Android TV y TV Box. Toda prepar
 1. Leer `AGENTS.md`, `CONTINUAR_AQUI.md`, `COORDINACION_MULTIAGENTE.md` y la skill `alerta-ec-multiagent`.
 2. Confirmar rama canónica `alerta-ec`, estado Git y cambios locales. No crear ramas nuevas para skills, automatizadores o agentes.
 3. Consultar Graphify y JCodeMunch antes de explorar fuentes; comprobar disponibilidad real de ambos.
-4. Coordinar los siete agentes definidos en `.claude/agents/` y `.codex/agents/`. Diagnóstico inicial de solo lectura.
+4. Ejecutar los siete perfiles deterministas con `fish scripts/alerta-ec-multiagent.fish`. No requiere Codex, Claude ni credenciales LLM. Cada perfil carga su definición y los skills disponibles; registrar ausencias y no simular agentes LLM.
 5. Ejecutar pruebas unitarias, validadores, lint disponible y compilación Debug.
 6. Ejecutar `.github/workflows/android-automator.yml` en GitHub Actions. Debe generar evidencias ADB/UIAutomator nativo, captura, memoria y Logcat.
 7. Para hardware físico, usar `.agents/skills/android-automator/SKILL.md` con identificador ADB elegido explícitamente por el usuario.
