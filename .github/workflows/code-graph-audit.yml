@@ -1,29 +1,99 @@
 name: Code Graph & Symbol Index (Graphifyy + JCode)
+
 on:
   push:
-    branches: [ alerta-ec, main, master ]
+    branches: [ alerta-ec ]
     paths:
       - "app/src/main/kotlin/**"
+      - "app/src/test/**"
+      - ".agents/skills/**"
+      - ".claude/agents/**"
+      - ".codex/agents/**"
+      - "AGENTS.md"
+      - "COORDINACION_MULTIAGENTE.md"
       - ".github/workflows/code-graph-audit.yml"
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alerta-ec-code-index-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   graph-and-symbols:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Descargar código
+        uses: actions/checkout@v4
         with:
-          python-version: "3.11"
-      - name: Install graphifyy & jcodemunch-mcp
+          fetch-depth: 0
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar Graphifyy y JCodeMunch
         run: |
           python -m pip install --upgrade pip setuptools wheel
           pip install --no-cache-dir graphifyy jcodemunch-mcp
-      - name: Verify tools & generate repo summary index
+          graphify --version
+          jcodemunch-mcp --version
+
+      - name: Construir grafo Graphify completo
         run: |
           mkdir -p .github/code-index
-          python -c "import importlib.metadata as m; print(\"graphifyy:\", m.version(\"graphifyy\")); print(\"jcodemunch-mcp:\", m.version(\"jcodemunch-mcp\"))" > .github/code-index/versions.txt
-          find app/src/main/kotlin/org/breezyweather/alertaec -name "*.kt" | sort > .github/code-index/alertaec_files.txt
-      - uses: actions/upload-artifact@v4
+          graphify . --no-viz
+          test -s graphify-out/graph.json
+          graphify query "Arquitectura y flujos principales de ALERTA EC: UI, TV, móvil, meteorología, mapas, notificaciones y OTA" --budget 3500 > .github/code-index/graphify-architecture.txt
+          graphify query "Riesgos de seguridad, permisos, servicios, intents, almacenamiento y publicación de ALERTA EC" --budget 2500 > .github/code-index/graphify-security.txt
+          cp graphify-out/GRAPH_REPORT.md .github/code-index/GRAPH_REPORT.md
+          cp graphify-out/graph.json .github/code-index/graph.json
+
+      - name: Indexar símbolos con JCodeMunch
+        run: |
+          jcodemunch-mcp index . > .github/code-index/jcode-index-result.json
+          jcodemunch-mcp list > .github/code-index/jcode-repositories.json
+          python - <<'PY'
+          import json, subprocess
+          listing = json.load(open(".github/code-index/jcode-repositories.json", encoding="utf-8"))
+          repos = listing.get("repos", [])
+          repo = next((r for r in repos if "Alerta-EC" in (r.get("display_name", "") + r.get("source_root", ""))), None)
+          if repo is None and len(repos) == 1:
+              repo = repos[0]
+          if repo is None:
+              raise SystemExit("JCodeMunch no devolvió un índice identificable para ALERTA EC")
+          repo_id = repo.get("repo") or repo.get("repo_id")
+          if not repo_id:
+              raise SystemExit("El índice JCodeMunch no contiene repo_id")
+          with open(".github/code-index/jcode-repo-id.txt", "w", encoding="utf-8") as f:
+              f.write(repo_id)
+          for name, query in [
+              ("main-architecture", "MainActivity HomeFragment MainAdapter"),
+              ("weather-map", "WeatherProvider MapLibre INAMHI"),
+              ("location-notifications", "ActiveLocationService NotificationForecastSummary"),
+              ("release-ota", "ReleaseService AppUpdateInstaller"),
+          ]:
+              result = subprocess.run(
+                  ["jcodemunch-mcp", "search", repo_id, query, "--lang", "kotlin", "-n", "12"],
+                  check=True, text=True, capture_output=True
+              )
+              with open(f".github/code-index/jcode-{name}.json", "w", encoding="utf-8") as f:
+                  f.write(result.stdout)
+          outline = subprocess.run(
+              ["jcodemunch-mcp", "outline", repo_id],
+              check=True, text=True, capture_output=True
+          )
+          open(".github/code-index/jcode-outline.json", "w", encoding="utf-8").write(outline.stdout)
+          PY
+
+      - name: Publicar evidencia Graphify y JCodeMunch
+        uses: actions/upload-artifact@v4
         with:
-          name: alerta-ec-code-graph
+          name: alerta-ec-graphify-jcode-${{ github.sha }}
           path: .github/code-index/
+          if-no-files-found: error
+          retention-days: 14
