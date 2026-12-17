@@ -6,12 +6,14 @@
 - Redacta en español los avances, explicaciones, preguntas, advertencias, resúmenes e informes.
 - Conserva en inglés únicamente nombres técnicos, rutas, comandos, APIs, identificadores, errores literales y texto de código cuando sea necesario.
 
-## 🧭 Rama canónica y continuidad
+## 🧭 Política de ramas y continuidad
 
-- La única rama permanente de trabajo es `alerta-ec`. Skills, agentes, Graphify, JCodeMunch, Automator y documentación viven juntos en esa rama.
-- No crear ramas separadas para pruebas, skills, automatizadores, agentes o correcciones. Los APK de prueba y evidencias se generan como artefactos de CI.
-- Las Releases estables se identifican con tags versionados; no crear una rama `release` paralela.
-- Antes de trabajar, leer `CONTINUAR_AQUI.md` y `COORDINACION_MULTIAGENTE.md`. Ese documento es el punto de entrada compartido por Codex, Claude y Termux/Fish.
+- Solo se mantienen dos ramas permanentes: `testing` y `alerta-ec`.
+- `testing` es la única rama de trabajo: integración, agentes, skills, documentación, correcciones y pruebas.
+- `alerta-ec` es la rama estable. Solo recibe promociones desde `testing` después de aprobar CI, Android Automator, firma, cuatro APK y pruebas físicas requeridas.
+- No crear ramas por agentes, skills, pruebas, automatizadores, versiones ni tareas. No mantener ramas `feature/*`, `docs/*`, `wip/*`, `release/*` ni `claude/*`.
+- Las versiones se conservan mediante tags y GitHub Releases; las evidencias de pruebas son artefactos de Actions.
+- Toda sesión comienza leyendo `docs/CONTINUAR_AQUI.md`, `COORDINACION_MULTIAGENTE.md` y este archivo. Continuar desde el último HEAD y pendiente documentado.
 
 ## Conservación y seguridad
 
@@ -30,19 +32,21 @@
 
 Los perfiles cubren arquitectura, UI/UX, Android TV, móvil, QA, meteorología/mapas, seguridad/release, datos territoriales y rendimiento/confiabilidad.
 
-## Roles multiagente
+## Roles multiagente (9 perfiles)
 
-Las revisiones se delegan únicamente con alcance disjunto y el agente principal integra los cambios:
+Las revisiones se delegan con alcances disjuntos; el integrador aplica cambios secuenciales. Los nueve perfiles deben permanecer sincronizados en `.claude/agents/`, `.codex/agents/` y, cuando se use GitHub Copilot cloud, `.github/agents/`.
 
-1. Android Architect: arquitectura, Kotlin, Compose, Views, persistencia y compatibilidad.
-2. UI/UX Design Engineer: jerarquía visual, accesibilidad, estados y adaptación; usa `.agents/skills/emil-design-eng`.
-3. Android TV Specialist: D-pad, foco, scroll, overflow y compatibilidad armeabi-v7a.
-4. Mobile Specialist: táctil, widgets, notificaciones y arm64-v8a.
+1. Android Architect: arquitectura, Kotlin, Compose/Views, persistencia y compatibilidad.
+2. UI/UX Design Engineer: jerarquía visual, accesibilidad, legibilidad y adaptación.
+3. Android TV Specialist: D-pad, foco, scroll, mando y ARMv7.
+4. Mobile Specialist: táctil, widgets, notificaciones y ARM64/ARMv7.
 5. QA Android: pruebas, capturas, logs, ANR y regresión.
-6. Weather and Map Specialist: datos meteorológicos, INAMHI, MapLibre y capas.
-7. Security and Release Auditor: package, firma, SHA-256, OTA, ABI y workflows.
+6. Weather and Maps Specialist: proveedores, INAMHI, MapLibre y capas.
+7. Security and Release Auditor: package, firma, SHA-256, ABI, OTA y workflows.
+8. Data and Territorial Specialist: fuentes, cobertura, licencias y datos geográficos de Ecuador.
+9. Performance and Reliability Specialist: rendimiento, memoria, batería, inicio y estabilidad.
 
-No se permite que dos agentes editen simultáneamente el mismo archivo. Cada cambio debe ser pequeño, revisable y validado antes de integrar otro.
+No se permite que dos agentes editen simultáneamente el mismo archivo. Los perfiles deterministas no son agentes LLM: registrar qué perfiles, skills y validaciones se ejecutaron realmente.
 
 ## Comandos de validación
 
