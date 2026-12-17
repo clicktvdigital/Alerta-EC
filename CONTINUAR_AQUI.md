@@ -173,3 +173,48 @@ Para dispositivos ADB, primero ejecutar \`adb devices -l\` y seleccionar el seri
 - El workflow de descargas deja de dispararse automáticamente con `workflow_run`. Los registros demostraron que se ejecutaba contra SHA anteriores que no contenían `scripts/ci/gradle-retry.sh`, causando `No such file or directory` (127) y múltiples ejecuciones redundantes. Ahora solo se ejecuta manualmente sobre el SHA elegido, después de CI y Automator verdes.
 - Estado observado: CI del commit `c5a09e1` falló por HTTP 429; Automator superó pruebas unitarias y compilación Debug y seguía con el emulador cloud. No declarar éxito hasta revisar su conclusión y el nuevo CI.
 - No iniciar descargas/Pages ni Release hasta que la validación continua y el Automator del mismo SHA estén verdes.
+
+
+---
+
+## 10. 🧾 Bitácora de corrección CI/OTA — 17-12-2026
+
+### Estado confirmado por logs (no por suposiciones)
+
+- Rama de trabajo temporal actual: `feature/ota-automatico-integrado`. **No es la rama canónica**; la documentación del proyecto establece `alerta-ec` como única rama permanente. Antes de integrar, comparar los cambios y llevarlos a `alerta-ec` sin sobrescribir trabajo ajeno.
+- Los workflows del commit `bb644b6b73c5f20af5f8bdc4fdd1eda3a8f67f39` terminaron en FAIL:
+  - Verificación continua: run `50084226254`.
+  - Android Release Automator: run `50084226199`.
+- Ambos fallaron en la misma etapa de compilación Kotlin, no en ADB, emulador, firma ni descarga.
+- Error raíz observado en `AppUpdateNotifier.kt:98`: referencia `AboutActivity` sin importar su clase. La clase existe en `org.breezyweather.ui.about.AboutActivity` y está declarada en el Manifest; faltaba el import Kotlin.
+- El cambio anterior de OTA que leyó `WorkInfo.inputData` también fue corregido, pero esa no era la causa de estos dos FAIL más recientes. No confundir errores de ejecuciones distintas.
+
+### Corrección aplicada
+
+- Archivo: `app/src/main/kotlin/org/breezyweather/background/updater/AppUpdateNotifier.kt`.
+- Se añadió el import explícito `org.breezyweather.ui.about.AboutActivity`.
+- Commit de corrección: `ec8b340a7137561e4a98643a30d37b4ab730d35c`.
+- **Estado de esta corrección: IMPLEMENTADA; compilación y pruebas posteriores todavía PENDIENTES.** No afirmar que está resuelta hasta ver los workflows del nuevo SHA en verde.
+
+### Método obligatorio para cada nuevo RUN FAILED
+
+1. No crear otro commit ni volver a lanzar workflows por intuición.
+2. Obtener el SHA exacto del run fallido y comprobar que corresponde a la rama/commit que se está trabajando.
+3. Consultar jobs y pasos; identificar el primer paso con `conclusion=failure`.
+4. Descargar el log completo de ese job. Extraer el primer error real de compilador/test, no quedarse con el resumen final de Gradle.
+5. Clasificar la causa: código Kotlin/API, prueba, recursos/Manifest, configuración Gradle/repositorio, firma/secreto, emulador/ADB o infraestructura externa.
+6. Seguir la referencia hasta la clase, símbolo o configuración original. Verificar la clase/import, paquete, Manifest y usos relacionados antes de editar.
+7. Consultar las skills aplicables: `systematic-debugging`, `android-autonomous-auditor`, `android-release-automator`, `testing-setup` y `post-patch-validation`. Usar los siete perfiles deterministas de `scripts/alerta-ec-multiagent.fish` como auditoría complementaria, no como sustituto de la compilación real.
+8. Aplicar una corrección pequeña y secuencial. No permitir que dos agentes editen el mismo archivo.
+9. Ejecutar primero las comprobaciones estáticas y pruebas enfocadas; después volver a ejecutar CI y Automator sobre **el mismo SHA corregido**.
+10. Revisar todos los jobs y pasos. Si aparece otro error, repetir el diagnóstico desde el log nuevo. No ocultar fallos ni etiquetar como PASS lo que no se ejecutó.
+11. No publicar APK, Release, tag ni instalar en Samsung/TV hasta que la puerta aplicable esté aprobada. Un emulador no sustituye las pruebas físicas.
+
+### Orden de trabajo inmediato
+
+1. Esperar y revisar los workflows disparados por el commit `ec8b340a7137561e4a98643a30d37b4ab730d35c`.
+2. Si compilan, comprobar las pruebas JVM y después los siguientes pasos del Automator; si fallan, volver a los logs del primer paso fallido.
+3. No abrir más ramas ni lanzar el workflow de descargas/Pages durante esta reparación.
+4. Cuando el cambio OTA esté validado, integrar ordenadamente en `alerta-ec` y actualizar esta bitácora con SHA, run IDs, resultados y pendientes.
+5. La meta funcional sigue siendo verificar la actualización OTA en Home, descargar en segundo plano, validar APK/firma/hash y solicitar instalación del usuario sin alterar la aplicación instalada ni sus datos.
+
