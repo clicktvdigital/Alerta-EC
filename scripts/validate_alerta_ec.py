@@ -26,5 +26,27 @@ for name in ("README.md", "docs/CONTINUAR_AQUI.md"):
     if text.count("<!-- ALERTA_EC_AUTO_END -->") != 1:
         raise SystemExit("ERROR: cierre automatico incorrecto en " + name)
 
+
+# API-renaming regression guard: fail before CI if any production Kotlin file still
+# calls a removed EPMAPS symbol. This prevents partial refactors across call sites.
+legacy_api_references = {
+    "QuitoRainGauges.lastHour(": "QuitoRainGauges.lastTwoHours(",
+    ".lastHourMm": ".accumulatedTwoHoursMm",
+    "measuredLastHourMm": "measuredLastTwoHoursMm",
+}
+source_root = root / "app/src/main"
+stale = []
+for source in source_root.rglob("*.kt"):
+    content = source.read_text(encoding="utf-8", errors="replace")
+    for old, replacement in legacy_api_references.items():
+        if old in content:
+            stale.append(f"{source.relative_to(root)}: referencia obsoleta {old!r}; usar {replacement!r}")
+
+if stale:
+    print("ERROR: referencias Kotlin obsoletas:")
+    for item in stale:
+        print(" -", item)
+    sys.exit(1)
+
 subprocess.run(["git", "diff", "--check"], cwd=root, check=True)
 print("VALIDACION ALERTA EC: OK")
