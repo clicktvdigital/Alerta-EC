@@ -31,10 +31,38 @@ run_shell() { timeout "$MAX_SECONDS" adb -s "$SERIAL" shell "$@"; }
   echo "serial=$SERIAL"; echo "captured_at=$(date -Is)"; echo "--- device ---"
   for prop in ro.product.manufacturer ro.product.model ro.product.device ro.build.version.release ro.build.version.sdk ro.product.cpu.abi ro.product.cpu.abilist; do printf '%s=' "$prop"; run_shell getprop "$prop" | tr -d '\r'; done
   echo "--- display ---"; run_shell wm size; run_shell wm density
-  echo "--- memory ---"; run_shell cat /proc/meminfo | head -20
+  echo "--- memory: raw kernel counters ---"
+  run_shell cat /proc/meminfo > "$OUT_DIR/meminfo.txt"
+  head -20 "$OUT_DIR/meminfo.txt"
+  echo "--- memory: sanity check ---"
+  awk '
+    $1 == "MemTotal:" { total=$2 }
+    $1 == "MemAvailable:" { available=$2 }
+    $1 == "KReclaimable:" { reclaimable=$2 }
+    END {
+      if (total <= 0) {
+        print "INDETERMINATE: MemTotal no disponible"
+        exit 0
+      }
+      printf "MemTotal_kB=%0.f\n", total
+      if (available > 0) {
+        printf "MemAvailable_kB=%0.f\n", available
+        if (available > total * 2) print "ANOMALIA_FIRMWARE: MemAvailable supera dos veces MemTotal; no usar este contador para estimar memoria libre."
+        else print "MemAvailable: dentro de un rango razonable"
+      } else print "INDETERMINATE: MemAvailable no disponible"
+      if (reclaimable > 0) {
+        printf "KReclaimable_kB=%0.f\n", reclaimable
+        if (reclaimable > total) print "ANOMALIA_FIRMWARE: KReclaimable supera MemTotal; contrastar con free y dumpsys meminfo."
+      }
+    }
+  ' "$OUT_DIR/meminfo.txt" | tee "$OUT_DIR/memory-sanity.txt"
+  echo "--- memory: free (si está disponible) ---"
+  run_shell sh -c 'if command -v free >/dev/null 2>&1; then free; else echo "free no disponible"; fi' | tee "$OUT_DIR/free.txt"
   echo "--- package ---"; run_shell dumpsys package "$PACKAGE" | grep -E 'versionCode=|versionName=|firstInstallTime|lastUpdateTime|signatures:' || true
   echo "--- cpu ---"; run_shell dumpsys cpuinfo | head -35
-  echo "--- app memory ---"; run_shell dumpsys meminfo "$PACKAGE" | head -80
+  echo "--- app memory PSS ---"
+  run_shell dumpsys meminfo "$PACKAGE" > "$OUT_DIR/app-memory.txt"
+  grep -E 'Applications Memory Usage|TOTAL|TOTAL PSS|Native Heap|Dalvik Heap|Graphics|Unknown' "$OUT_DIR/app-memory.txt" | head -35 || head -80 "$OUT_DIR/app-memory.txt"
   echo "--- gfxinfo summary ---"
   run_shell dumpsys gfxinfo "$PACKAGE" framestats > "$OUT_DIR/gfxinfo.txt"
   grep -E 'Total frames rendered|Janky frames|High input latency|Slow UI thread|Slow issue draw commands|Frame deadline missed|Profile data in ms' "$OUT_DIR/gfxinfo.txt" | head -40 || true
