@@ -74,3 +74,26 @@ Antes de eliminar ramas remotas:
 ## Próxima acción
 
 Esperar CI/Automator del HEAD final de `testing`. Después ejecutar la limpieza remota de las 21 ramas indicadas, comprobar que solo queden `testing` y `alerta-ec`, y registrar fecha/hora y resultado. La promoción a `alerta-ec` y la OTA 0.1.38/code 140 son tareas posteriores, separadas de esta limpieza.
+
+
+## Verificación adicional de agentes y skills — 17-12-2026
+
+- Perfiles Claude: 9 definiciones.
+- Perfiles Codex: 9 definiciones TOML.
+- Perfiles GitHub Copilot: 9 especialistas más el coordinador.
+- Skills del repositorio: 46 directorios y 46 archivos `SKILL.md`; no se detectaron directorios sin su archivo principal.
+- Se revisaron las referencias de skills declaradas por los nueve perfiles Claude: todas las skills referenciadas existen (0 faltantes).
+- Esto confirma integridad de archivos y referencias, no que cada skill haya ejecutado todos sus procedimientos. Los skills se activan por especialidad y alcance; los nueve perfiles deterministas deben reportar qué cargaron y qué validaron.
+- Los workflows CI y Automator se actualizaron para ejecutarse tanto en `testing` como en `alerta-ec`. Antes solo escuchaban la rama estable, lo que habría dejado sin validación automática los cambios de testing.
+
+### Validación del HEAD consolidado
+
+- HEAD de `testing`: `f7ea36e4ef2a9f17f709b93f29cfdb0ae60ca188`.
+- Verificación continua: run `50168924383` (pendiente/en cola al registrar).
+- Android Release Automator: run `50168924463` (en ejecución al registrar).
+- Se generó una ejecución anterior de CI para el commit intermedio `5ce5d3494cb7e0ba7a390bf24bfcf58824f6a262`, run `50168913905`; no usarla como validación final porque el HEAD avanzó.
+- Esperar ambos workflows del SHA `f7ea36e4...` y revisar todos los jobs y artefactos antes de borrar ramas.
+
+### Limpieza remota pendiente
+
+La auditoría ya clasificó 21 ramas para retiro, pero ninguna se ha borrado. La conexión GitHub usada en esta sesión no ofrece una acción de eliminación de refs. Tras aprobar CI/Automator, ejecutar la lista segura desde Termux/Fish y comprobar que el repositorio conserve exactamente `testing` y `alerta-ec`.
