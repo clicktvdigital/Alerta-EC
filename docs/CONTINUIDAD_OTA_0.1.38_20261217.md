@@ -1,0 +1,133 @@
+# ALERTA EC — Continuidad y candidato OTA 0.1.38 (140)
+
+**Fecha de registro:** 2026-12-17 16:45 (America/Guayaquil)  
+**Repositorio:** clicktvdigital/Alerta-EC  
+**Rama de integración/pruebas:** `testing`  
+**Rama estable de publicación:** `alerta-ec`  
+**Versión instalada confirmada por el usuario:** `0.1.37`, `versionCode 139`  
+**Versión candidata solicitada:** `0.1.38`, `versionCode 140`  
+**Package:** `com.clicktvdigital.alertaec`
+
+## 1. Punto exacto para continuar
+
+No iniciar el proyecto ni repetir auditorías que ya tengan evidencia. Antes de cualquier cambio:
+- Leer `AGENTS.md`, `docs/CONTINUAR_AQUI.md`, `COORDINACION_MULTIAGENTE.md`, este archivo y `docs/PLAN_MAESTRO_ALERTA_EC.md`.
+- Revisar rama, HEAD, árbol Git, PR #12, PR abiertos y estado de los workflows asociados al HEAD más reciente.
+- Consultar Graphify y JCodeMunch si están disponibles. El fallo previo de Graphify por usar `--no-viz` está documentado; no repetir esa opción.
+- Ejecutar los nueve perfiles del orquestador y registrar los skills realmente leídos, los ausentes y los informes generados. No presentar perfiles deterministas como agentes LLM.
+- Termux/Fish se usa para Git, Graphify, JCodeMunch, Python de validación ligera, ADB, logs y portapapeles. Android SDK, Gradle, compilación y pruebas JVM se ejecutan en GitHub Actions/cloud. No instalar SDK ni compilar en el teléfono.
+
+## 2. Organización de ramas solicitada
+
+Mantener únicamente dos ramas permanentes:
+- `testing`: integración, correcciones y validación antes de publicar.
+- `alerta-ec`: rama estable/de publicación. No crear ramas adicionales por agente, skill, función, diagnóstico o release.
+
+Las Releases se publican desde commits aprobados de `alerta-ec` usando tags versionados `vX.Y.Z`; la rama `alerta-ec` es la rama estable de release. No mantener una tercera rama `release/*`.
+
+**Estado al registrar:** GitHub mostraba 22 ramas antes de crear `testing`. Se creó `testing` desde la base `alerta-ec`. El inventario aún contiene ramas históricas y de trabajo. No eliminarlas en bloque: primero comparar commits exclusivos, PR, archivos únicos y evidencia; integrar lo útil en `testing`, promover a `alerta-ec` y retirar ramas obsoletas de forma controlada. No borrar ramas con PR o cambios únicos pendientes.
+
+## 3. Estado Git y Pull Requests
+
+- `alerta-ec` base observada en `304406f6942bdd7725942eb72109576f7ea0120e`.
+- `work/continuidad-y-graphify-20261217` tiene 52 commits por delante de `alerta-ec`, 0 por detrás, según comparación realizada el 17-12-2026.
+- PR #12 (`work/continuidad-y-graphify-20261217` → `alerta-ec`) está abierto y en borrador. Contiene cambios de meteorología/riesgo, documentación de Amaru, nueve perfiles, automatización OTA, validadores y otras correcciones. No está integrado.
+- PR #4 del reproductor NOAA fue fusionado en `alerta-ec` mediante commit `304406f`. No volver a copiar sus cambios.
+- Comparación PR #12: revisar los 52 commits y sus archivos antes de integrar. Mantener la integración en `testing` y luego promoverla a `alerta-ec`.
+
+## 4. Versión instalada y objetivo
+
+- El usuario confirma que Samsung SM-G990U2 y Android TV SWTV-20SA ya tienen `0.1.37 (139)`. No volver a instalar esa versión ni presentarla como novedad.
+- `app/build.gradle.kts` en el commit de PR #12 consultado declara `versionName = 0.1.37` y `versionCode = 139`.
+- Objetivo siguiente: `0.1.38 (140)`. Antes de incrementarlo, implementar y probar los cambios aprobados, comprobar que no exista otro APK/OTA con el mismo código y actualizar Gradle, changelog, notas, manifiesto OTA y validadores en una sola tanda coherente.
+- Mantener `applicationId`, certificado, keystore y secretos de producción. Verificar cuatro perfiles: teléfono ARM64, teléfono antiguo ARMv7, Android TV FHD ARMv7 y TV Box HD ARMv7. Verificar package, versionName, versionCode, firma y SHA-256 de cada APK.
+- No publicar ni declarar OTA lista por el solo hecho de que CI esté verde. Confirmar que el manifiesto de actualización y las páginas de descarga apuntan a los APK del mismo candidato.
+
+## 5. Nueve perfiles y skills
+
+Perfiles existentes en la rama de integración:
+1. Android Architect.
+2. UI/UX Design Engineer.
+3. Android TV Specialist.
+4. Mobile Specialist.
+5. QA Android.
+6. Weather and Maps Specialist.
+7. Security and Release Auditor.
+8. Data and Territorial Specialist.
+9. Performance and Reliability Specialist.
+
+Hay nueve definiciones Claude y nueve TOML Codex en la línea de trabajo. El script `scripts/alerta_ec_autonomous.py` ejecuta nueve auditorías deterministas y carga los skills disponibles de `.agents/skills/`. No son nueve modelos LLM autónomos: Codex/Claude se podrán usar más adelante, pero deben continuar desde estos documentos, commits y skills sin volver a empezar. En cada ejecución registrar perfiles, skills efectivamente cargados, ausentes, rutas analizadas, hallazgos y evidencias.
+
+## 6. Evidencia CI disponible
+
+- En el commit `d82b666650a2bbc411f21309984a18a1174f48b0`, CI run `50148497285` y Android Automator run `50148497360` quedaron SUCCESS según el registro previo. Son evidencia de ese commit, no sustituyen pruebas del HEAD actual.
+- Para el HEAD del PR #12 `d21ba504dc9fe201acea723ed466c2b9e16ecb91`, el 17-12-2026 estaban en curso:
+  - Android Release Automator: run `50164284355`.
+  - Verificación continua: run `50164284388`.
+- En la consulta de jobs, nueve perfiles deterministas y pruebas JVM habían terminado SUCCESS en CI; la compilación Kotlin Release seguía en curso. En Automator, pruebas JVM SUCCESS y compilación del APK firmado seguía en curso.
+- Consultar la conclusión final y los artefactos de esos runs antes de repetirlos. No disparar builds redundantes ni cancelar una ejecución útil.
+
+## 7. Requisitos de producto para la próxima OTA
+
+### Paridad móvil / Android TV / TV Box
+Una sola aplicación, mismo package, mismas fuentes y funciones meteorológicas. No crear dos productos diferentes. La adaptación se limita a interacción y presentación:
+- Teléfono: táctil, gestos, controles compactos y diseño vertical.
+- Android TV/TV Box: control remoto D-pad/OK/Back, foco muy visible, targets grandes, lectura a distancia y diseño horizontal.
+- Los datos, pronósticos, alertas, mapas, reportes, explicaciones y funciones disponibles deben ser equivalentes entre dispositivos, salvo controles que solo correspondan al método de entrada.
+
+### Bloques de pronóstico
+- Corregir el reporte del usuario: en el teléfono se muestra el bloque horizontal de condiciones, pero faltan o no aparecen correctamente los bloques verticales por hora y por día.
+- Recuperar y verificar los bloques horarios y diarios en el teléfono y en TV.
+- Mostrar al menos 15 días de pronóstico diario. El changelog histórico documenta extensión de Open-Meteo hasta 16 días después de MET Norway; verificar que realmente se reciban y se presenten todos los días disponibles, sin duplicados ni días vacíos.
+- Añadir información meteorológica útil: temperatura, sensación térmica, máximas/mínimas, probabilidad y acumulación de lluvia, viento/ráfagas, humedad, presión, UV y otros datos disponibles con fuente, unidad, periodo y hora de actualización.
+- Separar claramente observación medida, condición informada por proveedor, pronóstico, probabilidad y alerta oficial. “Sin datos” no equivale a cero, seco o normal.
+- Revisar índice de riesgo 0–100, periodos, datos vencidos, estaciones cercanas, pesos, doble conteo y categorías comunitarias. No elevar riesgo con reportes no meteorológicos.
+
+### Alertas, sonidos e iconos
+- Rediseñar los sonidos previos a la voz: audios originales, modernos, claros y relacionados con cada fenómeno meteorológico. Evitar tonos básicos, repetitivos o confusos; respetar volumen, prioridad, canales, preferencias y una sola reproducción por evento.
+- Mejorar los iconos monocromáticos de notificación/barra de estado para que sean reconocibles a tamaño pequeño y representen el fenómeno correcto. Revisar siluetas, contraste y legibilidad en Android moderno y antiguo. No usar ilustraciones ambiguas que parezcan un árbol o un ave.
+- Verificar iconos en notificación y barra superior del sistema, sin confundirlos con iconos de Wi-Fi, señal o batería que controla Android.
+
+### Adaptación Android TV
+- Resolver navegación y foco de «Omitir introducción», mapa, capas, reportes, reseñas, adjuntos, aportes, tarjeta de alertas, «Mover abajo» y botón X.
+- Verificar DPAD arriba/abajo/izquierda/derecha, OK/Enter y Back en TV real y TV Box; no basta un emulador móvil.
+
+### Amaru: referencia funcional clean-room
+- Conservar el benchmark `docs/replica/recon-amaruapp.md`; adaptar patrones de mapa, capas, selección de punto, ficha, zonas seguidas, reportes, gravedad, privacidad, confirmaciones, denuncias y explicación del índice.
+- No copiar código, marca, textos, iconos, recursos, fórmula privada ni endpoints privados de Amaru.
+- Mantener pendientes las rutas con evaluación de riesgo por segmento, ríos/terreno, mareas/oleaje donde aplique, confianza de reportes y nuevas fuentes oficiales hasta verificar cobertura, licencia, frescura y costo.
+- No añadir Gemini API ni IA pagada como dependencia. No integrar pagos ni nuevos permisos sin evaluación y autorización.
+
+## 8. Arquitectura y compatibilidad
+
+- Aplicación Android nativa Kotlin/Java, Views + Jetpack Compose, basada en Breezy Weather; no Flutter.
+- Package común: `com.clicktvdigital.alertaec`.
+- Mantener un solo producto con recursos/calificadores y detección de TV; validar arm64-v8a y armeabi-v7a.
+- Android SDK, Gradle y compilación en nube/GitHub Actions. Termux ligero: Fish, Git, Graphify, JCodeMunch, Python ligero, Termux:API/portapapeles y ADB.
+- Dispositivos ADB documentados: Android TV `192.168.100.11:5555`; Samsung `192.168.100.166:5555`. Seleccionar siempre serial explícito.
+- Graphify y JCodeMunch ya forman parte del proyecto; no reinstalarlos ni reconstruir desde cero. Claude y Codex podrán retomar el mismo repositorio leyendo primero esta continuidad y la bitácora.
+
+## 9. Condiciones para promover a Release
+
+No promover hasta que:
+1. Nueve perfiles y skills aplicables hayan generado informes con evidencia; ausencias y límites registrados.
+2. Graphify/JCodeMunch estén consultados o sus fallos estén registrados, sin ocultarlos.
+3. CI y Android Release Automator estén SUCCESS en el mismo HEAD candidato.
+4. Compilación Release firmada, package, versionName, versionCode, certificado y SHA-256 sean correctos.
+5. Cuatro perfiles APK estén disponibles y verificados.
+6. OTA/manifest/version.json y páginas de descarga correspondan al candidato 0.1.38 (140).
+7. Bloques horarios/diarios, 15+ días, iconos, sonidos y paridad funcional tengan pruebas reproducibles.
+8. Android TV y Samsung tengan pruebas físicas registradas. Si falta hardware/acción, marcar BLOCKED, no PASS.
+9. No queden fallos P0 abiertos ni fallos P1 del alcance de esta versión.
+10. Changelog, notas de release, plan maestro y continuidad estén actualizados con fecha, hora, commit, run IDs, hashes y siguiente paso.
+
+## 10. Siguiente acción exacta
+
+1. Dejar terminar los runs `50164284355` y `50164284388`; revisar logs, artefactos e informes de los nueve perfiles.
+2. Revisar el PR #12 y promover su base a `testing` para integrar ahí las 52 commits; no fusionar a `alerta-ec` todavía.
+3. Ejecutar el inventario comparativo de las 22 ramas originales y PR; conservar solo `testing` y `alerta-ec` cuando cada cambio único esté integrado y respaldado.
+4. Implementar las correcciones P0/P1 de meteorología, bloques de pronóstico, TV y sonidos/iconos; mantener una sola app.
+5. Ejecutar CI/Automator y pruebas físicas. Después fijar 0.1.38 (140), construir los cuatro APK y validar OTA.
+6. Promover `testing` a `alerta-ec`, publicar Release/OTA y documentar hashes y resultados. No repetir la instalación 0.1.37 (139).
+
+**Regla final:** toda sesión debe continuar desde el último commit, run y pendiente registrado aquí. Nunca reiniciar diagnóstico, duplicar ramas, reconstruir herramientas instaladas ni afirmar que algo está hecho sin evidencia.
