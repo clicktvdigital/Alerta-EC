@@ -9,8 +9,10 @@ name: Alerta EC - Descargas directas (4 APK firmados)
 # No crea etiquetas ni Releases.
 
 on:
-  # Deliberately manual: do not build from stale workflow_run SHAs or flood Pages
-  # with repeated builds while CI is being repaired. Dispatch only after CI + Automator pass.
+  # Deploy the OTA manifest and four device profiles after a stable GitHub Release is published.
+  release:
+    types: [published]
+  # Manual retry remains available if GitHub Pages deployment needs recovery.
   workflow_dispatch:
 
 permissions:
