@@ -433,8 +433,8 @@ class HomeFragment : MainModuleFragment() {
                         val work = workInfos.firstOrNull() ?: return@collect
                         when (work.state) {
                             WorkInfo.State.RUNNING, WorkInfo.State.ENQUEUED -> {
-                                val version = work.inputData.getString("version").orEmpty()
-                                if (version.isNotBlank()) showAppUpdateDownloading(version)
+                                val progress = work.progress.getInt(AppUpdateDownloadWorker.KEY_PROGRESS, -1)
+                                showAppUpdateDownloading(progress)
                             }
                             WorkInfo.State.SUCCEEDED -> {
                                 val apkPath = work.outputData.getString(AppUpdateDownloadWorker.KEY_APK_PATH)
@@ -444,7 +444,7 @@ class HomeFragment : MainModuleFragment() {
                                 }
                             }
                             WorkInfo.State.FAILED -> {
-                                val error = work.outputData.getString(AppUpdateDownloadWorker.KEY_ERROR)
+                                val error = work.outputData.getString("error")
                                 if (!error.isNullOrBlank()) {
                                     android.widget.Toast.makeText(requireContext(), error, android.widget.Toast.LENGTH_LONG).show()
                                 }
@@ -491,7 +491,7 @@ class HomeFragment : MainModuleFragment() {
                     AppUpdateDownloadWorker.enqueue(requireContext(), release)
                     lastUpdatePrompt = "downloading:${release.version}"
                     viewModel.dismissPendingAppUpdate()
-                    showAppUpdateDownloading(release.version)
+                    showAppUpdateDownloading(-1)
                 } catch (error: Exception) {
                     android.widget.Toast.makeText(
                         requireContext(),
@@ -509,15 +509,15 @@ class HomeFragment : MainModuleFragment() {
         appUpdateDialog?.show()
     }
 
-    private fun showAppUpdateDownloading(version: String) {
+    private fun showAppUpdateDownloading(progress: Int) {
         if (!isAdded || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
-        val key = "downloading:$version"
+        val key = "downloading"
         if (lastUpdatePrompt == key && appUpdateDialog?.isShowing == true) return
         appUpdateDialog?.dismiss()
         lastUpdatePrompt = key
         appUpdateDialog = android.app.AlertDialog.Builder(requireContext())
             .setTitle("Descargando actualización")
-            .setMessage("ALERTA EC está descargando la versión $version en segundo plano. Puedes seguir usando la aplicación.")
+            .setMessage(if (progress in 0..100) "Descargando actualización: $progress%. Puedes seguir usando ALERTA EC." else "ALERTA EC está descargando la actualización en segundo plano. Puedes seguir usando la aplicación.")
             .setNegativeButton("Cerrar") { dialog, _ -> dialog.dismiss() }
             .create()
         appUpdateDialog?.show()
