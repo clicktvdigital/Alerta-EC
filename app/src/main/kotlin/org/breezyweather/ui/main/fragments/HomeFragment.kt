@@ -674,7 +674,7 @@ class HomeFragment : MainModuleFragment() {
             ?: viewModel.currentLocation.value?.location
         val daylight = WeatherViewController.isDaylight(location)
         val backgroundWeatherKind = if (SettingsManager.getInstance(requireContext()).mainScreenBackgroundEnabled) {
-            WeatherViewController.getWeatherKind(location)
+            WeatherViewController.getHomeAnimationWeatherKind(location)
         } else {
             WeatherView.WEATHER_KIND_NULL
         }
