@@ -26,6 +26,7 @@ package org.breezyweather.background.updater.data
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.breezyweather.background.updater.model.Release
+import org.breezyweather.background.updater.model.ReleaseAsset
 
 /**
  * Contains information about the latest release from GitHub.
