@@ -34,9 +34,11 @@ class AppUpdateInstaller @Inject constructor() {
     fun download(context: Context, release: Release, onProgress: (Int) -> Unit = {}): File {
         val asset = release.getDownloadAsset()
             ?: error("El manifiesto no contiene una APK compatible con este dispositivo")
+        // Stable and preview releases share the same application and installer.
+        // GitHub asset redirects are followed only after the source URL is allowlisted;
+        // the downloaded APK is still checked against SHA-256 and the pinned certificate.
         val allowedDownload = asset.downloadLink.startsWith(ALLOWED_DOWNLOAD_PREFIX) ||
-            (BuildConfig.OTA_CHANNEL == "testing" &&
-                asset.downloadLink.startsWith(ALLOWED_TEST_DOWNLOAD_PREFIX))
+            asset.downloadLink.startsWith(ALLOWED_TEST_DOWNLOAD_PREFIX)
         require(allowedDownload) {
             "Dominio de descarga no autorizado para el canal ${BuildConfig.OTA_CHANNEL}"
         }
@@ -66,7 +68,7 @@ class AppUpdateInstaller @Inject constructor() {
         val connection = (URL(asset.downloadLink).openConnection() as HttpURLConnection).apply {
             // GitHub Release assets redirige al CDN oficial. El APK solo se acepta tras
             // comprobar SHA-256, applicationId, versionCode y certificado fijado.
-            instanceFollowRedirects = BuildConfig.OTA_CHANNEL == "testing"
+            instanceFollowRedirects = true
             connectTimeout = 15_000
             readTimeout = 30_000
             if (existingBytes > 0L) setRequestProperty("Range", "bytes=$existingBytes-")
