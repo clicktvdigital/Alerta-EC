@@ -1,3 +1,63 @@
+# VERIFICACIÓN DE CALIDAD Y SKILLS DE RÉPLICA — 2026-12-18 (America/Guayaquil)
+
+## Resultado definitivo del pipeline
+
+**Run:** [50408824445](https://github.com/clicktvdigital/Alerta-EC/actions/runs/50408824445)  
+**Rama:** `testing`  
+**HEAD:** `9420b8d5e77fd5b0ae9d340ec741442d4c22170c`  
+**Resultado:** **SUCCESS** en ambos jobs del pipeline integral.
+
+- Job verify #155529911186: SUCCESS. Completó validación de recursos/documentación, manifiesto de descargas, nueve perfiles deterministas, revisión de intro, pruebas unitarias, compilación Kotlin Release y APK de prueba.
+- Job Android Release Automator #155534737540: SUCCESS. Compiló APK firmada de producción, verificó package/versión/certificado y completó smoke tests Android con ADB/UIAutomator en emulador.
+- Artefactos disponibles y no expirados: APK de prueba, APK firmada, auditoría, evidencia Android Automator e intro-review. Son artefactos de CI, no publicación OTA ni validación física en Samsung/Android TV/TV Box.
+- La rama `testing` está en el HEAD anterior indicado; no afirmar que se instaló ni que se publicó esa APK.
+
+## OTA de pruebas: causa raíz identificada
+
+Run #50408483090 falló en el paso de publicación de GitHub Release. Los pasos anteriores de descarga y verificación de APK, package y certificado pasaron. El log muestra HTTP **403**: `Resource not accessible by integration` al crear la Release con `softprops/action-gh-release`. La propia acción indica que el token no tiene permiso para crear Releases. Esto es un problema de permisos del workflow/token, no un error de compilación, firma ni del instalador OTA.
+
+Siguiente acción: revisar el workflow de OTA de pruebas y conceder explícitamente `contents: write` al job que crea la prerelease (o usar un token de GitHub App/PAT con ese permiso, si el repositorio lo exige). Mantener el mínimo privilegio. Después comprobar que el target commit/tag corresponde al candidato actual y ejecutar una sola vez el flujo de publicación. No reutilizar automáticamente un artefacto antiguo ni declarar OTA disponible hasta verificar Release, assets, hashes y manifiesto.
+
+## Skill de réplica de aplicaciones recuperada desde el contexto del usuario
+
+El usuario confirmó previamente que tenía instalado localmente en Claude Code, en Termux, el conjunto `~/.claude/skills/replica-*` (ruta equivalente absoluta `/data/data/com.termux/files/home/.claude/skills/`), con estas once skills:
+- `replica-recon`: reconocimiento funcional y mapa de pantallas/flujos; `features.csv`, `recon-map.md`.
+- `replica-diff`: comparación de capturas/paridad visual; `imgdiff.py`, `parity.py`.
+- `replica-test`: plan de pruebas, casos E2E y reportes de defectos.
+- `replica-architect`: arquitectura y descomposición por módulos.
+- `replica-design`: patrones de interfaz y sistema visual propio.
+- `replica-backend`: análisis de API/datos/servicios.
+- `replica-build`: compilación e integración.
+- `replica-deploy`: despliegue.
+- `replica-brand`: identidad y diferenciación de marca.
+- `replica-launch`: preparación de lanzamiento.
+- `replica-entrepreneur`: análisis de producto/modelo de negocio.
+
+**Estado en el repositorio consultado:** no aparecen como skills compartidas dentro de `.agents/skills/`. Sí existen skills generales útiles (Android Automator, Android Release Automator, Android autonomous auditor, UI/UX/design engineering, Compose performance, Android TV, testing y seguridad) y el benchmark `docs/replica/recon-amaruapp.md`. No afirmar que el conjunto replica-* está disponible para Codex o para los agentes del repositorio hasta incorporarlo/sincronizarlo.
+
+## Decisión técnica recomendada para ALERTA EC
+
+Adoptar el flujo clean-room de réplica, no copiar la aplicación de referencia:
+1. `replica-recon` como skill principal de descubrimiento funcional: inventario de pantallas, estados, acciones, navegación, datos y casos límite.
+2. `replica-architect` + `replica-design` para traducir el inventario a arquitectura y experiencia nativas de ALERTA EC.
+3. `replica-backend` para mapear fuentes, contratos, datos y estados sin datos.
+4. `replica-diff` para comparar capturas y comportamiento contra patrones de referencia y detectar brechas.
+5. `replica-test` para convertir cada flujo en pruebas de aceptación y regresión.
+6. Usar `replica-build`/`replica-deploy` solo para empaquetado y distribución después de validar; no duplicar los workflows actuales.
+7. Mantener `replica-brand`/`replica-launch` como apoyo secundario; no son el núcleo de la réplica funcional.
+
+La mejor integración es sincronizar las once skills en el sistema compartido del repositorio `.agents/skills/` y enlazar explícitamente la secuencia en `alerta-ec-multiagent`/coordinación. Primero recuperar el contenido original de Termux/Claude y revisar dependencias/licencias; no inventar que se han leído o ejecutado archivos que no están en el repositorio. Evitar instalar dos copias divergentes. El benchmark Amaru existente es útil pero no sustituye el proceso repetible de recon → diseño/arquitectura → implementación → diff → pruebas.
+
+## Próximo paso exacto
+
+1. Corregir permiso de publicación OTA (403) en el workflow, sin tocar firma ni claves privadas.
+2. Sincronizar las once skills replica-* desde el directorio local de Claude hacia el conjunto compartido, después de inspección y sin crear otra rama permanente.
+3. Ejecutar `replica-recon` sobre Amaru con enfoque clean-room y actualizar `docs/replica/recon-amaruapp.md` con pantallas, flujos, estados, acciones y brechas.
+4. Priorizar implementación de WX (observación/pronóstico/riesgo) y COM (adjuntos/privacidad/publicación), usando `replica-diff` y `replica-test` para cerrar paridad funcional y pruebas.
+5. Repetir CI/Automator en el mismo HEAD; validar físicamente los perfiles antes de promover/publicar.
+
+---
+
 # ACTUALIZACIÓN DE CONTINUIDAD — 2026-12-18 (America/Guayaquil)
 
 ## Instrucción permanente del propietario: continuidad y nivel de trabajo
