@@ -273,6 +273,16 @@ class RainNowViewHolder(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
+                    text = condition.risk,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = when (risk.level) {
+                        AlertaEcRainRisk.Level.CALM -> androidx.compose.ui.graphics.Color(0xFF43A047)
+                        AlertaEcRainRisk.Level.WATCH -> androidx.compose.ui.graphics.Color(0xFFFFC107)
+                        AlertaEcRainRisk.Level.CAUTION -> androidx.compose.ui.graphics.Color(0xFFFF8F00)
+                        AlertaEcRainRisk.Level.DANGER -> androidx.compose.ui.graphics.Color(0xFFE53935)
+                    },
+                )
+                Text(
                     text = condition.skyDescription,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -285,11 +295,6 @@ class RainNowViewHolder(
                 Text(
                     text = condition.nextHour,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = condition.risk,
-                    style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
