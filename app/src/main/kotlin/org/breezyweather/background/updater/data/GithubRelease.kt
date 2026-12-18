@@ -46,13 +46,33 @@ data class GithubRelease(
 @Serializable
 data class GitHubAssets(
     @SerialName("browser_download_url") val downloadLink: String,
+    @SerialName("name") val fileName: String = "",
+    @SerialName("size") val bytes: Long = 0L,
+    @SerialName("digest") val digest: String? = null,
 )
 
-val releaseMapper: (GithubRelease) -> Release = {
+val releaseMapper: (GithubRelease) -> Release = { githubRelease ->
+    val versionCode = Regex("ALERTAEC_VERSION_CODE=(\\d+)")
+        .find(githubRelease.info)?.groupValues?.getOrNull(1)?.toIntOrNull()
+    val notes = githubRelease.info
+        .replace(Regex("(?m)^<!-- ALERTAEC_VERSION_CODE=\\d+ -->\\s*$"), "")
+        .trim()
+    val assets = githubRelease.assets.map { asset ->
+        ReleaseAsset(
+            profile = "universal",
+            fileName = asset.fileName,
+            downloadLink = asset.downloadLink,
+            sha256 = asset.digest.orEmpty().substringAfter("sha256:", "").lowercase(),
+            bytes = asset.bytes,
+        )
+    }
     Release(
-        it.version,
-        it.info,
-        it.releaseLink,
-        it.assets.map(GitHubAssets::downloadLink)
+        version = githubRelease.version,
+        info = notes,
+        releaseLink = githubRelease.releaseLink,
+        assets = githubRelease.assets.map(GitHubAssets::downloadLink),
+        versionCode = versionCode,
+        certificateSha256 = "06badd26afa4dfe2653209d6d4e9431ef4cffbd535c9d55297aa24f8df7a125e",
+        assetMetadata = assets,
     )
 }
