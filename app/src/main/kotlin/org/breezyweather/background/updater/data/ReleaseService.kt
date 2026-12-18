@@ -16,6 +16,7 @@
 
 package org.breezyweather.background.updater.data
 
+import org.breezyweather.BuildConfig
 import org.breezyweather.background.updater.model.Release
 import org.breezyweather.background.updater.model.ReleaseAsset
 import retrofit2.Retrofit
@@ -37,7 +38,11 @@ class ReleaseService @Inject constructor(
      * GitHub Release, so that is the source of truth; GitHub Releases is only the fallback.
      */
     suspend fun latest(org: String, repository: String): Release =
-        runCatching { fromDownloadSite() }.getOrElse { fromGithub(org, repository) }
+        if (BuildConfig.OTA_CHANNEL == "testing") {
+            fromGithub(org, repository, testing = true)
+        } else {
+            runCatching { fromDownloadSite() }.getOrElse { fromGithub(org, repository, testing = false) }
+        }
 
     private fun fromDownloadSite(): Release {
         val connection = (java.net.URL("$DOWNLOAD_SITE_URL/version.json").openConnection() as java.net.HttpURLConnection)
@@ -96,15 +101,15 @@ class ReleaseService @Inject constructor(
         )
     }
 
-    private suspend fun fromGithub(org: String, repository: String): Release {
+    private suspend fun fromGithub(org: String, repository: String, testing: Boolean): Release {
         return client
             .baseUrl("https://api.github.com/")
             .build()
             .create(GithubApi::class.java)
             .getReleases(org, repository)
-            .firstOrNull { !it.draft }
+            .firstOrNull { !it.draft && it.prerelease == testing }
             ?.let(releaseMapper)
-            ?: error("No hay publicaciones disponibles en GitHub")
+            ?: error(if (testing) "No hay versiones de prueba publicadas" else "No hay publicaciones estables disponibles en GitHub")
     }
 
     companion object {
