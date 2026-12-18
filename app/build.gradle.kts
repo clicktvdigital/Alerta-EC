@@ -32,6 +32,8 @@ configure<ApplicationExtension> {
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")
         buildConfigField("boolean", "IS_BREEZY", "${Config.isBreezy}")
+        val otaChannel = System.getenv("ALERTAEC_OTA_CHANNEL")?.trim()?.lowercase()?.takeIf { it == "testing" } ?: "stable"
+        buildConfigField("String", "OTA_CHANNEL", "\"$otaChannel\"")
 
         multiDexEnabled = true
         ndk {
