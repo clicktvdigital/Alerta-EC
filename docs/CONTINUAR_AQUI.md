@@ -1,5 +1,14 @@
 # Estado operativo vigente — 2026-12-18 09:13 (America/Guayaquil)
 
+## Automatización integral y continuidad de agentes — 2026-12-18
+
+- Orquestador principal: `.github/workflows/alerta-ec-pipeline.yml`.
+- Secuencia: CI y auditoría primero; Android Release Automator solo después de CI exitoso y únicamente tras push a rama del repositorio.
+- Las PR ejecutan CI sin secretos de firma ni APK de producción firmada.
+- Skills de coordinación alineadas con `testing` como rama de integración y `alerta-ec` como estable.
+- Bitácora: `docs/bitacora/ORQUESTACION-AGENTES-2026-12-18.md`.
+- Los nueve perfiles deterministas no son agentes LLM; no afirmar correcciones automáticas ni validación física sin evidencia.
+
 **Continuar desde aquí, no empezar de cero.** Estado detallado y evidencia: [CONTINUIDAD OTA 0.1.38 / 140](CONTINUIDAD_OTA_0.1.38_20261217.md).
 
 - Rama de pruebas: `testing`; candidato `0.1.38 / 140`.

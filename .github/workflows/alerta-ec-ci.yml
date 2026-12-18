@@ -2,18 +2,11 @@ name: Alerta EC - Verificacion continua
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - testing
-      - alerta-ec
-  pull_request:
-    branches:
-      - testing
-      - alerta-ec
+  workflow_call:
 
 # Keep only the newest validation for this PR/ref; avoid competing Gradle builds.
 concurrency:
-  group: alerta-ec-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: alerta-ec-ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:

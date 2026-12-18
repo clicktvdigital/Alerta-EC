@@ -3,18 +3,10 @@ name: ALERTA EC - Android Release Automator
 on:
   workflow_dispatch:
   workflow_call:
-  push:
-    branches:
-      - testing
-      - alerta-ec
-  pull_request:
-    branches:
-      - testing
-      - alerta-ec
 
 # Keep only the newest validation for this PR/ref; avoid competing Gradle builds.
 concurrency:
-  group: alerta-ec-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: alerta-ec-automator-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -41,6 +33,7 @@ jobs:
           cache-provider: basic
 
       - name: Run JVM unit tests
+        if: github.event_name == 'workflow_dispatch'
         env:
           ALERTAEC_SUPABASE_ANON_KEY: ${{ secrets.ALERTAEC_SUPABASE_ANON_KEY }}
         run: bash scripts/ci/gradle-retry.sh ./gradlew :app:testBasicDebugUnitTest --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"

@@ -1,0 +1,33 @@
+name: ALERTA EC - Pipeline integral secuencial
+
+on:
+  push:
+    branches:
+      - testing
+      - alerta-ec
+  pull_request:
+    branches:
+      - testing
+      - alerta-ec
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alerta-ec-pipeline-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Auditoría, pruebas y compilación
+    uses: ./.github/workflows/alerta-ec-ci.yml
+    secrets: inherit
+
+  android-automator:
+    name: Automatización Android después de CI
+    needs: verify
+    # No exponer secretos de firma a código de pull requests. Las PR pasan CI;
+    # la prueba firmada + emulador se ejecuta después del push a una rama del repo.
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/android-automator.yml
+    secrets: inherit

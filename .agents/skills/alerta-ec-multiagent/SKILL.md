@@ -8,8 +8,8 @@ description: Coordina obligatoriamente los nueve perfiles de ALERTA EC con sus s
 Cuando el usuario solicite auditar, mejorar, corregir o preparar una actualización de ALERTA EC, coordina los nueve perfiles definidos en `COORDINACION_MULTIAGENTE.md`.
 
 1. Lee `AGENTS.md`, `CONTINUAR_AQUI.md` y `COORDINACION_MULTIAGENTE.md`.
-   - Trabaja siempre en la rama canónica `alerta-ec`; no crees ramas separadas para agentes, skills, pruebas ni automatizadores.
-   - Las pruebas de CI producen artefactos; las Releases se marcan con tags, no con una rama permanente.
+   - Trabaja en `testing` para integración, agentes, skills, documentación, correcciones y pruebas. Promueve a `alerta-ec` únicamente después de aprobar todas las puertas de calidad. No crees ramas separadas para agentes, skills, pruebas ni automatizadores.
+   - `alerta-ec` es la rama estable. Las versiones se conservan mediante tags y GitHub Releases, no con ramas permanentes por versión.
 2. Comprueba el estado Git y preserva cambios locales.
 3. Ejecuta Graphify antes de leer fuentes: `graphify query "arquitectura y flujos principales de ALERTA EC"`. Si el grafo falta, construye con `graphify . --no-viz`; si existe pero está desactualizado, `graphify update .`.
 4. Usa JCodeMunch para indexar y localizar símbolos: `jcodemunch-mcp index .`, `jcodemunch-mcp list`, y búsquedas por símbolo antes de abrir archivos.

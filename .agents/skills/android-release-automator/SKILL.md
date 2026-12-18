@@ -18,7 +18,7 @@ Ser la puerta de calidad común para teléfono, Android TV y TV Box. Toda prepar
 
 ## 🔁 Secuencia obligatoria
 1. Leer `AGENTS.md`, `CONTINUAR_AQUI.md`, `COORDINACION_MULTIAGENTE.md` y la skill `alerta-ec-multiagent`.
-2. Confirmar rama canónica `alerta-ec`, estado Git y cambios locales. No crear ramas nuevas para skills, automatizadores o agentes.
+2. Confirmar rama de trabajo `testing` o rama estable `alerta-ec`, estado Git y cambios locales. Las correcciones se integran en `testing`; `alerta-ec` solo recibe promociones aprobadas. No crear ramas nuevas para skills, automatizadores o agentes.
 3. Consultar Graphify y JCodeMunch antes de explorar fuentes; comprobar disponibilidad real de ambos.
 4. Ejecutar los siete perfiles deterministas con `fish scripts/alerta-ec-multiagent.fish`. No requiere Codex, Claude ni credenciales LLM. Cada perfil carga su definición y los skills disponibles; registrar ausencias y no simular agentes LLM.
 5. Ejecutar pruebas unitarias, validadores, lint disponible y compilación Debug.
