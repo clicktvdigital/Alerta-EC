@@ -36,7 +36,7 @@ object AlertaEcHomeCondition {
             code == WeatherCode.SNOW -> "Nieve"
             code == WeatherCode.FOG -> "Niebla"
             rain != null -> intensityTitle(rain)
-            code == WeatherCode.RAIN && !input.currentPrecipitationEvidenceAvailable -> "Lluvia"
+            code == WeatherCode.RAIN && rain == null -> "Lluvia reportada por el proveedor"
             input.cloudCoverPercent != null -> cloudTitle(input.cloudCoverPercent)
             code == WeatherCode.CLEAR -> "Despejado"
             code == WeatherCode.PARTLY_CLOUDY -> "Parcialmente nuboso"
@@ -46,7 +46,8 @@ object AlertaEcHomeCondition {
         val actualDescription = when {
             rain != null -> "Se registra precipitación actualmente: " +
                 String.format(Locale.forLanguageTag("es-EC"), "%.1f mm/h (%s).", rain, intensityLabel(rain))
-            input.currentPrecipitationEvidenceAvailable -> "No se registra precipitación actualmente."
+            input.currentPrecipitationEvidenceAvailable -> "No se registra precipitación en la observación minuto a minuto disponible."
+            code == WeatherCode.RAIN -> "El proveedor informa lluvia, pero no hay una medición local actual que la confirme. La estación cercana puede tener condiciones distintas a tu sector."
             else -> "No hay una medición actual de precipitación disponible."
         }
         val next = when {
@@ -63,7 +64,11 @@ object AlertaEcHomeCondition {
         return Result(
             title = title,
             icon = iconFor(title),
-            skyDescription = input.weatherText?.takeIf { it.isNotBlank() } ?: title,
+            skyDescription = if (code == WeatherCode.RAIN && rain == null) {
+                "Condición informada por el proveedor: lluvia. No significa que esté lloviendo en tu punto."
+            } else {
+                input.weatherText?.takeIf { it.isNotBlank() } ?: title
+            },
             precipitationNow = actualDescription,
             nextHour = next,
             risk = "Riesgo meteorológico: ${input.risk.level.label}. Índice de precipitación próxima: ${input.risk.score}/100.",
