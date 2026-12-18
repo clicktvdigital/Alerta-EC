@@ -148,8 +148,16 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
 
         location.weather!!.getTemperatureRangeSummary(context, location, temperatureUnit)?.let {
             mTemperatureRange.visibility = View.VISIBLE
-            mTemperatureRange.text = it.first
-            mTemperatureRange.contentDescription = it.second
+            mTemperatureRange.text = if (context.currentLocale.language == "es") {
+                it.first.replace("Día:", "Máxima prevista hoy:").replace("Noche:", "Mínima prevista esta noche:")
+            } else {
+                it.first
+            }
+            mTemperatureRange.contentDescription = if (context.currentLocale.language == "es") {
+                mTemperatureRange.text.toString()
+            } else {
+                it.second
+            }
         } ?: run {
             mTemperatureRange.visibility = View.GONE
         }
