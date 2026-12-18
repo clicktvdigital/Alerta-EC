@@ -50,6 +50,7 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
     private val timezoneText: TextView = itemView.findViewById(R.id.container_main_header_timezone)
     private val refreshTimeText: TextRelativeClock = itemView.findViewById(R.id.refreshTimeText)
     private val mTemperatureContainer: RelativeLayout = itemView.findViewById(R.id.container_main_header_temperature)
+    private val mTemperatureLabel: TextView = itemView.findViewById(R.id.container_main_header_temperature_label)
     private val mTemperature: NumberAnimTextView = itemView.findViewById(R.id.container_main_header_temperature_value)
     private val mTemperatureUnitView: TextView = itemView.findViewById(R.id.container_main_header_temperature_unit)
     private val mWeatherText: TextView = itemView.findViewById(R.id.container_main_header_weather_condition_description)
@@ -98,6 +99,7 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
             }
             current.temperature?.temperature?.let {
                 mTemperatureContainer.visibility = View.VISIBLE
+                mTemperatureLabel.visibility = View.VISIBLE
                 mTemperatureContainer.contentDescription = it.formatMeasure(
                     context,
                     temperatureUnit,
@@ -113,6 +115,7 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
                 mTemperatureUnitView.text = temperatureUnit.getNominativeUnit(context)
             } ?: run {
                 mTemperatureContainer.visibility = View.GONE
+                mTemperatureLabel.visibility = View.GONE
             }
             current.temperature?.feelsLikeTemperature?.let { feelsLike ->
                 if (current.temperature!!.temperature?.toDouble(temperatureUnit)?.roundToInt() !=
