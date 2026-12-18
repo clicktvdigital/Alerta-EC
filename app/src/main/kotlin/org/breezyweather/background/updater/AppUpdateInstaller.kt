@@ -64,8 +64,9 @@ class AppUpdateInstaller @Inject constructor() {
         }
         val existingBytes = partial.takeIf { it.exists() }?.length() ?: 0L
         val connection = (URL(asset.downloadLink).openConnection() as HttpURLConnection).apply {
-            // No se siguen redirecciones a dominios no autorizados.
-            instanceFollowRedirects = false
+            // GitHub Release assets redirige al CDN oficial. El APK solo se acepta tras
+            // comprobar SHA-256, applicationId, versionCode y certificado fijado.
+            instanceFollowRedirects = BuildConfig.OTA_CHANNEL == "testing"
             connectTimeout = 15_000
             readTimeout = 30_000
             if (existingBytes > 0L) setRequestProperty("Range", "bytes=$existingBytes-")
