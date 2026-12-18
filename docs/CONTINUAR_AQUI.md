@@ -1,3 +1,18 @@
+# Estado operativo vigente — 2026-12-18 09:13 (America/Guayaquil)
+
+**Continuar desde aquí, no empezar de cero.** Estado detallado y evidencia: [CONTINUIDAD OTA 0.1.38 / 140](CONTINUIDAD_OTA_0.1.38_20261217.md).
+
+- Rama de pruebas: `testing`; candidato `0.1.38 / 140`.
+- Último SHA validado antes de esta actualización documental: `90c2f28a1f3b3ce1d04a31c2ab32f31d3e8d133a`.
+- Verificación continua #50226884853 y Android Release Automator #50226884862: SUCCESS en el mismo SHA.
+- APK universal firmado disponible como artefacto de Actions. No equivale a Release/OTA ni valida las cuatro páginas de descarga.
+- PR #12 ya está fusionado en `testing`; ignorar notas históricas inferiores que lo describen abierto.
+- Pendiente: correr el workflow manual de validación Release en `alerta-ec`, revisar splits ARM64/ARMv7, ejecutar el workflow de descargas tras aprobar la Release y probar actualización física en Samsung, Android TV y TV Box.
+- `alerta-ec` sigue detrás de `testing`; no publicar ni instalar hasta cerrar las puertas de la continuidad enlazada.
+- Entorno obligatorio: Gradle/Android SDK/compilaciones/pruebas JVM en GitHub Actions/cloud. Termux/Fish solo Git, Graphify, JCodeMunch, validación ligera, ADB, logs y portapapeles. No llenar el almacenamiento del teléfono.
+
+---
+
 # REGLA CRÍTICA DE ENTORNO ANDROID — LEER ANTES DE EJECUTAR COMANDOS
 
 **Android SDK, Gradle, pruebas JVM Android y compilaciones APK se ejecutan en GitHub Actions, no en Termux/Samsung.** El runner ubuntu-24.04 prepara Java 21 y Gradle mediante .github/workflows/alerta-ec-ci.yml; la configuración Android SDK/AGP se resuelve en ese entorno CI. Termux no es un entorno de compilación Android configurado y no debe intentar resolver sdk.dir, ANDROID_HOME ni instalar otro SDK para este flujo.
