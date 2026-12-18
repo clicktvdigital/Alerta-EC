@@ -80,6 +80,17 @@
         tools:text="Sunny"
         tools:ignore="RelativeOverlap,RtlHardcoded" />
 
+    <TextView
+        android:id="@+id/container_main_header_temperature_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginTop="4dp"
+        android:text="Temperatura actual"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorSurfaceInverse"
+        android:alpha="0.9" />
+
     <RelativeLayout
         android:id="@+id/container_main_header_temperature"
         android:layout_width="match_parent"
