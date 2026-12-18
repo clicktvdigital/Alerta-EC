@@ -52,6 +52,7 @@ data class GitHubAssets(
     @SerialName("digest") val digest: String? = null,
 )
 
+// Maps verified GitHub prerelease assets into the OTA release model.
 val releaseMapper: (GithubRelease) -> Release = { githubRelease ->
     val versionCode = Regex("ALERTAEC_VERSION_CODE=(\\d+)")
         .find(githubRelease.info)?.groupValues?.getOrNull(1)?.toIntOrNull()
