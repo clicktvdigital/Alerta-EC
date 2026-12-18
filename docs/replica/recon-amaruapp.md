@@ -80,3 +80,12 @@ Amaru explica públicamente que el índice de riesgo 0–100 combina tormentas e
 - **Fase F (P3):** evaluar donaciones/pagos y asistente solo tras aprobación, sin comprometer el funcionamiento básico gratuito.
 
 **Estado:** investigación y comparación documental. No implica que estas funciones se hayan implementado, que los endpoints de Amaru sean públicos ni que se haya accedido a su backend.
+
+## Metodología de réplica automatizada para ALERTA EC
+
+El flujo y los contratos de los perfiles están integrados en `.agents/skills/alerta-ec-multiagent/SKILL.md`. Los diez perfiles funcionales son: `replica-recon`, `replica-architect`, `replica-design`, `replica-backend`, `replica-diff`, `replica-test`, `replica-build`, `replica-deploy`, `replica-brand`, `replica-launch` y `replica-entrepreneur`.
+
+Estado: metodología coordinada integrada; carpetas individuales de skills aún pendientes de materializar porque la herramienta GitHub Contents API rechazó la creación de rutas nuevas con HTTP 422. No afirmar que los skills locales de Claude se recuperaron: sus contenidos originales no estaban accesibles desde este entorno. Las especificaciones deben convertirse en `.agents/skills/replica-*/SKILL.md` y luego declararse en los agentes correspondientes.
+
+### Orden para el benchmark Amaru
+Reconocimiento verificable → mapa de pantallas/flujos → comparación con ALERTA EC → arquitectura propia → integración de fuentes autorizadas → pruebas de regresión y dispositivos. La referencia es funcional; no copiar código, marca, activos, textos protegidos ni APIs privadas.
