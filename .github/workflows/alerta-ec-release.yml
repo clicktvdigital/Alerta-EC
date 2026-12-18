@@ -53,8 +53,6 @@ jobs:
               raise SystemExit("applicationId no coincide con el paquete de produccion esperado")
           if int(code.group(1)) <= 0:
               raise SystemExit("versionCode debe ser un entero positivo")
-          if tag_version == "0.1.38" and int(code.group(1)) != 140:
-              raise SystemExit("La OTA v0.1.38 debe usar obligatoriamente versionCode 140")
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               output.write(f"version={tag_version}\n")
               output.write(f"version_code={code.group(1)}\n")
