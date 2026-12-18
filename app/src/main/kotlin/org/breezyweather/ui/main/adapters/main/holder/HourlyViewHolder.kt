@@ -235,7 +235,16 @@ class HourlyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                         null,
                         com.google.android.material.R.attr.materialButtonStyle
                     ).apply {
-                        text = button.name
+                        text = compactTrendLabel(button.name)
+                        textSize = 11f
+                        isAllCaps = false
+                        minWidth = 0
+                        minimumWidth = 0
+                        setPadding(
+                            (6 * resources.displayMetrics.density).toInt(), 0,
+                            (6 * resources.displayMetrics.density).toInt(), 0
+                        )
+                        maxLines = 1
                         contentDescription = button.name +
                             if (trendAdapter.adapters[index].isValid(location)) "" else " · sin datos disponibles"
                         isFocusable = true
@@ -272,4 +281,18 @@ class HourlyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
 
         scrollBar.resetColor(activity)
     }
+    /** Short labels let several forecast variables stay visible before the overflow menu. */
+    private fun compactTrendLabel(label: String): String = when (label.trim().lowercase(java.util.Locale.ROOT)) {
+        "condiciones", "conditions" -> "Clima"
+        "calidad del aire", "air quality" -> "Aire"
+        "índice uv", "indice uv", "uv index" -> "UV"
+        "precipitaciones", "precipitation" -> "Lluvia"
+        "sensación térmica", "sensacion termica", "feels like" -> "Sensación"
+        "humedad", "humidity" -> "Humedad"
+        "presión", "presion", "pressure" -> "Presión"
+        "nubosidad", "cloud cover" -> "Nubes"
+        "visibilidad", "visibility" -> "Visib."
+        else -> label
+    }
+
 }
