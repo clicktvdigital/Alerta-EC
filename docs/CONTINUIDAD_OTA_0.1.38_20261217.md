@@ -236,4 +236,7 @@ La afirmación anterior de que alerta-ec ya estaba preparada para recibir la OTA
 - Mantener la política del proyecto: las compilaciones y pruebas se ejecutan en GitHub Actions/nube, no dentro de Termux ni en el almacenamiento del teléfono. No pedir al usuario que compile localmente para comprobar este tipo de error.
 - No declarar una versión OTA aprobada por el simple hecho de corregir el test. Esperar los resultados completos, comprobar que correspondan al mismo SHA y realizar después las pruebas físicas requeridas en Samsung, Android TV y TV Box.
 
+
+- Importación de la anotación: usar `org.junit.jupiter.api.Test`; `org.junit.Test` también es incompatible con el bundle JUnit Jupiter configurado. La primera corrección solo cambió `Assertions.assertEquals` y dejó este segundo import incorrecto; CI lo detectó. Se corrigió en `aa5010ef928890c945fccde56ba6de9c8df4aa98`. En futuras pruebas comprobar ambos imports (`Test` y `Assertions`) en conjunto antes de enviar.
+
 **Lista preventiva antes de enviar nuevas pruebas:** verificar imports JUnit Jupiter, ejecutar CI en nube, revisar logs completos si falla y documentar la causa raíz y la solución en esta bitácora.
