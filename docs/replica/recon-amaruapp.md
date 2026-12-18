@@ -89,3 +89,8 @@ Estado: metodología coordinada integrada; carpetas individuales de skills aún 
 
 ### Orden para el benchmark Amaru
 Reconocimiento verificable → mapa de pantallas/flujos → comparación con ALERTA EC → arquitectura propia → integración de fuentes autorizadas → pruebas de regresión y dispositivos. La referencia es funcional; no copiar código, marca, activos, textos protegidos ni APIs privadas.
+
+
+## Estado de instalación de skills individuales (2026-12-18)
+
+La limitación de creación quedó resuelta mediante Git Blobs/Tree/Commit. Las diez carpetas individuales ya están publicadas en `.agents/skills/` en el commit `c42f34798eaa1b940d8cf3873ac1acc3547e3972`: replica-recon, replica-architect, replica-design, replica-backend, replica-diff, replica-test, replica-build, replica-deploy, replica-brand, replica-launch y replica-entrepreneur. Cada carpeta contiene su `SKILL.md`.

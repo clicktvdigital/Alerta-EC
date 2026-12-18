@@ -2045,3 +2045,13 @@ Esto mantiene independiente el CI principal del Automator, pero cada uno cancela
 - Al publicarse la GitHub Release, `.github/workflows/alerta-ec-descargas.yml` despliega automáticamente GitHub Pages con los cuatro APK por perfil y actualiza `version.json`, que consulta la aplicación para detectar la OTA.
 - El workflow de descargas conserva `workflow_dispatch` como mecanismo de recuperación manual.
 - No considerar terminada la OTA hasta verificar Release, despliegue Pages, contenido de `version.json`, SHA-256/certificado, detección desde un dispositivo y confirmación de instalación Android.
+
+
+## CIERRE DE SKILLS DE RÉPLICA — 2026-12-18
+
+- Se resolvió la limitación de creación de carpetas: no se volvió a usar GitHub Contents API (que devolvía HTTP 422 al crear rutas nuevas). Se utilizaron Git Blobs + Git Tree + Git Commit + actualización protegida de la referencia, creando las diez carpetas y archivos SKILL.md en una sola operación atómica.
+- Commit: `c42f34798eaa1b940d8cf3873ac1acc3547e3972`.
+- Skills creadas en `.agents/skills/`: replica-recon, replica-architect, replica-design, replica-backend, replica-diff, replica-test, replica-build, replica-deploy, replica-brand, replica-launch y replica-entrepreneur.
+- Estado: creación y publicación en la rama testing completadas. Pendiente únicamente verificar lectura de skills por el runtime/agentes en el próximo ciclo de trabajo; no confundir esa prueba con la creación de archivos, que ya está completada.
+- Método técnico que evita repetir el error: para crear varias rutas nuevas, crear cada blob, crear un tree basado en el tree actual, crear commit con el head como padre y actualizar la rama usando expected_sha. No usar create_file para nuevas rutas cuando el conector devuelva el error sha wasn't supplied.
+- El skill coordinador debe invocar estas especialidades y entregar la cadena completa: reconocimiento → arquitectura/diseño → backend → comparación → pruebas → build → deploy → marca/lanzamiento → priorización.

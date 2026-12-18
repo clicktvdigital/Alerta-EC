@@ -37,7 +37,7 @@ Antes de ejecutar el ciclo:
 
 ## Clean-room application replication workflow (mandatory for Amaru benchmark)
 
-Use the replication discipline as a coordinated workflow. The ten role guides are specified in `docs/replica/REPLICA_SKILLS.md` until they are materialized as individual executable skill folders. Do not claim individual skill files are installed until present under `.agents/skills/replica-*/SKILL.md`.
+Use the replication discipline as a coordinated workflow. The ten dedicated executable skill folders are installed under `.agents/skills/replica-*/SKILL.md`. Read and invoke the relevant skill files directly for each stage; do not merely describe the roles.
 
 1. `replica-recon`: inventory screens, user journeys, actions, states, data, providers, permissions and public evidence. Update `docs/replica/features.csv` and `docs/replica/recon-map.md`.
 2. `replica-architect`: map accepted features to existing ALERTA EC modules, contracts, cache, offline/error states and device constraints.
