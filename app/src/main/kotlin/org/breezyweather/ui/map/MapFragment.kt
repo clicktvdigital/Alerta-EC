@@ -1047,7 +1047,7 @@ class MapFragment : MainModuleFragment() {
                 mapButtons.addView(toggle, android.widget.LinearLayout.LayoutParams(-1, -2))
             }
             mapButtons.addView(android.widget.TextView(context).apply {
-                text = "Activada = solicitada. La imagen solo está disponible si el servidor INAMHI responde con datos vigentes. Consulta Información INAMHI para detalles."
+                text = "Activada = solicitada, no significa que la imagen ya se dibujó. INAMHI ofrece precipitación en 3 h y 24 h; no hay una capa oficial de precipitación de 1 h. La capa de 1 h disponible corresponde a temperatura o humedad. Consulta Información INAMHI para revisar el estado de cada capa."
                 textSize = 12f
                 setTextColor(android.graphics.Color.rgb(225, 232, 242))
                 setPadding(22, 10, 22, 18)
