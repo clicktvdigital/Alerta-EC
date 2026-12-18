@@ -34,16 +34,26 @@ class ReleaseService @Inject constructor(
 ) {
 
     /**
-     * ALERTA EC publishes every signed build on its download site (GitHub Pages, version.json), not as a
-     * GitHub Release, so that is the source of truth; GitHub Releases is only the fallback.
+     * One application, one package and one signing identity.
+     *
+     * Always compare the latest stable Pages manifest with the latest GitHub prerelease.
+     * A prerelease is offered only while its versionCode is newer than the stable build.
+     * Once a newer stable build is published, it wins automatically; no channel reinstall
+     * or second application is needed.
      */
-    // Test builds read GitHub prereleases; customer builds keep the verified Pages manifest as source of truth.
-    suspend fun latest(org: String, repository: String): Release =
-        if (BuildConfig.OTA_CHANNEL == "testing") {
-            fromGithub(org, repository, testing = true)
-        } else {
-            runCatching { fromDownloadSite() }.getOrElse { fromGithub(org, repository, testing = false) }
-        }
+    suspend fun latest(org: String, repository: String): Release {
+        val stable = runCatching { fromDownloadSite() }
+            .recoverCatching { fromGithub(org, repository, testing = false) }
+            .getOrNull()
+        val preview = runCatching { fromGithub(org, repository, testing = true) }.getOrNull()
+
+        return listOfNotNull(stable, preview)
+            .maxWithOrNull(
+                compareBy<Release> { it.versionCode ?: 0 }
+                    .thenBy { if (it.isPrerelease) 0 else 1 },
+            )
+            ?: error("No hay versiones OTA estables ni de prueba disponibles")
+    }
 
     private fun fromDownloadSite(): Release {
         val connection = (java.net.URL("$DOWNLOAD_SITE_URL/version.json").openConnection() as java.net.HttpURLConnection)
