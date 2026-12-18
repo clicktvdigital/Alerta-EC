@@ -1,0 +1,101 @@
+name: ALERTA EC - Publicar OTA de pruebas
+
+on:
+  workflow_run:
+    workflows:
+      - ALERTA EC - Android Release Automator
+    types:
+      - completed
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: alerta-ec-testing-ota
+  cancel-in-progress: false
+
+jobs:
+  publish-testing-prerelease:
+    if: >-
+      github.repository == 'clicktvdigital/Alerta-EC' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'testing' &&
+      github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Confirmar que CI pasó en el mismo commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -eu
+          runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/379039257/runs?head_sha=$SHA&branch=testing&per_page=100")"
+          python3 -c 'import json,sys; sha=sys.argv[1]; data=json.load(sys.stdin); ok=any(r.get("head_sha")==sha and r.get("conclusion")=="success" and r.get("event")=="push" for r in data.get("workflow_runs",[])); print("CI SUCCESS en el mismo SHA" if ok else "CI no aprobó este SHA"); sys.exit(0 if ok else 1)' "$SHA" <<< "$runs"
+
+      - name: Descargar código exacto que pasó Automator
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 1
+
+      - name: Descargar APK firmado del Automator
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: alerta-ec-signed-apk-${{ github.event.workflow_run.id }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: incoming
+
+      - name: Verificar APK, identidad, versión y certificado
+        id: apk
+        env:
+          EXPECTED_CERT_SHA256: 06badd26afa4dfe2653209d6d4e9431ef4cffbd535c9d55297aa24f8df7a125e
+          EXPECTED_PACKAGE: com.clicktvdigital.alertaec
+        run: |
+          set -eu
+          apk="$(find incoming -type f -name '*.apk' -print -quit)"
+          test -n "$apk" && test -s "$apk"
+          version="$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n1)"
+          code="$(sed -n 's/.*versionCode = \([0-9][0-9]*\).*/\1/p' app/build.gradle.kts | head -n1)"
+          test -n "$version" && test -n "$code"
+          tag="v${version}-rc.${code}"
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "build-tools;37.0.0"
+          bt="$ANDROID_HOME/build-tools/37.0.0"
+          "$bt/apksigner" verify --verbose "$apk"
+          cert="$("$bt/apksigner" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          test "$cert" = "$EXPECTED_CERT_SHA256"
+          line="$("$bt/aapt" dump badging "$apk" | sed -n '1p')"
+          printf '%s\n' "$line" | grep -F "package: name='$EXPECTED_PACKAGE'" >/dev/null
+          printf '%s\n' "$line" | grep -F "versionName='$version'" >/dev/null
+          printf '%s\n' "$line" | grep -F "versionCode='$code'" >/dev/null
+          mkdir -p release-assets
+          cp "$apk" "release-assets/Alerta-EC-${tag}-universal.apk"
+          (cd release-assets && sha256sum "Alerta-EC-${tag}-universal.apk" > "Alerta-EC-${tag}-universal.apk.sha256")
+          hash="$(awk '{print $1}' "release-assets/Alerta-EC-${tag}-universal.apk.sha256")"
+          bytes="$(stat -c '%s' "release-assets/Alerta-EC-${tag}-universal.apk")"
+          {
+            cat docs/descargas/novedades.txt 2>/dev/null || true
+            printf '\n\n<!-- ALERTAEC_VERSION_CODE=%s -->\n' "$code"
+            printf '<!-- ALERTAEC_APK_SHA256=%s -->\n' "$hash"
+            printf '<!-- ALERTAEC_APK_BYTES=%s -->\n' "$bytes"
+          } > release-notes.md
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "sha256=$hash" >> "$GITHUB_OUTPUT"
+
+      - name: Publicar prerelease OTA de pruebas
+        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        with:
+          tag_name: ${{ steps.apk.outputs.tag }}
+          target_commitish: ${{ github.event.workflow_run.head_sha }}
+          name: ALERTA EC ${{ steps.apk.outputs.version }} (pruebas OTA)
+          body_path: release-notes.md
+          prerelease: true
+          make_latest: false
+          files: |
+            release-assets/Alerta-EC-${{ steps.apk.outputs.tag }}-universal.apk
+            release-assets/Alerta-EC-${{ steps.apk.outputs.tag }}-universal.apk.sha256
