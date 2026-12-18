@@ -26,8 +26,8 @@ configure<ApplicationExtension> {
     defaultConfig {
         applicationId = "com.clicktvdigital.alertaec"
         // Incremento de prueba para reemplazar la instalación de producción sin perder sus datos.
-        versionCode = 138
-        versionName = "0.1.36"
+        versionCode = 140
+        versionName = "0.1.38"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")
