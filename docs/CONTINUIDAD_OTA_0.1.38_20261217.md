@@ -240,3 +240,27 @@ La afirmación anterior de que alerta-ec ya estaba preparada para recibir la OTA
 - Importación de la anotación: usar `org.junit.jupiter.api.Test`; `org.junit.Test` también es incompatible con el bundle JUnit Jupiter configurado. La primera corrección solo cambió `Assertions.assertEquals` y dejó este segundo import incorrecto; CI lo detectó. Se corrigió en `aa5010ef928890c945fccde56ba6de9c8df4aa98`. En futuras pruebas comprobar ambos imports (`Test` y `Assertions`) en conjunto antes de enviar.
 
 **Lista preventiva antes de enviar nuevas pruebas:** verificar imports JUnit Jupiter, ejecutar CI en nube, revisar logs completos si falla y documentar la causa raíz y la solución en esta bitácora.
+
+## Segunda revisión de fallos y coherencia de OTA — 2026-12-17/18
+
+Se inspeccionaron los logs reales de GitHub Actions para los runs `50196141723` (Android Release Automator) y `50196141542` (Verificación continua). Ambos fallaron en `:app:compileBasicDebugUnitTestKotlin` por un import de prueba no resuelto.
+
+Causa raíz completa:
+- El proyecto usa JUnit Jupiter 6.1.3 (`org.junit.jupiter:junit-jupiter`) mediante `libs.bundles.test`.
+- La prueba `OpenMeteoDailyForecastIndicesTest.kt` tenía dos imports incompatibles/incompletos: `org.junit.Assert.assertEquals` y `org.junit.Test`.
+- Primero se cambió la aserción a `org.junit.jupiter.api.Assertions.assertEquals`, pero se dejó `org.junit.Test`; el siguiente CI detectó `Unresolved reference 'Test'`. La corrección final cambió también a `org.junit.jupiter.api.Test`.
+- No basta con corregir una importación: revisar en pareja `Test` y `Assertions`, así como las dependencias reales del módulo.
+
+Segundo fallo de configuración detectado en la misma revisión:
+- `app/build.gradle.kts` ya define `versionName = "0.1.38"` y `versionCode = 140`.
+- `.github/workflows/android-automator.yml` todavía esperaba `EXPECTED_VERSION = "0.1.37"` y `EXPECTED_VERSION_CODE = "139"`. Esto habría rechazado un APK correctamente compilado para 140 en la validación de metadatos.
+- Se alinearon ambas expectativas del Automator a `0.1.38 / 140`.
+
+Commits correctivos:
+- `aa5010ef928890c945fccde56ba6de9c8df4aa98`: import de `org.junit.jupiter.api.Test`.
+- `8f5318af32d07843c10f6d61c4cd8155d8f8d1df`: expectativas del Android Release Automator alineadas a versión 0.1.38/código 140.
+
+Validación posterior:
+- Runs `50204123171` (Verificación continua) y `50204123148` (Android Release Automator) fueron creados para el SHA `8f5318af32d07843c10f6d61c4cd8155d8f8d1df`; al momento de esta nota estaban pendientes/en cola. No afirmar PASS hasta consultar su conclusión y jobs.
+
+Regla obligatoria antes de OTA: verificar que Gradle, Automator, scripts/validadores, manifiesto OTA, nombres/artefactos y notas de versión coincidan exactamente en `versionName` y `versionCode`. Un build verde no sustituye esta comprobación ni las pruebas físicas en Samsung, Android TV y TV Box. Toda compilación continúa en GitHub Actions/nube; no compilar en Termux ni llenar el almacenamiento del teléfono.
