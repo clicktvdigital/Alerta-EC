@@ -47,8 +47,8 @@ internal object NoaaImageLoader {
                 if (error is CancellationException) throw error
                 return@withLock null
             }
-            connection.connectTimeout = 10000
-            connection.readTimeout = 20000
+            connection.connectTimeout = 5000
+            connection.readTimeout = 12000
             try {
                 if (connection.responseCode != HttpURLConnection.HTTP_OK ||
                     !connection.contentType.orEmpty().startsWith("image/")) return@withLock null
