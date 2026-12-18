@@ -16,7 +16,6 @@
 
 package org.breezyweather.background.updater.data
 
-import org.breezyweather.BuildConfig
 import org.breezyweather.background.updater.model.Release
 import org.breezyweather.background.updater.model.ReleaseAsset
 import retrofit2.Retrofit
@@ -119,7 +118,16 @@ class ReleaseService @Inject constructor(
             .create(GithubApi::class.java)
             .getReleases(org, repository)
             .firstOrNull { !it.draft && it.prerelease == testing }
-            ?.let(releaseMapper)
+            ?.let { githubRelease ->
+                releaseMapper(githubRelease).copy(
+                    isPrerelease = testing,
+                    info = if (testing) {
+                        "VERSIÓN DE PRUEBA · Puede incluir cambios en validación.\n\n${githubRelease.info}"
+                    } else {
+                        githubRelease.info
+                    },
+                )
+            }
             ?: error(if (testing) "No hay versiones de prueba publicadas" else "No hay publicaciones estables disponibles en GitHub")
     }
 
