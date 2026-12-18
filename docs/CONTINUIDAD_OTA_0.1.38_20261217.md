@@ -264,3 +264,28 @@ Validación posterior:
 - Runs `50204123171` (Verificación continua) y `50204123148` (Android Release Automator) fueron creados para el SHA `8f5318af32d07843c10f6d61c4cd8155d8f8d1df`; al momento de esta nota estaban pendientes/en cola. No afirmar PASS hasta consultar su conclusión y jobs.
 
 Regla obligatoria antes de OTA: verificar que Gradle, Automator, scripts/validadores, manifiesto OTA, nombres/artefactos y notas de versión coincidan exactamente en `versionName` y `versionCode`. Un build verde no sustituye esta comprobación ni las pruebas físicas en Samsung, Android TV y TV Box. Toda compilación continúa en GitHub Actions/nube; no compilar en Termux ni llenar el almacenamiento del teléfono.
+
+
+## Estado de continuidad actualizado — 2026-12-18 09:13 (America/Guayaquil)
+
+### Evidencia remota verificada
+- Rama de pruebas: `testing`, HEAD `90c2f28a1f3b3ce1d04a31c2ab32f31d3e8d133a`.
+- Candidato Gradle: `versionName=0.1.38`, `versionCode=140`.
+- PR #12 está **fusionado en testing**. Las notas históricas que lo describían como abierto o sin integrar quedan superadas por este registro.
+- Verificación continua: run `50226884853`, SUCCESS, SHA `90c2f28a1f3b3ce1d04a31c2ab32f31d3e8d133a`.
+- Android Release Automator: run `50226884862`, SUCCESS, mismo SHA. Job de build y pruebas ADB/UIAutomator finalizado correctamente.
+- Artefacto firmado universal generado: `alerta-ec-signed-apk-50226884862` (82.9 MB). Es un artefacto de Actions, no una Release publicada ni prueba de despliegue OTA.
+- La rama `alerta-ec` todavía está 99 commits detrás de `testing`; no se ha promovido este candidato.
+- La Release más reciente consultada sigue siendo `v0.1.31`. No existe Release `v0.1.38` publicada.
+
+### Puertas de lanzamiento que siguen abiertas
+1. Ejecutar en la rama de publicación `alerta-ec` el workflow manual `.github/workflows/alerta-ec-release-test.yml`; debe verificar APK universal, splits ABI, certificado, package, versionName/versionCode, pruebas JVM y lint. Este workflow no se ejecutó en los runs citados.
+2. Revisar el resultado y hashes de los dos splits Release ARM64 y ARMv7. Los cuatro perfiles de descarga se construyen desde esos dos ABI: ARM64 para teléfono moderno y ARMv7 para teléfono antiguo/Android TV/TV Box. Confirmar que el APK ARMv7 se comporta correctamente en las tres clases de dispositivo; no confundir cuatro nombres de descarga con cuatro binarios distintos.
+3. Ejecutar el workflow `alerta-ec-descargas.yml` solo después de aprobar la Release; comprobar `site/version.json`, hashes, URLs y las cuatro páginas en GitHub Pages.
+4. Hacer prueba de actualización conservando datos en Samsung, Android TV y TV Box. La prueba ADB/UIAutomator de CI no sustituye las pruebas físicas.
+5. Solo después de las puertas anteriores crear/publicar `v0.1.38` y permitir OTA.
+
+### Regla operativa
+No compilar en Termux ni en el almacenamiento del Samsung. GitHub Actions/cloud realiza Gradle, SDK, compilaciones y pruebas automatizadas. Termux/Fish se limita a Git, Graphify, JCodeMunch, validación ligera, ADB, logs y portapapeles. No instalar el candidato 140 hasta cerrar las cinco puertas anteriores.
+
+**Decisión a las 09:13 del 2026-12-18:** se puede continuar con validación de publicación; todavía NO está autorizada la instalación OTA. No repetir diagnóstico de versión instalada: el usuario confirmó 0.1.37 / code 139 en Samsung y Android TV.
