@@ -11,6 +11,10 @@ permissions:
   actions: read
   contents: write
 
+# workflow_run puede recibir un GITHUB_TOKEN limitado por la política del repositorio.
+# Preferir ALERTAEC_RELEASE_TOKEN (fine-grained PAT o GitHub App) con Contents: Read and write.
+# El token alternativo nunca debe tener permisos más amplios de los necesarios.
+
 concurrency:
   group: alerta-ec-testing-ota
   cancel-in-progress: false
@@ -90,8 +94,20 @@ jobs:
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "sha256=$hash" >> "$GITHUB_OUTPUT"
 
+      - name: Verificar credencial de publicación
+        env:
+          RELEASE_TOKEN: ${{ secrets.ALERTAEC_RELEASE_TOKEN }}
+        run: |
+          if [ -z "$RELEASE_TOKEN" ]; then
+            echo "Falta ALERTAEC_RELEASE_TOKEN. El GITHUB_TOKEN de workflow_run está rechazado por la política de permisos del repositorio (HTTP 403)." >&2
+            echo "Configura un fine-grained PAT o GitHub App token con Contents: Read and write y acceso solo a este repositorio." >&2
+            exit 1
+          fi
+
       - name: Publicar prerelease OTA de pruebas
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        env:
+          GITHUB_TOKEN: ${{ secrets.ALERTAEC_RELEASE_TOKEN }}
         with:
           tag_name: ${{ steps.apk.outputs.tag }}
           target_commitish: ${{ github.event.workflow_run.head_sha }}
