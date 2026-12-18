@@ -108,6 +108,8 @@ import javax.inject.Named
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
+internal fun openMeteoDailyForecastIndices(timeCount: Int): IntRange = 0 until timeCount.coerceAtLeast(0)
+
 class OpenMeteoService @Inject constructor(
     @ApplicationContext context: Context,
     @Named("JsonClient") val client: Retrofit.Builder,
@@ -409,8 +411,9 @@ class OpenMeteoService @Inject constructor(
     ): List<DailyWrapper>? {
         if (dailyResult == null) return null
 
-        val dailyList: MutableList<DailyWrapper> = ArrayList(dailyResult.time.size - 1)
-        for (i in 0 until dailyResult.time.size - 1) {
+        val dailyIndices = openMeteoDailyForecastIndices(dailyResult.time.size)
+        val dailyList: MutableList<DailyWrapper> = ArrayList(dailyIndices.count())
+        for (i in dailyIndices) {
             val theDayWithDstFixed = dailyResult.time[i].seconds.inWholeMilliseconds.toDate()
                 .toCalendarWithTimeZone(location.timeZone)
                 .apply {

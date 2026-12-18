@@ -31,19 +31,28 @@ PROFILES = [
      "Para TV Box Android 720p y equipos con poca memoria (armeabi-v7a)."),
 ]
 
-DEFAULT_VERSION = "0.1.30"
-
-
 def clean_version(value: object) -> str:
     text = "" if value is None else str(value).strip()
-    if not text or text.lower() in {"null", "undefined", "nan"}:
-        return DEFAULT_VERSION
-    return text.removeprefix("v").strip() or DEFAULT_VERSION
+    text = text.removeprefix("v")
+    if not re.fullmatch(r"(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)", text):
+        raise ValueError("La versión debe ser SemVer MAJOR.MINOR.PATCH; no se permite usar una versión predeterminada.")
+    return text
 
 
 def clean_commit(value: object) -> str:
     text = "" if value is None else str(value).strip()
-    return text if text and text.lower() not in {"null", "undefined", "nan"} else "sin commit"
+    if not re.fullmatch(r"[0-9a-fA-F]{40}", text):
+        raise ValueError("El commit debe ser un SHA completo de 40 caracteres hexadecimales.")
+    return text.lower()
+
+
+def validate_build_metadata(version_value: object, commit_value: object, version_code_value: object) -> tuple[str, str, int]:
+    version = clean_version(version_value)
+    commit = clean_commit(commit_value)
+    raw_code = "" if version_code_value is None else str(version_code_value).strip()
+    if not re.fullmatch(r"[1-9]\\d*", raw_code):
+        raise ValueError("versionCode debe ser un entero positivo y explícito.")
+    return version, commit, int(raw_code)
 
 STYLE = """
 :root{color-scheme:dark;--bg:#07131f;--card:#0e1e2d;--card2:#122538;--line:#1e3a52;--txt:#ecf4fa;--mut:#a9bfd1;--accent:#00e5ff;--mint:#3ce8c6}
@@ -160,10 +169,15 @@ STEPS = """<ol>
 
 
 def main() -> None:
+    if len(sys.argv) != 5:
+        raise SystemExit("Uso: build_download_site.py <carpeta_salida> <version_semver> <commit_sha_completo> <version_code_positivo>")
     out = Path(sys.argv[1])
-    version = clean_version(sys.argv[2] if len(sys.argv) > 2 else "")
-    commit = clean_commit(sys.argv[3] if len(sys.argv) > 3 else "")[:9]
-    version_code = int(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[4].isdigit() else None
+    try:
+        version, full_commit, version_code = validate_build_metadata(sys.argv[2], sys.argv[3], sys.argv[4])
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
+    commit = full_commit[:9]
+    out.mkdir(parents=True, exist_ok=True)
     notes_file = Path(__file__).resolve().parent.parent / "docs" / "descargas" / "novedades.txt"
     notes = [line.strip() for line in notes_file.read_text(encoding="utf-8").splitlines() if line.strip()] \
         if notes_file.is_file() else []

@@ -30,6 +30,9 @@ jobs:
       - name: Validar recursos y documentación
         run: python scripts/validate_alerta_ec.py
 
+      - name: Probar validación del manifiesto de descargas
+        run: python3 -m unittest discover -s scripts/tests -p "test_*.py" -v
+
       - name: Ejecutar nueve perfiles de auditoría determinista
         run: |
           python3 -m py_compile scripts/alerta_ec_autonomous.py
