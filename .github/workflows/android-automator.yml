@@ -66,6 +66,7 @@ jobs:
       - name: Build signed production APK for in-place update tests
         env:
           ALERTAEC_SUPABASE_ANON_KEY: ${{ secrets.ALERTAEC_SUPABASE_ANON_KEY }}
+          ALERTAEC_OTA_CHANNEL: ${{ github.ref_name == 'testing' && 'testing' || 'stable' }}
         run: bash scripts/ci/gradle-retry.sh ./gradlew :app:assembleBasicRelease --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
 
       - name: Verify production package, version and signing certificate
