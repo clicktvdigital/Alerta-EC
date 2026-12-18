@@ -74,3 +74,30 @@ Base observada: capturas de prueba del usuario en Samsung Android.
 - [ ] Completar pruebas Android TV/TV Box ARMv7.
 - [ ] Actualizar novedades del manifiesto OTA con cambios efectivamente publicados.
 - [ ] Confirmar CI, Automator, APK firmado y actualización OTA desde 0.1.38 antes de distribuir la versión candidata.
+
+## Regresiones observadas después de la publicación
+
+El usuario informó que el dispositivo se actualizó automáticamente a 0.1.38 / versionCode 140, sin pulsar «Actualizar». Esto confirma que actuó algún mecanismo de actualización, pero NO demuestra que se haya instalado la estable 0.1.39 / código 141.
+
+Hallazgo de arquitectura OTA: ReleaseService consulta primero https://clicktvdigital.github.io/Alerta-EC/version.json. Ese archivo lo genera el workflow manual .github/workflows/alerta-ec-descargas.yml. El workflow de Release estable publica GitHub Releases, pero no despliega GitHub Pages. Por tanto, la publicación de la Release no basta para que la OTA estable esté disponible. El despliegue de Pages/version.json desde el mismo SHA validado es un bloqueo P0.
+
+Regresiones confirmadas por las nuevas capturas:
+- La notificación duplica Atucucho y mezcla sector, Cochabamba y San José. Unificar administrativeLine y AlertaEcLocationLabel en una única etiqueta normalizada y deduplicada. Para el punto probado, validar Atucucho · Cochapamba · Quito; no asignar San José/El Condado sin evidencia territorial precisa.
+- El icono/logo de la notificación expandida se ve pequeño o recortado. Revisar el smallIcon monocromo obligatorio y el largeIcon de marca, además del layout expandido.
+- El usuario sigue viendo animación de lluvia aunque no llueve desde hace horas. El modelo de texto separa lluvia del proveedor y observación, pero el comportamiento real de animación debe verificarse con observación minuto a minuto válida y reciente.
+- En pronóstico horario y diario solo aparece «Condiciones»; el resto queda en el menú de tres puntos. El MaterialButtonGroup compacto no resolvió la distribución. Reemplazar por selector horizontal desplazable/adaptable con varias variables visibles.
+- Las capas INAMHI siguen sin producir cambios visibles. No declarar visible una capa por mostrar leyenda o por HTTP 200; validar teselas meteorológicas reales y renderizado MapLibre.
+- La recomendación preventiva no tiene jerarquía visual suficiente. Aplicar color semántico, icono y contraste accesible a Bajo/Atento/Precaución/Peligro.
+
+## Prioridades para la siguiente actualización
+
+1. P0: desplegar GitHub Pages/version.json para 0.1.39 código 141 desde el mismo SHA aprobado; verificar versión, código, SHA-256, certificado y APK por perfil. Garantizar que una prerelease de código inferior nunca sustituya una estable de código superior.
+2. P1: corregir deduplicación geográfica y presentación del icono de notificación.
+3. P1: corregir la fuente de verdad de la animación de lluvia y añadir prueba que impida animación de lluvia cuando no hay observación actual válida.
+4. P1: rediseñar los selectores horario/diario para mostrar al menos cuatro variables sin abrir overflow.
+5. P1: instrumentar WMS/MapLibre y marcar visible solo después de comprobar teselas meteorológicas no transparentes.
+6. P2: mejorar visualmente recomendaciones y niveles de riesgo.
+7. P2: ampliar Android Automator para comprobar contenido visible, ubicación sin duplicados, animación, botones de variables, capas renderizadas, iconos y OTA RC 140 a estable 141.
+8. Repetir pruebas en Samsung, Android TV FHD y TV Box ARMv7.
+
+No publicar otra etiqueta estable hasta cerrar P0 y validar las regresiones P1. No marcar como resuelto un cambio únicamente porque compile o porque Android Automator consiga abrir la actividad.
