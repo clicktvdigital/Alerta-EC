@@ -34,7 +34,7 @@ PROFILES = [
 def clean_version(value: object) -> str:
     text = "" if value is None else str(value).strip()
     text = text.removeprefix("v")
-    if not re.fullmatch(r"(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)", text):
+    if not re.fullmatch(r"(0|[1-9]\d*)\\.(0|[1-9]\d*)\\.(0|[1-9]\d*)", text):
         raise ValueError("La versión debe ser SemVer MAJOR.MINOR.PATCH; no se permite usar una versión predeterminada.")
     return text
 
@@ -50,7 +50,7 @@ def validate_build_metadata(version_value: object, commit_value: object, version
     version = clean_version(version_value)
     commit = clean_commit(commit_value)
     raw_code = "" if version_code_value is None else str(version_code_value).strip()
-    if not re.fullmatch(r"[1-9]\\d*", raw_code):
+    if not re.fullmatch(r"[1-9]\d*", raw_code):
         raise ValueError("versionCode debe ser un entero positivo y explícito.")
     return version, commit, int(raw_code)
 
