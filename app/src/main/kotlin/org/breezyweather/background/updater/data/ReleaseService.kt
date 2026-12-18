@@ -37,6 +37,7 @@ class ReleaseService @Inject constructor(
      * ALERTA EC publishes every signed build on its download site (GitHub Pages, version.json), not as a
      * GitHub Release, so that is the source of truth; GitHub Releases is only the fallback.
      */
+    // Test builds read GitHub prereleases; customer builds keep the verified Pages manifest as source of truth.
     suspend fun latest(org: String, repository: String): Release =
         if (BuildConfig.OTA_CHANNEL == "testing") {
             fromGithub(org, repository, testing = true)
