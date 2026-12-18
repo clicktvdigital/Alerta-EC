@@ -40,6 +40,8 @@ data class Release(
     val minimumVersionCode: Int? = null,
     val certificateSha256: String? = null,
     val assetMetadata: List<ReleaseAsset> = emptyList(),
+    /** True when this candidate comes from a GitHub prerelease. */
+    val isPrerelease: Boolean = false,
 ) {
 
     /**
