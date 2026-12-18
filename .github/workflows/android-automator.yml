@@ -73,8 +73,8 @@ jobs:
         env:
           EXPECTED_CERT_SHA256: 06badd26afa4dfe2653209d6d4e9431ef4cffbd535c9d55297aa24f8df7a125e
           EXPECTED_PACKAGE: com.clicktvdigital.alertaec
-          EXPECTED_VERSION: "0.1.38"
-          EXPECTED_VERSION_CODE: "140"
+          EXPECTED_VERSION: "0.1.39"
+          EXPECTED_VERSION_CODE: "141"
         run: |
           set -eu
           apk="app/build/outputs/apk/basic/release/app-basic-universal-release.apk"
