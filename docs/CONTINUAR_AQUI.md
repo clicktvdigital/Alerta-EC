@@ -38,24 +38,42 @@
 **Ramas permanentes:** `testing` (integración y pruebas) y `alerta-ec` (estable). No crear más ramas.  
 **PR #12:** integrado en `testing` mediante merge commit `6b65758ee945e4512634e7c1e2bf0089f2e55885`.  
 **Rama de trabajo anterior:** `work/continuidad-y-graphify-20261217`; sus 52 commits quedaron integrados en testing.  
-**Último estado de versión:** 0.1.37 / code 139 está instalado según el usuario. El APK Release de los runs `50164284355` y `50164284388` era code 139, no 140.
+**Versión instalada en dispositivos:** 0.1.37 / code 139 (confirmada por el usuario). **Candidata de desarrollo en testing:** 0.1.38 / code 140. El candidato todavía no está publicado ni autorizado para instalar.
 
 ## Estado de consolidación de ramas
 
 - PR #12 integrado; incluye mejoras meteorológicas, Amaru clean-room, NOAA, OTA, automatización y los nueve perfiles Claude/Codex.
 - Recuperada en `testing` la skill `alerta-ec-cloud-audit` y los nueve perfiles GitHub Copilot, alineados con los mismos nueve roles.
 - `AGENTS.md` y `COORDINACION_MULTIAGENTE.md` actualizados a la política de dos ramas.
-- Auditoría de 23 ramas y clasificación de las 21 candidatas a retiro: `docs/AUDITORIA_RAMAS_20261217.md`.
-- No se ha eliminado ninguna rama remota todavía. La conexión GitHub disponible no expone una operación de borrado de refs; la limpieza se hará desde Termux/Fish y se verificará después.
-- No publicar OTA ni instalar el APK code 139 como si fuera la versión 140.
+- PR #12 integrado en `testing`; los 52 commits de la rama de trabajo anterior quedaron integrados.
+- Tras la limpieza previa quedan ocho ramas remotas adicionales pendientes de auditoría individual: `alerta-ec-control-satelite`, `alerta-ec-sonido-temperatura`, `diag/intro-retorno`, `docs/continuidad-flujo`, `feature/ota-automatico-integrado`, `limpieza-publica`, `limpieza-publica-ci` y `setup/cloud-agentic-audit`. No borrarlas hasta revisar cambios únicos y decidir qué integrar.
+- La rama `testing` está 98 commits por delante de `alerta-ec`; no promover automáticamente. `alerta-ec` sigue siendo estable y no debe recibir cambios hasta superar todas las puertas de calidad.
+- No publicar OTA ni instalar el APK candidato todavía.
+
+## Estado de validación más reciente — 2026-12-17/18
+
+- HEAD de `testing`: `5936b6ded5f9a1a7c2a0075d4d0b4004e56d9224`.
+- Versión Gradle y expectativa del Android Release Automator alineadas: `0.1.38 / 140`.
+- GitHub Actions Verificación continua run `50204160237`: SUCCESS en el mismo SHA.
+- Android Release Automator run `50204160252`: SUCCESS en el mismo SHA.
+- APK firmado generado como artefacto `alerta-ec-signed-apk-50204160252` (aprox. 86,9 MB). Es un artefacto de validación, no una publicación OTA ni prueba de cuatro variantes.
+- Correcciones JUnit Jupiter y coherencia de versión registradas en `docs/CONTINUIDAD_OTA_0.1.38_20261217.md`.
+- La validación de CI/emulador no sustituye pruebas físicas de actualización y navegación en Samsung, Android TV y TV Box.
 
 ## Pendientes inmediatos
 
-1. Verificar CI y Android Automator sobre el HEAD final actual de `testing`, después de los cambios de perfiles y documentación.
-2. Confirmar que los nueve agentes Claude, nueve Codex, nueve Copilot y las skills aplicables están sincronizados.
-3. Eliminar desde Termux/Fish las 21 ramas clasificadas como obsoletas, manteniendo solo `testing` y `alerta-ec`.
-4. Continuar con las correcciones funcionales de meteorología, bloques horarios/diarios, paridad móvil/TV, iconos y sonidos.
-5. Solo cuando el alcance esté implementado, fijar 0.1.38 / code 140, generar los cuatro APK, validar firma/hash/OTA y probar físicamente Samsung, Android TV y TV Box.
+1. Auditar las ocho ramas remotas restantes, comparar commits/archivos únicos contra `testing`, seleccionar cambios útiles y descartar lo temporal/obsoleto. Integrar solo cambios acotados y con pruebas; no crear ramas nuevas.
+2. Revisar sincronización real de los perfiles/agentes y skills, sin reconstruir herramientas ya instaladas.
+3. Priorizar correcciones P0/P1 del plan maestro: exactitud de observación vs pronóstico de lluvia, explicación de temperatura, GPS/estaciones, navegación DPAD/OK/Back y accesibilidad de notificaciones.
+4. Verificar que la cadena OTA, `version.json`, manifiesto, landing de descargas, changelog y validadores apunten al mismo candidato 0.1.38 / 140.
+5. Generar y verificar los cuatro APK requeridos, package, certificado, hashes y metadatos; después probar físicamente Samsung, Android TV y TV Box.
+6. Promover a `alerta-ec` y publicar la OTA únicamente cuando todas las puertas anteriores estén aprobadas.
+
+## Política de compilación
+
+- Toda compilación y prueba Gradle se ejecuta en GitHub Actions/nube.
+- No compilar APK ni ejecutar Gradle pesado dentro de Termux o en el almacenamiento del teléfono.
+- Termux/Fish se utiliza para Git, inspección ligera, ADB autorizado y copiar/pegar comandos e informes.
 
 ## Herramientas y entorno
 
