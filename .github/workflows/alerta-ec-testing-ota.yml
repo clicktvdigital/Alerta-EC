@@ -48,6 +48,9 @@ jobs:
           github-token: ${{ github.token }}
           path: incoming
 
+      - name: Preparar Android SDK para verificar firma y paquete
+        uses: android-actions/setup-android@138b5fb1cf087fdb4c5f3c621466fe304d0cf2e3 # v4.0.3
+
       - name: Verificar APK, identidad, versión y certificado
         id: apk
         env:
