@@ -56,8 +56,12 @@ internal class NoaaSatellitePlayer(context: Context, private var galapagosTime: 
         loadingFrameUrl = null
         val request = ++modeRequestId
         displayedMode = position
-        if (!sameMode) setFrames(emptyList())
-        timeLabel.text = "Consultando imágenes NOAA..."
+        // Keep the last useful frame visible while the next mode is queried; never blank the map on tap.
+        timeLabel.text = if (frames.isEmpty()) {
+            "Conectando con NOAA · buscando imágenes recientes de Ecuador…"
+        } else {
+            "Actualizando imágenes del modo seleccionado…"
+        }
         modeJob = scope.launch {
             val result = runCatching {
                 when (position) {
