@@ -45,6 +45,23 @@ object WeatherViewController {
     @WeatherKindRule
     fun getWeatherKind(location: Location?): Int = getWeatherKind(location?.weather?.current?.weatherCode)
 
+    /**
+     * The home background is an animation, not a measurement. Do not animate rain from a provider's
+     * generic condition code alone: require a current wet minute from the minute-by-minute series.
+     * The provider condition remains visible in the header as a forecast/source report.
+     */
+    @WeatherKindRule
+    fun getHomeAnimationWeatherKind(location: Location?): Int {
+        val kind = getWeatherKind(location)
+        if (kind != WeatherView.WEATHER_KIND_RAINY) return kind
+        val now = System.currentTimeMillis()
+        val observedRain = location?.weather?.minutelyForecast.orEmpty().any { minute ->
+            minute.date.time <= now && now < minute.endingDate.time &&
+                (minute.precipitationIntensity?.inMillimeters ?: 0.0) > 0.0
+        }
+        return if (observedRain) kind else WeatherView.WEATHER_KIND_CLOUDY
+    }
+
     fun isDaylight(location: Location?): Boolean = location?.isDaylight ?: true
 
     @WeatherKindRule
