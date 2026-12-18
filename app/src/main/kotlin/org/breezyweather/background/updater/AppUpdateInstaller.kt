@@ -34,8 +34,11 @@ class AppUpdateInstaller @Inject constructor() {
     fun download(context: Context, release: Release, onProgress: (Int) -> Unit = {}): File {
         val asset = release.getDownloadAsset()
             ?: error("El manifiesto no contiene una APK compatible con este dispositivo")
-        require(asset.downloadLink.startsWith(ALLOWED_DOWNLOAD_PREFIX)) {
-            "Dominio de descarga no autorizado"
+        val allowedDownload = asset.downloadLink.startsWith(ALLOWED_DOWNLOAD_PREFIX) ||
+            (BuildConfig.OTA_CHANNEL == "testing" &&
+                asset.downloadLink.startsWith(ALLOWED_TEST_DOWNLOAD_PREFIX))
+        require(allowedDownload) {
+            "Dominio de descarga no autorizado para el canal ${BuildConfig.OTA_CHANNEL}"
         }
         require(asset.sha256.matches(SHA256_PATTERN)) {
             "El manifiesto no contiene un SHA-256 válido"
@@ -182,6 +185,7 @@ class AppUpdateInstaller @Inject constructor() {
 
     companion object {
         private const val ALLOWED_DOWNLOAD_PREFIX = "https://clicktvdigital.github.io/Alerta-EC/apk/"
+        private const val ALLOWED_TEST_DOWNLOAD_PREFIX = "https://github.com/clicktvdigital/Alerta-EC/releases/download/"
         private val SHA256_PATTERN = Regex("[0-9a-f]{64}")
         // Pin local de confianza; nunca se sustituye por el valor recibido del manifiesto.
         private const val PRODUCTION_CERTIFICATE_SHA256 =
