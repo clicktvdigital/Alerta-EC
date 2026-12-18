@@ -1,3 +1,35 @@
+
+# IMPLEMENTACIÓN REPLICACIÓN + CORRECCIÓN OTA — 2026-12-18
+
+## Skills y metodología de réplica
+- Se amplió `.agents/skills/alerta-ec-multiagent/SKILL.md` en el commit `162228f720cc87ec7b7e1830b536b7d71e763ddd` con el flujo clean-room de réplica y responsabilidades de los diez perfiles: recon, architect, design, backend, diff, test, build, deploy, brand, launch y entrepreneur.
+- El repositorio no contenía carpetas individuales `.agents/skills/replica-*/SKILL.md`. Se intentó crearlas mediante GitHub Contents API, pero la herramienta devolvió HTTP 422 (“sha wasn't supplied”) incluso para una ruta inexistente. Por tanto, NO declarar las diez skills individuales instaladas. La metodología está integrada en el skill multiagente y queda pendiente materializar las diez carpetas individuales usando Git normal o una API de Git Trees/Blobs que permita crear rutas nuevas.
+- No se tuvo acceso al contenido real de los archivos locales `~/.claude/skills/replica-*` de Termux. Las guías nuevas son especificaciones originales basadas en los nombres/funciones recordados, no copias verificadas de los skills originales.
+- El benchmark Amaru existente sigue siendo la fuente de partida; ampliar con evidencia reproducible. No copiar código, marca, textos, activos, APIs privadas ni depender de servidores Amaru.
+
+## OTA: causa raíz y corrección aplicada
+- Run fallido #50408483090: paso `Publicar prerelease OTA de pruebas`, HTTP 403 `Resource not accessible by integration`. APK, paquete, versión y certificado se verificaron antes de la publicación. La causa es que la credencial GITHUB_TOKEN entregada al evento `workflow_run` no tiene permiso efectivo para crear GitHub Releases, pese a que el YAML declaraba `contents: write`; el límite de permisos del repositorio/flujo impide crear la Release.
+- Se modificó `.github/workflows/alerta-ec-testing-ota.yml` en la rama estable `alerta-ec`, commit `8be42c9f9a5570fb234c0cc3860f66e01ef5f4fa`: el workflow ahora exige el secreto `ALERTAEC_RELEASE_TOKEN` y lo pasa a `softprops/action-gh-release`. Si falta, falla antes con un mensaje claro en lugar de consumir el build y terminar con 403 opaco.
+- **Acción manual pendiente del propietario/administrador:** crear un fine-grained PAT o GitHub App token limitado al repositorio `clicktvdigital/Alerta-EC`, con permiso de repositorio **Contents: Read and write**, y guardarlo en Settings → Secrets and variables → Actions como `ALERTAEC_RELEASE_TOKEN`. Nunca pegar el token en chat, código, bitácora o Termux output. No usar token con permisos globales innecesarios.
+- No se puede verificar ni crear ese secreto desde este entorno. Por ello la corrección de código está aplicada, pero OTA aún no está reparada operacionalmente hasta que el secreto exista y una ejecución publique correctamente la prerelease.
+- Tras configurar el secreto, ejecutar una sola vez el workflow correspondiente y comprobar que se crea el tag prerelease correcto, que ambos assets (APK y SHA256) están adjuntos, que el hash coincide, y que el manifiesto/landing de OTA detecta el canal testing. No declarar OTA verde antes de esa evidencia.
+- Nota de control: el workflow OTA reside en `alerta-ec`; la modificación se aplicó allí porque el run fallido se ejecutó desde esa rama y el evento `workflow_run` toma la definición de workflow de la rama predeterminada. Revisar sincronización con `testing` en la siguiente integración establecida, sin crear ramas nuevas.
+
+## Próximo trabajo funcional para la siguiente OTA
+1. P0: corregir estado de lluvia observado/pronosticado/sin datos, temperatura y sensación térmica; nunca animar lluvia por un pronóstico futuro si no llueve ahora.
+2. P0: corregir WMS INAMHI: validar contenido meteorológico, metadatos, fechas, cobertura y estados de error/sin datos; las capas no deben ser invisibles.
+3. P1: completar reportes ciudadanos con adjuntos seguros, almacenamiento privado, permisos/RLS, lectura, moderación y confirmación.
+4. P1: centro de emergencias local con marcación `ACTION_DIAL` 911, confirmación del usuario y modo informativo para Android TV.
+5. P1: comparar funciones Amaru: mapa/capas, selección de punto, incidencias, reportes, seguimiento de zonas, índice 0-100 y explicación del riesgo. No reproducir fórmula privada ni activos.
+6. P2: terreno/ríos/rutas solo con fuente verificable, cobertura, licencia y frescura.
+7. Cada módulo se trabaja con recon → arquitectura/diseño → backend → diff → tests → build → deploy; registrar evidencia y brechas.
+
+## Punto exacto de continuidad
+- Revisar el secreto `ALERTAEC_RELEASE_TOKEN` (existencia no verificable desde ChatGPT).
+- Verificar la nueva ejecución OTA después de que el administrador configure el secreto.
+- Materializar skills individuales desde las especificaciones de `docs/replica/REPLICA_SKILLS.md` (pendiente; skill multiagente ya contiene la metodología).
+- Continuar con WX-MAP-WMS y COM-REPORTES para la próxima actualización de prueba.
+
 # VERIFICACIÓN DE CALIDAD Y SKILLS DE RÉPLICA — 2026-12-18 (America/Guayaquil)
 
 ## Resultado definitivo del pipeline
