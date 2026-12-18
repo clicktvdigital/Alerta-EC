@@ -150,12 +150,12 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:maxLines="1"
+        android:maxLines="2"
         android:ellipsize="end"
         android:textFontWeight="300"
-        android:textAppearance="?attr/textAppearanceTitleMedium"
+        android:textAppearance="?attr/textAppearanceBodyLarge"
         android:textColor="?attr/colorSurfaceInverse"
-        tools:text="Day: 30° • Night: 14°"
+        tools:text="Máxima prevista hoy: 17° · Mínima prevista esta noche: 11°"
         tools:ignore="RelativeOverlap,RtlHardcoded" />
 
 </LinearLayout>
