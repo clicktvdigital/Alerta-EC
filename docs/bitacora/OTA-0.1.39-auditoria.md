@@ -9,16 +9,17 @@ Base observada: capturas de prueba del usuario en Samsung Android.
 
 | ID | Área | Hallazgo | Estado |
 |---|---|---|---|
-| WX-01 | Condición actual | La pantalla muestra «Lluvia» y anima lluvia por el código meteorológico del proveedor aunque el pluviómetro cercano marque 0,0 mm/2 h. El texto aclara parcialmente que la estación no representa el domicilio, pero la jerarquía visual no separa observación y pronóstico. | Pendiente |
-| WX-02 | Temperatura | 15 °C, sensación 14 °C, día 17 °C y noche 11 °C carecen de etiquetas explicativas suficientemente visibles. | Pendiente |
-| WX-03 | Riesgo | La escala Bajo/Atento/Precaución/Peligro está dentro de «por qué» y el nivel principal no tiene color semántico destacado. | Pendiente |
-| WX-04 | Pronóstico horario | El selector MaterialButtonGroup manda demasiadas variables al menú de desbordamiento; el usuario ve solo «Condiciones». | Pendiente |
-| WX-05 | Pronóstico diario | Debe compartir la misma jerarquía y selección visible que el pronóstico horario. | Pendiente |
-| WX-06 | Resumen por intervalos | +1 h, +2 h, +3 h y +6 h necesitan iconos/colores y etiquetas de intensidad legibles, con hora local y datos disponibles. | Pendiente |
-| MAP-01 | Capas INAMHI | La leyenda puede mostrarse aunque la tesela no pinte; el estado de capa debe diferenciar «activada», «solicitando», «visible», «sin datos» y «error». | En investigación |
-| MAP-02 | Intervalos INAMHI | El registro de capas no contiene una capa de precipitación de 1 h. El código confirma precipitación 3 h y 24 h; las capas de 1 h disponibles son temperatura y humedad. No inventar una capa de precipitación horaria. | Confirmado; falta mejorar UX |
-| SAT-01 | NOAA | La consulta puede quedarse en «Consultando imágenes NOAA…» y tarda demasiado. La carga actual consulta primero el listado y después descarga el cuadro; el reproductor usa una cola/descarga de cuadros. | Pendiente |
-| SAT-02 | Cobertura | Los modos sectoriales aplican un recorte aproximado de Ecuador; el modo «Amplia» descarga disco completo sin recorte. Revisar georreferenciación del recorte y decidir cobertura por GPS. | En investigación |
+| WX-01 | Condición actual | La pantalla mezclaba condición de lluvia del proveedor con lluvia observada. Ahora el texto identifica «lluvia reportada por el proveedor» y la animación de fondo solo usa lluvia minuto a minuto activa. Falta validar en móvil con datos reales. | Corrección incorporada; prueba pendiente |
+| WX-02 | Temperatura | Se añadió «Temperatura actual»; sensación térmica mantiene su etiqueta y el rango diario ahora indica máxima prevista hoy y mínima prevista esta noche. | Corrección incorporada; prueba visual pendiente |
+| WX-03 | Riesgo | El nivel de riesgo se movió a la parte superior de la tarjeta y usa verde/amarillo/naranja/rojo según el nivel. El detalle sigue desplegable. | Corrección incorporada; prueba visual pendiente |
+| WX-04 | Pronóstico horario | Los nombres de las variables se acortaron y se redujo el tamaño de los botones para dejar más opciones visibles antes del desbordamiento. | Corrección incorporada; comprobar número visible en teléfono |
+| WX-05 | Pronóstico diario | Se aplicó el mismo sistema de nombres compactos y botones al pronóstico diario. | Corrección incorporada; prueba visual pendiente |
+| WX-06 | Resumen por intervalos | Los encabezados de +1 h/+2 h/+3 h/+6 h cambian de color según probabilidad y acumulación de lluvia. Falta revisar iconos y la misma codificación en el pronóstico diario. | Parcial; pendiente |
+| MAP-01 | Capas INAMHI | Se aclaró que el interruptor significa «solicitada», no «visible». El diagnóstico del dibujo WMS sigue pendiente: la leyenda no demuestra que las teselas se rendericen. | Pendiente de diagnóstico con teselas reales |
+| MAP-02 | Intervalos INAMHI | Confirmado por el registro del código y la documentación oficial: precipitación WRF 3 h y 24 h; no hay capa oficial de precipitación 1 h. Las capas horarias disponibles incluyen temperatura/humedad. | Aclaración incorporada |
+| SAT-01 | NOAA | Se redujo el producto regional a 900×540, se limitaron los cuadros iniciales, se acortaron los tiempos de conexión/lectura y se conserva la imagen anterior al cambiar de modo. | Optimización incorporada; prueba de red pendiente |
+| SAT-02 | Cobertura | Nubes/lluvia/rayos usan el recorte regional configurado para Ecuador; el modo «Amplia» sigue siendo de disco completo. Falta validar el encuadre exacto en el teléfono. | Parcial; pendiente |
+| TV-01 | Android TV / TV Box | No hay evidencia de esta ronda en televisor. Ejecutar pruebas de memoria, foco, capas y satélite en equipos TV/TV Box después de la compilación. | Pendiente |
 | TV-01 | Android TV / TV Box | No hay evidencia de esta ronda en televisor. Ejecutar pruebas de memoria, foco, capas y satélite en equipos TV/TV Box después de la compilación. | Pendiente |
 
 ## Cambios ya aplicados en OTA (antes de esta auditoría visual)
@@ -51,11 +52,25 @@ Base observada: capturas de prueba del usuario en Samsung Android.
 - NOAA muestra primero una imagen útil, no una pantalla vacía durante toda la consulta; cobertura y fecha quedan claras.
 - CI, tests, Android Automator y firma APK pasan. No publicar OTA si falla cualquiera de estos criterios.
 
+## Soluciones incorporadas en esta ronda
+
+- Separación explícita entre lluvia reportada por el proveedor, lluvia observada y lluvia prevista.
+- Animación de lluvia en la pantalla principal condicionada a evidencia de precipitación minuto a minuto activa.
+- Etiqueta de temperatura actual y etiquetas completas para máxima y mínima previstas.
+- Nivel de riesgo visible y coloreado sin abrir «por qué».
+- Etiquetas compactas para variables de pronóstico horario y diario.
+- Color de los encabezados de pronóstico horario según probabilidad y acumulación previstas.
+- Descarga NOAA más ligera, menos cuadros iniciales, límites de conexión menores y conservación del último cuadro al cambiar de modo.
+- Nota visible sobre los intervalos WRF que INAMHI realmente publica.
+
 ## Pendientes para cerrar
 
-- [ ] Corregir y probar WX-01 a WX-06.
-- [ ] Diagnosticar MAP-01 con teselas WMS y evidencia visual.
-- [ ] Optimizar y validar SAT-01/SAT-02.
-- [ ] Completar pruebas Android TV/TV Box.
-- [ ] Añadir novedades verificadas al manifiesto OTA.
-- [ ] Confirmar CI, Automator, APK, firma y actualización OTA desde 0.1.38.
+- [ ] Verificar WX-01 en el teléfono con proveedor que reporte lluvia y estación cercana en 0,0 mm; confirmar que la animación no induzca a error.
+- [ ] Revisar en móvil y TV el número real de variables visibles en pronóstico horario/diario.
+- [ ] Completar iconos y colores de los resúmenes diarios.
+- [ ] Diagnosticar MAP-01 con teselas WMS reales, no solo leyenda y HTTP 200; confirmar que se dibujan sobre MapLibre.
+- [ ] Validar el recorte de Ecuador en Nubes/Lluvia/Rayos y decidir si «Amplia» debe mantenerse como vista global o convertirse en vista regional.
+- [ ] Medir el tiempo real de primera imagen NOAA en conexión móvil y Wi-Fi.
+- [ ] Completar pruebas Android TV/TV Box ARMv7.
+- [ ] Actualizar novedades del manifiesto OTA con cambios efectivamente publicados.
+- [ ] Confirmar CI, Automator, APK firmado y actualización OTA desde 0.1.38 antes de distribuir la versión candidata.
