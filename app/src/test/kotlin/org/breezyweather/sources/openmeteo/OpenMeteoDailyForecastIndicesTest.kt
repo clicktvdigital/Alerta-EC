@@ -1,6 +1,6 @@
 package org.breezyweather.sources.openmeteo
 
-import org.junit.Assert.assertEquals
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.Test
 
 class OpenMeteoDailyForecastIndicesTest {
