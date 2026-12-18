@@ -1,3 +1,57 @@
+# ACTUALIZACIÓN DE CONTINUIDAD — 2026-12-18 (America/Guayaquil)
+
+## Instrucción permanente del propietario: continuidad y nivel de trabajo
+
+- Antes de cada sesión, auditoría, corrección, compilación o actualización, leer primero este archivo, `docs/PLAN_MAESTRO_ALERTA_EC.md`, el changelog y la última bitácora de ejecución. Después comprobar GitHub: rama/HEAD, estado de los cambios, último CI, Automator, OTA y artefactos. No pedir al usuario que repita decisiones o datos ya documentados.
+- No empezar desde cero, no rehacer auditorías ya validadas y no repetir diagnósticos sin nueva evidencia. Continuar exactamente desde el último commit y el último paso pendiente.
+- Cuando las puertas de calidad estén verdes en el mismo HEAD, continuar con la siguiente mejora priorizada del plan maestro. No detener el trabajo para volver a preguntar si se desea hacer cada corrección ya aprobada dentro del alcance. Las acciones sensibles (publicar Release/OTA, instalar en dispositivos personales, cambiar permisos sensibles, secretos, firma, datos o políticas) conservan su aprobación explícita.
+- La comunicación al propietario debe ser directa, técnica y al nivel de un responsable de proyecto de software: explicar hallazgos, causa, impacto, decisión y evidencia. No usar analogías infantiles, explicaciones condescendientes ni repetir conceptos básicos. No convertir cada informe en una clase elemental. Preguntar solo cuando falte una decisión que realmente corresponda al propietario.
+- La bitácora es memoria operativa persistente: registrar qué se hizo, por qué, archivos y módulos afectados, errores encontrados, causa raíz confirmada o pendiente, solución, pruebas y resultados, decisiones, riesgos y el siguiente paso exacto. Si una sesión nueva no conserva contexto, recuperar la continuidad desde estos documentos antes de actuar.
+- No afirmar que un agente ejecutó cambios si solo realizó análisis estático. Diferenciar análisis, implementación, prueba unitaria, CI, emulador, dispositivo físico y validación del usuario.
+- Mantener la política de ramas vigente documentada en el estado operativo y no crear ramas adicionales. No hacer merges, borrados de ramas ni promociones sin comparar el estado y cumplir la aprobación correspondiente.
+- Android SDK, Gradle, compilaciones y pruebas Android se ejecutan en GitHub Actions/cloud. Termux/Fish se reserva para Git, inspección ligera, Graphify/JCodeMunch, ADB, logs y portapapeles. No volver a intentar compilar Android en el teléfono.
+
+## Estado comprobado al retomar — 2026-12-18
+
+- Repositorio: `clicktvdigital/Alerta-EC`.
+- Rama de integración consultada: `testing`.
+- HEAD consultado: `0b1ef503bb69de94e04dc83d4a247a62b3a18c6e`.
+- `app/build.gradle.kts` declara `0.1.39` / `versionCode 141`. No asumir que esta versión está instalada en los dispositivos ni que la OTA está publicada.
+- Release estable etiquetada `v0.1.39`: workflow #50398495567 terminó SUCCESS. Esto no demuestra que la OTA de pruebas del HEAD actual se haya publicado.
+- Pipeline integral #50406932948: el job de auditoría, pruebas y compilación terminó SUCCESS; el job Android Release Automator seguía IN_PROGRESS en la última consulta. No declarar el pipeline completo verde hasta que el Automator finalice SUCCESS y se revisen sus evidencias.
+- Verificación continua #50405888200: SUCCESS en el SHA `2bf0c591e5`; no confundirla con validación del HEAD actual `0b1ef503bb`.
+- Android Release Automator #50405888173: SUCCESS en el SHA `2bf0c591e5`; tampoco sustituye la ejecución pendiente del HEAD actual.
+- OTA de pruebas #50408483090, rama `alerta-ec`, SHA `af9ea385f8`: FAILED en el paso **“Publicar prerelease OTA de pruebas”**. Los pasos previos de comprobar CI del mismo commit, descargar el código, descargar el APK firmado, preparar Android SDK y verificar paquete/identidad/versión/certificado terminaron SUCCESS. La causa de la falla de publicación aún no está confirmada; obtener el log exacto del paso fallido antes de corregir o reintentar. No inventar una causa ni repetir todo el pipeline sin necesidad.
+- La verificación del HEAD actual y el Automator actual son puertas distintas de la publicación OTA. No instalar ni publicar hasta cerrar todas las puertas correspondientes y verificar manifiesto, URL, versión, firma y hashes.
+
+## Hallazgos funcionales confirmados en la inspección de código — 2026-12-18
+
+1. **COM-REPORTES / adjuntos:** `AlertaEcFeedbackDialog.kt` permite seleccionar/tomar fotografías y adjuntar video/audio. Sin embargo, la acción `publishReport()` de `AlertaEcCommunity.kt` envía únicamente categoría, gravedad, texto, coordenadas voluntarias y versión. Los adjuntos no se cargan a Supabase ni se asocian al reporte comunitario. El botón alternativo comparte el contenido con otra aplicación. Resultado: el formulario ofrece adjuntos, pero la publicación comunitaria no entrega esa evidencia. Corregir con almacenamiento privado y política de acceso, límites de tamaño/tipo, protección EXIF/rostros/placas, consentimiento, referencias de archivo vinculadas al reporte y pruebas RLS; no subir archivos hasta validar seguridad y retención.
+2. **COM-CONFIG:** si `ALERTAEC_SUPABASE_ANON_KEY` no está configurada como clave pública válida en el build, la comunidad queda desactivada. Revisar configuración del secreto público/publishable en el workflow y comprobar el APK real; nunca incluir `service_role` ni `sb_secret_` en la aplicación.
+3. **WX-MAP-WMS:** `InamhiWmsTiles.isMeteorologicalRaster()` actualmente considera suficiente que el PNG esté decodificado y tenga píxeles no transparentes. Eso no demuestra que sean datos meteorológicos válidos ni descarta una imagen de excepción del proveedor. Mejorar la validación con respuesta WMS, metadatos, fecha, capa, cobertura y diagnóstico; estado desconocido/error/sin datos debe mostrarse como tal, nunca como lluvia observada.
+4. **WX-RISK:** `AlertaEcRainRisk.kt` combina probabilidad, pronóstico, lluvia medida, WRF y reportes comunitarios. Falta auditar frescura, proximidad, independencia de fuentes, doble conteo, datos ausentes y calibración. No presentar el índice como alerta oficial ni elevar el riesgo solo por falta de datos.
+5. **EMERGENCIAS:** `EmergencyCenterScreen.kt` muestra avisos cacheados y enlaces externos; no es todavía un centro de respuesta completo. Diseñar una interfaz local con acciones rápidas, instrucciones offline verificadas, servicios cercanos con fuentes oficiales y llamada mediante `ACTION_DIAL` al 911. La marcación debe quedar bajo confirmación del usuario; no afirmar conexión automática ni transmisión de GPS a ECU 911. En Android TV no ofrecer una llamada telefónica si el dispositivo no dispone de telefonía.
+6. **AMARU CLEAN-ROOM:** usar Amaru Lluvia como referencia funcional, no copiar código ni depender de sus servidores. Comparar mapa/radar, lluvia observada y pronosticada, estaciones, satélite, rayos, ríos/inundaciones, terreno, zonas guardadas, reportes ciudadanos, explicación de riesgo y rutas. Cada fuente incorporada debe tener procedencia, fecha, cobertura, licencia/condiciones de uso, estado y fallback documentados.
+
+## Próxima secuencia obligatoria después de completar el pipeline actual
+
+1. Esperar y revisar el resultado final del Automator #50406932948 en el mismo HEAD. Si falla, abrir el log del primer paso fallido, aislar causa raíz, corregir solo lo necesario y repetir la prueba afectada; no generar ejecuciones duplicadas.
+2. Investigar el fallo exacto de publicación del run OTA #50408483090. No reintentar hasta saber por qué falló el paso de publicación. Verificar que el artefacto firmado corresponde al commit y al candidato esperado.
+3. Una vez que CI + Automator estén SUCCESS en el mismo HEAD, continuar con la auditoría e implementación de la cartera funcional, sin volver a pedir autorización para las mejoras ya acordadas:
+   - P0: fiabilidad meteorológica; separar observación real, acumulado, pronóstico y probabilidad; resolver estados sin datos, fechas y fuentes.
+   - P1: completar reportes ciudadanos con evidencia adjunta segura, publicación, consulta, moderación y visualización territorial; arreglar navegación/DPAD en Android TV.
+   - P1: rediseñar Centro de Emergencias con SOS/911, acciones y recursos útiles dentro de la aplicación.
+   - P1/P2: mapas meteorológicos integrados, capas verificadas, estaciones, satélite, rayos, ríos, inundaciones, riesgo territorial y explicación comprensible.
+   - P2: zonas vigiladas, notificaciones útiles, rutas informativas y optimización medida para Samsung, Android TV y TV Box.
+4. Trabajar por módulos, con diagnóstico reproducible, plan, implementación, pruebas y evidencia. No hacer un rediseño superficial ni añadir controles que no ejecuten una acción real.
+5. Validar móvil ARM64/ARMv7, Android TV 1080p y TV Box ARMv7 720p por separado. Un emulador móvil no valida esos perfiles físicos.
+6. Al terminar cada bloque, actualizar esta bitácora y el plan maestro con IDs de incidencias, estado, commit, runs, pruebas, evidencias, causa/solución y siguiente acción.
+7. Solo cuando todas las puertas de release/OTA estén verdes, preparar la promoción/publicación aprobada y verificar detección e instalación OTA. CI verde por sí solo no autoriza publicar ni instalar.
+
+**Punto exacto de reanudación:** revisar primero el estado actual del run #50406932948 y el log del paso fallido del run #50408483090. Después continuar con COM-REPORTES y WX-MAP-WMS como primeras correcciones funcionales de la siguiente tanda. No volver a empezar la auditoría general ni explicar al propietario desde cero el funcionamiento básico del proyecto.
+
+---
+
 # Estado operativo vigente — 2026-12-18 09:13 (America/Guayaquil)
 
 ## Automatización integral y continuidad de agentes — 2026-12-18
