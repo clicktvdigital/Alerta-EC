@@ -54,16 +54,22 @@ data class GitHubAssets(
 val releaseMapper: (GithubRelease) -> Release = { githubRelease ->
     val versionCode = Regex("ALERTAEC_VERSION_CODE=(\\d+)")
         .find(githubRelease.info)?.groupValues?.getOrNull(1)?.toIntOrNull()
+    val declaredSha256 = Regex("ALERTAEC_APK_SHA256=([0-9a-fA-F]{64})")
+        .find(githubRelease.info)?.groupValues?.getOrNull(1)?.lowercase().orEmpty()
+    val declaredBytes = Regex("ALERTAEC_APK_BYTES=(\\d+)")
+        .find(githubRelease.info)?.groupValues?.getOrNull(1)?.toLongOrNull() ?: 0L
     val notes = githubRelease.info
-        .replace(Regex("(?m)^<!-- ALERTAEC_VERSION_CODE=\\d+ -->\\s*$"), "")
+        .replace(Regex("(?m)^<!-- ALERTAEC_(?:VERSION_CODE|APK_SHA256|APK_BYTES)=[^>]+ -->\\s*$"), "")
         .trim()
     val assets = githubRelease.assets.map { asset ->
         ReleaseAsset(
             profile = "universal",
             fileName = asset.fileName,
             downloadLink = asset.downloadLink,
-            sha256 = asset.digest.orEmpty().substringAfter("sha256:", "").lowercase(),
-            bytes = asset.bytes,
+            sha256 = asset.digest.orEmpty().substringAfter("sha256:", "").lowercase()
+                .ifBlank { if (asset.fileName.endsWith(".apk", ignoreCase = true)) declaredSha256 else "" },
+            bytes = asset.bytes.takeIf { it > 0L }
+                ?: if (asset.fileName.endsWith(".apk", ignoreCase = true)) declaredBytes else 0L,
         )
     }
     Release(
