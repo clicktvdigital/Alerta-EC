@@ -37,8 +37,8 @@ internal object NoaaSatelliteFrames {
     ): List<NoaaSatelliteFrame> = withContext(Dispatchers.IO) {
         val base = NOAA_CDN + directory.trim('/') + "/"
         val connection = URL(base).openConnection() as HttpURLConnection
-        connection.connectTimeout = 10000
-        connection.readTimeout = 20000
+        connection.connectTimeout = 5000
+        connection.readTimeout = 10000
         connection.setRequestProperty("User-Agent", "AlertaEC/0.1 (GOES NOAA satellite viewer)")
         try {
             val now = Instant.now()
@@ -85,9 +85,12 @@ internal object NoaaSatelliteFrames {
         }.sortedBy { it.observedAt }.takeLast(limit)
     }
 
-    /** Android TV / low-memory boxes get the 900x540 (678 px full disk) JPEGs and fewer frames: 4x less to download. */
-    private fun size(compact: Boolean) = if (compact) "900x540" else "1800x1080"
-    private fun frames(compact: Boolean) = if (compact) 12 else 24
+    /**
+     * Use the lightweight regional product on every device. The map is for rapid situational awareness,
+     * not pixel-level inspection; 900x540 substantially reduces first-frame transfer on mobile data.
+     */
+    private fun size(compact: Boolean) = "900x540"
+    private fun frames(compact: Boolean) = if (compact) 6 else 8
 
     suspend fun recent(compact: Boolean = false): List<NoaaSatelliteFrame> = fetch(
         "ABI/SECTOR/nsa/GEOCOLOR",
