@@ -34,7 +34,7 @@ PROFILES = [
 def clean_version(value: object) -> str:
     text = "" if value is None else str(value).strip()
     text = text.removeprefix("v")
-    if not re.fullmatch(r"(0|[1-9]\d*)\\.(0|[1-9]\d*)\\.(0|[1-9]\d*)", text):
+    if not re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", text):
         raise ValueError("La versión debe ser SemVer MAJOR.MINOR.PATCH; no se permite usar una versión predeterminada.")
     return text
 
