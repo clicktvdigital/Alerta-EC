@@ -223,3 +223,17 @@ La afirmación anterior de que alerta-ec ya estaba preparada para recibir la OTA
 - Se actualizó la prueba unitaria para verificar la correspondencia de los 17 fenómenos y que no falte ninguno.
 - Alcance deliberadamente acotado: no se cambian sonidos, canales, vibración, severidad, permisos ni reglas de notificación.
 - Estado: cambio enviado a validación cloud en el commit que registra esta entrada. No declarar aprobado hasta CI Kotlin/JVM y Android Automator; después revisar visualmente en Samsung y TV. No se ejecutó compilación en Termux.
+
+## Lección aprendida para futuras pruebas Kotlin — 2026-12-17
+
+**No repetir el error de compatibilidad entre JUnit 4 y JUnit 6/Jupiter.**
+
+- La configuración actual de `app` usa el bundle `libs.bundles.test`, cuyo alias `junit` apunta a `org.junit.jupiter:junit-jupiter` (JUnit 6.1.3). No asumir que el proyecto usa JUnit 4.
+- No importar `org.junit.Assert.*` ni `org.junit.Assert.assertEquals` en pruebas Kotlin de este proyecto: esa API no está disponible con la dependencia configurada y provoca errores como `Unresolved reference 'Assert'` / `Unresolved reference 'assertEquals'`.
+- Usar las API de Jupiter: `org.junit.jupiter.api.Assertions.assertEquals` (o las aserciones de Kotest que ya estén incluidas), junto con `org.junit.jupiter.api.Test`.
+- Antes de crear o modificar pruebas, revisar `gradle/libs.versions.toml` y `app/build.gradle.kts` para confirmar el framework y sus versiones. Seguir el estilo de las pruebas existentes.
+- La incidencia se corrigió en `testing`, commit `0596c5533ae691ee04ae093aa103ca94dae225a1`, en `OpenMeteoDailyForecastIndicesTest.kt`. La corrección solo se considera validada cuando CI y Android Release Automator terminen correctamente en ese mismo SHA.
+- Mantener la política del proyecto: las compilaciones y pruebas se ejecutan en GitHub Actions/nube, no dentro de Termux ni en el almacenamiento del teléfono. No pedir al usuario que compile localmente para comprobar este tipo de error.
+- No declarar una versión OTA aprobada por el simple hecho de corregir el test. Esperar los resultados completos, comprobar que correspondan al mismo SHA y realizar después las pruebas físicas requeridas en Samsung, Android TV y TV Box.
+
+**Lista preventiva antes de enviar nuevas pruebas:** verificar imports JUnit Jupiter, ejecutar CI en nube, revisar logs completos si falla y documentar la causa raíz y la solución en esta bitácora.
