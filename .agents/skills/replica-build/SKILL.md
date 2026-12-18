@@ -1,12 +1,13 @@
 ---
 name: replica-build
-description: Integra módulos implementados a partir de requisitos de benchmarking y asegura compilaciones reproducibles.
+description: Integra mejoras derivadas del benchmark con cambios controlados y compilaciones reproducibles.
 ---
 # Replica Build
 
 - Leer criterios de aceptación, plan de arquitectura y cambios aprobados.
 - Integrar de forma secuencial; un único integrador modifica cada archivo.
-- Ejecutar format/static checks, unit tests y build cloud tras cada bloque.
-- Preservar package, certificado, keystore, versionCode y compatibilidad ABI.
-- No compilar Android en Termux; usar GitHub Actions.
-- Adjuntar commit, workflow, artefactos y logs; no publicar automáticamente.
+- Ejecutar validaciones estáticas, pruebas unitarias y build cloud por bloque.
+- Preservar applicationId, certificado, keystore, versionCode y compatibilidad ABI.
+- Compilar Android mediante GitHub Actions; no depender de builds Android en Termux.
+- Adjuntar commit, workflow, artefactos y logs.
+- No publicar Release ni instalar en dispositivos sin autorización.

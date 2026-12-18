@@ -1,10 +1,11 @@
 ---
 name: replica-brand
-description: Protege y desarrolla la identidad visual y verbal propia de ALERTA EC durante el benchmarking de aplicaciones.
+description: Mantiene y protege la identidad propia de ALERTA EC durante el análisis de aplicaciones de referencia.
 ---
 # Replica Brand
 
 - Mantener nombre, logotipo, paleta, voz y componentes propios de ALERTA EC.
-- No reutilizar marcas, iconos, textos, ilustraciones ni pantallas protegidas de referencias.
+- No reutilizar marcas, iconos, textos, ilustraciones, fotografías ni pantallas protegidas.
 - Convertir patrones de interacción en componentes originales.
-- Revisar consistencia entre móvil, TV, notificaciones, mapas y páginas públicas.
+- Revisar consistencia en móvil, TV, notificaciones, mapas y páginas públicas.
+- Verificar contraste, legibilidad y accesibilidad.

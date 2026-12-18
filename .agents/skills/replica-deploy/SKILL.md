@@ -1,12 +1,12 @@
 ---
 name: replica-deploy
-description: Prepara la distribución de builds verificados de ALERTA EC por los canales de prueba y estable.
+description: Prepara versiones de prueba y estables verificando SHA, firma, ABI, hashes, assets y manifiesto OTA.
 ---
 # Replica Deploy
 
 - Verificar mismo SHA entre CI, Automator, APK, checksum y manifiesto OTA.
-- Comprobar package, versionName/versionCode, ABI y certificado esperado.
-- Separar prerelease de pruebas y Release estable; no mezclar canales.
-- Comprobar permisos del token de publicación, assets, hashes y URL del manifiesto.
-- No instalar en dispositivos ni publicar Release estable sin autorización explícita.
-- Registrar rollback y procedimiento de recuperación.
+- Comprobar package, versionName, versionCode, certificado esperado y ABI.
+- Separar prerelease de pruebas y Release estable.
+- Comprobar permisos del token, assets, hashes y URL del manifiesto.
+- No publicar Release estable ni instalar sin aprobación explícita.
+- Registrar rollback y recuperación.

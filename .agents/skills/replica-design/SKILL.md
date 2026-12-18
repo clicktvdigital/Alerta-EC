@@ -1,13 +1,13 @@
 ---
 name: replica-design
-description: Analiza patrones de UX de aplicaciones de referencia y propone un sistema visual propio, accesible y consistente para ALERTA EC.
+description: Analiza patrones UX de aplicaciones de referencia y propone una experiencia original, accesible y consistente para ALERTA EC.
 ---
 # Replica Design
 
-- Auditar jerarquía, navegación, legibilidad, contraste, color semántico, densidad y estados.
-- Crear propuestas de flujo y componentes con identidad ALERTA EC, no copias visuales.
-- Definir estados loading, empty, unavailable, stale, error, offline y success.
-- Riesgo meteorológico: usar color + texto + icono + explicación; nunca solo color.
-- Verificar tamaños, accesibilidad, TalkBack, orientación y DPAD/foco TV.
-- Adjuntar capturas comparables y criterios de aceptación.
-- No inventar métricas, datos, alertas ni funciones que no estén conectadas.
+- Auditar jerarquía, navegación, legibilidad, contraste, densidad, interacción y estados.
+- Diseñar componentes originales de ALERTA EC; nunca copiar pantallas pixel a pixel.
+- Definir loading, empty, unavailable, stale, error, offline y success.
+- Para riesgo meteorológico combinar color, texto, icono y explicación; no depender solo del color.
+- Comprobar TalkBack, tamaños de texto, orientación, foco DPAD y control remoto TV.
+- Entregar flujos, componentes, capturas propias y criterios de aceptación.
+- No mostrar datos ni controles ficticios como si estuvieran conectados.

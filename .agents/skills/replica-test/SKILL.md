@@ -1,14 +1,14 @@
 ---
 name: replica-test
-description: Convierte el reconocimiento funcional en pruebas de aceptación, integración, regresión y matriz de dispositivos para ALERTA EC.
+description: Convierte el benchmark funcional en pruebas de aceptación, integración, regresión y compatibilidad de dispositivos.
 ---
 # Replica Test
 
-1. Derivar pruebas de cada requisito de recon-map/features.csv.
-2. Cubrir camino feliz, error, carga, sin datos, datos antiguos, offline, permisos denegados y recuperación.
-3. Para mapas probar capas, leyendas, fechas, zoom, ubicación y respuestas WMS inválidas.
-4. Para reportes probar adjuntos, permisos, privacidad, RLS, abuso, moderación y reintentos.
-5. Para SOS probar apertura del marcador con confirmación y comportamiento sin telefonía en TV.
-6. Ejecutar unit/integration/UI tests y Android Automator donde esté disponible.
+1. Derivar pruebas de cada requisito en features.csv y recon-map.md.
+2. Cubrir éxito, error, carga, sin datos, dato antiguo, offline, permisos denegados y recuperación.
+3. Mapas: capas, leyendas, fechas, zoom, GPS y respuestas WMS inválidas.
+4. Reportes: adjuntos, permisos, privacidad, RLS, abuso, moderación y reintentos.
+5. SOS: apertura ACTION_DIAL con confirmación y comportamiento informativo en TV.
+6. Ejecutar unitarias, integración, UI y Automator cuando esté disponible.
 7. Separar evidencia de emulador, Samsung físico, Android TV y TV Box ARMv7.
-8. No declarar PASS si el caso fue omitido; usar BLOCKED con causa.
+8. Caso omitido = BLOCKED, nunca PASS.

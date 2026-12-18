@@ -1,10 +1,11 @@
 ---
 name: replica-launch
-description: Prepara el checklist de salida y comunicación de versiones ALERTA EC tras superar las puertas técnicas.
+description: Prepara notas de versión y checklist de lanzamiento después de superar todas las validaciones.
 ---
 # Replica Launch
 
-- Preparar notas de versión basadas solo en cambios realmente implementados.
-- Verificar canal testing/stable, assets, hashes, manifiesto y disponibilidad OTA.
+- Preparar notas de versión basadas solo en cambios implementados y verificables.
+- Verificar canal, SHA, assets, hashes, firma y manifiesto OTA.
 - Incluir limitaciones conocidas, compatibilidad y procedimiento de actualización.
 - No anunciar disponibilidad antes de comprobar Release y descarga.
+- Mantener evidencia del checklist y aprobación.
