@@ -31,8 +31,8 @@ jobs:
           SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -eu
-          runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/379039257/runs?head_sha=$SHA&branch=testing&per_page=100")"
-          python3 -c 'import json,sys; sha=sys.argv[1]; data=json.load(sys.stdin); ok=any(r.get("head_sha")==sha and r.get("conclusion")=="success" and r.get("event")=="push" for r in data.get("workflow_runs",[])); print("CI SUCCESS en el mismo SHA" if ok else "CI no aprobó este SHA"); sys.exit(0 if ok else 1)' "$SHA" <<< "$runs"
+          runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SHA&branch=testing&per_page=100")"
+          python3 -c 'import json,sys; sha=sys.argv[1]; data=json.load(sys.stdin); ok=any(r.get("workflow_id")==379039257 and r.get("head_sha")==sha and r.get("conclusion")=="success" and r.get("event")=="push" for r in data.get("workflow_runs",[])); print("CI SUCCESS en el mismo SHA" if ok else "CI no aprobó este SHA"); sys.exit(0 if ok else 1)' "$SHA" <<< "$runs"
 
       - name: Descargar código exacto que pasó Automator
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
