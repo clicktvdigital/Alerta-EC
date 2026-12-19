@@ -17,6 +17,7 @@ object AlertaEcRainRisk {
         WATCH("🟡", "Atento", "Puede llover; mantente pendiente del cielo y de la app."),
         CAUTION("🟠", "Precaución", "Lluvia intensa posible: evita quebradas y zonas bajas."),
         DANGER("🔴", "Peligro", "Lluvia fuerte probable o en curso: no cruces calles inundadas y sigue avisos oficiales."),
+        UNKNOWN("⚪", "Sin datos", "No hay información suficiente para asignar un nivel de riesgo."),
     }
 
     data class Inputs(
@@ -40,6 +41,12 @@ object AlertaEcRainRisk {
     fun evaluate(inputs: Inputs): Result {
         val es = Locale.forLanguageTag("es-EC")
         val reasons = mutableListOf<String>()
+        val hasEvidence = inputs.probabilityPercent in 0..100 ||
+            inputs.forecastMm3h?.let { it.isFinite() && it >= 0.0 } == true ||
+            inputs.rainingWithinMinutes in 0..60 ||
+            inputs.measuredLastTwoHoursMm?.let { it.isFinite() && it >= 0.0 } == true ||
+            inputs.inamhi3hMm?.let { it.isFinite() && it >= 0.0 } == true ||
+            inputs.communityReports > 0
         var score = 0.0
         inputs.probabilityPercent?.takeIf { it in 0..100 }?.let {
             score += it * 0.35
@@ -68,6 +75,6 @@ object AlertaEcRainRisk {
         }
         val total = score.roundToInt().coerceIn(0, 100)
         if (reasons.isEmpty()) reasons += "Sin datos suficientes todavía"
-        return Result(total, levelFor(total), reasons)
+        return Result(total, if (hasEvidence) levelFor(total) else Level.UNKNOWN, reasons)
     }
 }
