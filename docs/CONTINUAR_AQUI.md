@@ -1,4 +1,29 @@
 
+# AUTOCORRECCIÓN DE AGENTES Y MITIGACIÓN HTTP 429 — 2026-12-18
+
+## Error observado
+Run #50414006357, commit `163073bd56f51706708d33cdceb6b48e949235af`: validación documental y auditorías PASS; pruebas Android fallaron durante configuración de `:buildSrc` al descargar Kotlin 2.4.0 desde Maven Central. Respuesta HTTP 429 Too Many Requests. Compilación y Android Automator quedaron SKIPPED como consecuencia; no es evidencia de fallo del código Kotlin ni prueba de que el código esté correcto.
+
+## Causa raíz
+El wrapper `scripts/ci/gradle-retry.sh` reintentaba solo tres veces y en intentos posteriores añadía `--refresh-dependencies`, forzando nuevas solicitudes al repositorio remoto justo después de una limitación HTTP 429. Eso podía aumentar la presión sobre Maven Central y descartar el beneficio de la caché local de Gradle.
+
+## Solución aplicada
+- Commit `e961ceb07a91113cf2c02a41afca8e65ec4bee09`: wrapper actualizado a cuatro intentos con espera exponencial 45/90/180 segundos.
+- Se conserva la caché de Gradle entre intentos y se elimina `--refresh-dependencies` del camino de reintento.
+- Se reintentan solo errores de red/repositorio reconocidos (429, 5xx, timeout, DNS/conexión). Los errores deterministas de compilación/pruebas salen inmediatamente sin repetición.
+- La corrección está aplicada en `testing`; requiere nueva ejecución CI para comprobar su eficacia. No declarar resuelto operacionalmente hasta que las pruebas pasen.
+
+## Skills de réplica: de auditoría a ejecución
+- Commit `f5d31229fbad845f2e5bb5c6bd55b265f20c4b09`: actualizado `.agents/skills/alerta-ec-multiagent/SKILL.md` con modo obligatorio de ejecución/autocorrección.
+- Los roles replica-* deben identificar brecha, asignar responsable, modificar código real, añadir pruebas, ejecutar, corregir y repetir. No basta con informes, mockups o recomendaciones.
+- Cada corrección debe dejar síntoma, evidencia, causa raíz, archivos, solución, prueba de regresión, commit y estado en esta bitácora.
+- Los cambios seguros del plan aprobado se ejecutan sin pedir al usuario que diseñe la solución. Requieren intervención humana solo secretos, permisos de cuenta, licencias, compras, acciones destructivas o cambios de alcance.
+- No ocultar fallos, bajar aserciones, saltar pruebas ni declarar PASS sin evidencia.
+
+## Verificación pendiente inmediata
+La rama testing debe ejecutar CI sobre el nuevo HEAD, confirmar que el wrapper supera o clasifica correctamente el rate limit, completar unit tests, compilación Release, APK de prueba y Android Automator. Si Maven Central sigue devolviendo 429 después del backoff, evaluar mirror/cache de dependencias confiable y autorizado, sin fijar versiones al azar ni deshabilitar comprobaciones.
+
+
 # IMPLEMENTACIÓN REPLICACIÓN + CORRECCIÓN OTA — 2026-12-18
 
 ## Skills y metodología de réplica
