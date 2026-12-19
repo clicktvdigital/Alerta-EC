@@ -280,6 +280,7 @@ class RainNowViewHolder(
                         AlertaEcRainRisk.Level.WATCH -> androidx.compose.ui.graphics.Color(0xFFFFC107)
                         AlertaEcRainRisk.Level.CAUTION -> androidx.compose.ui.graphics.Color(0xFFFF8F00)
                         AlertaEcRainRisk.Level.DANGER -> androidx.compose.ui.graphics.Color(0xFFE53935)
+                        AlertaEcRainRisk.Level.UNKNOWN -> MaterialTheme.colorScheme.onSurfaceVariant
                     },
                 )
                 Text(
