@@ -47,18 +47,21 @@
             tools:text="Rain Wednesday evening"
             app:layout_constraintTop_toBottomOf="@+id/daily_block_title" />
 
-        <com.google.android.material.button.MaterialButtonGroup
-            android:id="@+id/daily_block_button_group"
-            style="@style/Widget.Material3Expressive.MaterialButtonGroup.Connected"
-            app:overflowMode="menu"
-            app:overflowButtonIcon="@drawable/ic_more_vert"
+        <HorizontalScrollView
+            android:id="@+id/daily_block_button_scroll"
             android:layout_marginTop="@dimen/small_margin"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
             app:layout_constraintTop_toBottomOf="@+id/daily_block_subtitle"
             app:layout_constraintStart_toStartOf="@+id/daily_block_title_icon"
-            app:layout_constraintEnd_toEndOf="parent" />
+            app:layout_constraintEnd_toEndOf="parent" android:fillViewport="true"
+            android:scrollbars="horizontal">
+            <LinearLayout
+                android:id="@+id/daily_block_button_group"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
 
         <org.breezyweather.ui.common.widgets.trend.TrendRecyclerView
             android:id="@+id/daily_block_trendRecyclerView"
@@ -66,7 +69,7 @@
             android:layout_height="@dimen/daily_trend_item_height"
             android:layout_marginTop="@dimen/small_margin"
             tools:ignore="UnusedAttribute"
-            app:layout_constraintTop_toBottomOf="@+id/daily_block_button_group"
+            app:layout_constraintTop_toBottomOf="@+id/daily_block_button_scroll"
             app:layout_constraintStart_toStartOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>

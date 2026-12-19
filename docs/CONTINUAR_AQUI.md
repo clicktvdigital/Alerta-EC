@@ -1,3 +1,7 @@
+# Preparación de pronósticos — navegación de indicadores
+
+Se prepara cambio de selector horario y diario: sustituir menú de desbordamiento por fila horizontal desplazable con botones de 13sp, mínimo 48dp y foco individual. Mantener selección y gráficos existentes. Pendiente compilar, validar accesibilidad, desplazamiento y DPAD en dispositivos. No afirmar todos los indicadores simultáneamente visibles; quedan accesibles por desplazamiento. No publicar hasta finalizar CI anterior y consolidar resto de mejoras.
+
 # Animación y regresión de voz
 
 Run #50449717308: 364 pruebas, una fallida en AlertVoicePolicyTest:89. Causa: expectativa de sombra sin zona horaria después de introducir consejo de ventilación cuando no se conoce la hora. Solución: prueba explícita de hora desconocida y mediodía Ecuador. Prevención: revisar contratos de texto afectados y fijar hora/zona en pruebas contextuales. Animación automática: el pronóstico minuto a minuto no confirma lluvia local; se usa fondo nuboso para precipitación y rayos no confirmados, sin alterar iconos de pronóstico ni alertas. Es una política conservadora temporal, no detección de lluvia real. Prueba de regresión añadida. Pendiente CI, comprobación visual, integración de observaciones fiables y pronóstico diario.

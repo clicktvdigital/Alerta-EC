@@ -70,3 +70,7 @@ Autonomía: aplicar automáticamente cambios seguros dentro del alcance del plan
 
 ## Consolidación de cambios
 Preparar código, recursos, pruebas y bitácora juntos. Revisar contratos afectados (incluidas versiones de canales y referencias R.raw) antes de publicar un único commit por bloque coherente. No disparar CI por cada archivo. Registrar fallo, causa, solución y prueba de regresión; no declarar agentes ejecutados sin evidencia de invocación.
+
+
+## Puerta de publicación secuencial
+Antes de actualizar testing, comprobar el HEAD exacto y que su CI y Android Automator hayan concluido success. Si están en curso, preparar cambios sin actualizar la rama; nunca cancelar una ejecución para adelantar mejoras. Si falla, documentar causa y solución y permitir únicamente el commit correctivo necesario tras finalizar la ejecución. No publicar mejoras adicionales hasta recuperar verde. Verificar nuevamente HEAD antes de actualizar la referencia sin force.

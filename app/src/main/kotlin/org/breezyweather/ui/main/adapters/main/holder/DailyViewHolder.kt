@@ -25,7 +25,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.children
 import breezyweather.domain.location.model.Location
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.button.MaterialButtonGroup
+import android.widget.LinearLayout
+import android.widget.HorizontalScrollView
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.getThemeColor
@@ -42,7 +43,8 @@ class DailyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
     LayoutInflater.from(parent.context).inflate(R.layout.container_main_daily_trend_card, parent, false)
 ) {
     private val subtitle: TextView = itemView.findViewById(R.id.daily_block_subtitle)
-    private val buttonGroup: MaterialButtonGroup = itemView.findViewById(R.id.daily_block_button_group)
+    private val buttonScroll: HorizontalScrollView = itemView.findViewById(R.id.daily_block_button_scroll)
+    private val buttonGroup: LinearLayout = itemView.findViewById(R.id.daily_block_button_group)
     private val trendRecyclerView: TrendRecyclerView = itemView.findViewById(R.id.daily_block_trendRecyclerView)
     private val scrollBar = TrendRecyclerViewScrollBar()
 
@@ -92,26 +94,10 @@ class DailyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
         }
 
         if (buttonList.size < 2) {
-            buttonGroup.visibility = View.GONE
+            buttonScroll.visibility = View.GONE
         } else {
-            buttonGroup.visibility = View.VISIBLE
-            // Dirty trick to get the button group to actually redraw with the correct styles AND the overflow menu
-            while (
-                buttonGroup.children
-                    .filter { it is MaterialButton && it.tag != MaterialButtonGroup.OVERFLOW_BUTTON_TAG }
-                    .count() != 0
-            ) {
-                buttonGroup.children
-                    .filter { it is MaterialButton && it.tag != MaterialButtonGroup.OVERFLOW_BUTTON_TAG }
-                    .forEach {
-                        buttonGroup.removeView(it)
-                    }
-            }
-            buttonGroup.children
-                .filter { it is MaterialButton && it.tag == MaterialButtonGroup.OVERFLOW_BUTTON_TAG }
-                .forEach {
-                    it.contentDescription = context.getString(R.string.action_more)
-                }
+            buttonScroll.visibility = View.VISIBLE
+            buttonGroup.removeAllViews()
             buttonList.forEachIndexed { index, button ->
                 buttonGroup.addView(
                     MaterialButton(
@@ -120,10 +106,10 @@ class DailyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                         com.google.android.material.R.attr.materialButtonStyle
                     ).apply {
                         text = compactTrendLabel(button.name)
-                        textSize = 11f
+                        textSize = 13f
                         isAllCaps = false
-                        minWidth = 0
-                        minimumWidth = 0
+                        minWidth = (48 * resources.displayMetrics.density).toInt()
+                        minimumWidth = minWidth
                         setPadding(
                             (6 * resources.displayMetrics.density).toInt(), 0,
                             (6 * resources.displayMetrics.density).toInt(), 0
@@ -138,7 +124,7 @@ class DailyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                             trendAdapter.selectedIndex = index
                             setSelectedTab(baseNames[index])
                             buttonGroup.children
-                                .filter { it is MaterialButton && it.tag != MaterialButtonGroup.OVERFLOW_BUTTON_TAG }
+                                .filter { it is MaterialButton }
                                 .forEach { button ->
                                     (button as MaterialButton).isChecked = false
                                 }
