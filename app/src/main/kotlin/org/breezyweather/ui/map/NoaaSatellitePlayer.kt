@@ -15,7 +15,7 @@ import kotlinx.coroutines.CancellationException
 
 internal class NoaaSatellitePlayer(context: Context, private var galapagosTime: Boolean = false) : LinearLayout(context) {
     private var selectedMode = 0
-    private val modeLabels = listOf("☁ Nubes", "🌧 Lluvia", "⚡ Rayos", "🌎 Amplia")
+    private val modeLabels = listOf("☁ Nubes", "🌧 Convección", "⚡ Rayos", "🌎 Amplia")
     /** Android TV boxes: smaller JPEGs and fewer frames so the animation starts fast on slow Wi-Fi. */
     private val compact = context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) ||
         (context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).isLowRamDevice
@@ -48,6 +48,13 @@ internal class NoaaSatellitePlayer(context: Context, private var galapagosTime: 
             playing = false
             playButton.text = "▶ Reproducir"
         }
+        if (!sameMode) {
+            frames = emptyList()
+            image.setImageDrawable(null)
+            displayedFrameUrl = null
+            timeline.max = 0
+            timeline.progress = 0
+        }
         modeJob?.cancel()
         lastModeRefreshAt = android.os.SystemClock.elapsedRealtime()
         retryAfterFailure = false
@@ -56,7 +63,7 @@ internal class NoaaSatellitePlayer(context: Context, private var galapagosTime: 
         loadingFrameUrl = null
         val request = ++modeRequestId
         displayedMode = position
-        // Keep the last useful frame visible while the next mode is queried; never blank the map on tap.
+        // Retain images only when refreshing the same product.
         timeLabel.text = if (frames.isEmpty()) {
             "Conectando con NOAA · buscando imágenes recientes de Ecuador…"
         } else {
@@ -186,7 +193,7 @@ internal class NoaaSatellitePlayer(context: Context, private var galapagosTime: 
     private val advance = object : Runnable {
         override fun run() {
             if (!playing || frames.isEmpty()) return
-            if (loadJob?.isCompleted != true) {
+            if (loadJob?.isActive == true) {
                 handler.postDelayed(this, 300L)
                 return
             }
