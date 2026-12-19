@@ -659,26 +659,18 @@ class MapFragment : MainModuleFragment() {
                             } else {
                                 null
                             }
-                            // The probe is diagnostic only. A transient probe timeout must not suppress MapLibre's tile request,
-                            // and valid rasters may legitimately be uniform.
+                            // A probe covers only one area, not every visible tile.
+                            // Never remove the layer because the diagnostic request failed.
+                            if (!inamhiRequests.isCurrent(token) || view !== requestedView) return@launch
                             if (time != null && probe != null && !probe.hasMeteorologicalPixels) {
-                                clearInamhiLayer(layer)
-                                inamhiStates[layer] = InamhiLayerStatus.State(
-                                    InamhiLayerStatus.Phase.NO_DATA,
-                                    time
-                                )
-                                android.util.Log.w(
-                                    "AlertaEcINAMHI",
-                                    "GetMap sin píxeles meteorológicos: $layer " +
-                                        "http=${probe?.httpCode} type=${probe?.contentType} " +
-                                        "bytes=${probe?.byteCount} decoded=${probe?.decoded}"
-                                )
-                                return@forEach
+                                android.util.Log.w("AlertaEcINAMHI",
+                                    "GetMap sin evidencia visual: $layer HTTP ${probe.httpCode}")
                             }
                             overlay.apply(layer, time)
                             inamhiStates[layer] = InamhiLayerStatus.State(
                                 if (time == null) InamhiLayerStatus.Phase.NO_DATA
-                                else InamhiLayerStatus.Phase.DATA_RECEIVED,
+                                else if (probe?.hasMeteorologicalPixels == true) InamhiLayerStatus.Phase.DATA_RECEIVED
+                                else InamhiLayerStatus.Phase.REQUESTED,
                                 time
                             )
                         } catch (error: Exception) {
