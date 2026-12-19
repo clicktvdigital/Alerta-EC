@@ -1,4 +1,40 @@
 
+# FASE A — CORRECCIÓN P0 DE RIESGO METEOROLÓGICO — 2026-12-19
+
+## Hallazgo y causa raíz
+- Archivo: `app/src/main/kotlin/org/breezyweather/alertaec/AlertaEcRainRisk.kt`.
+- La función `evaluate(Inputs())` devolvía score 0 y nivel `CALM/Bajo` cuando ninguna fuente aportaba datos válidos. Esto confundía ausencia de información con evidencia de condiciones tranquilas y podía mostrar una falsa sensación de seguridad.
+- El test anterior `noDataIsCalmAndSaysWhy` consolidaba ese comportamiento incorrecto.
+
+## Corrección aplicada
+- Se agregó `Level.UNKNOWN` con etiqueta `Sin datos`, icono neutral y explicación de que no hay información suficiente.
+- `evaluate` ahora comprueba si existe al menos una entrada meteorológica válida (probabilidad, pronóstico, minuto a minuto, medición, INAMHI o reporte comunitario). Si no existe evidencia válida, el resultado conserva score 0 como ausencia de cálculo, pero el nivel es UNKNOWN, nunca CALM.
+- La tarjeta `RainNowViewHolder` presenta UNKNOWN con color neutral y no lo asocia al color verde.
+- Se reemplazó la prueba anterior por `noDataIsUnknownRatherThanCalmAndSaysWhy`.
+- Se actualizaron los tres perfiles de weather-maps-specialist (Claude, Codex y GitHub Copilot): ya no son solo lectura; pueden implementar correcciones del alcance meteorológico, agregar pruebas y validar. No pueden publicar ni instalar en dispositivos.
+- Se actualizó el benchmark Amaru para reflejar la corrección y conservar la calibración de pesos como trabajo pendiente basado en datos históricos.
+
+## Archivos modificados
+- `AlertaEcRainRisk.kt`
+- `AlertaEcRainRiskTest.kt`
+- `RainNowViewHolder.kt`
+- `.claude/agents/weather-maps-specialist.md`
+- `.codex/agents/weather-maps-specialist.toml`
+- `.github/agents/weather-maps-specialist.agent.md`
+- `docs/replica/recon-amaruapp.md`
+
+## Validación
+- Corrección enviada a la rama `testing`. La ejecución CI posterior debe confirmar pruebas unitarias y compilación. No declarar esta fase cerrada hasta que el run del HEAD actual sea SUCCESS.
+- La comprobación local/CI pendiente incluye casos sin datos, entradas inválidas, medición cero real, pronóstico sin observación y niveles 25/50/75.
+- No modificar ponderaciones del índice sin calibración documentada; el máximo teórico de contribuciones sigue limitado a 100 y requiere evaluación histórica.
+
+## Siguiente orden de trabajo
+1. Validar la fase A en CI.
+2. Auditar visualización WMS: confirmar que una respuesta HTTP 200 con PNG decodificado no basta; comprobar píxeles meteorológicos reales y estado visible/no-data/error.
+3. Auditar fechas WMS, estilos SLD y teselas del área visible para evitar capas transparentes.
+4. Completar después reportes ciudadanos (adjuntos privados, RLS, confirmación y antiabuso).
+
+
 # AUTOCORRECCIÓN DE AGENTES Y MITIGACIÓN HTTP 429 — 2026-12-18
 
 ## Error observado
