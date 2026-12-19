@@ -1,3 +1,7 @@
+# FASE D — SATÉLITE Y PRONÓSTICO HORARIO
+
+CI previo #50434373671 SUCCESS. Se corrige mezcla de imágenes entre productos NOAA al cambiar de modo: se limpia el cuadro anterior, no se reutiliza como si perteneciera al nuevo producto. Sandwich se etiqueta Convección, no lluvia medida. La reproducción espera solo si hay carga activa. En +1/+3/+6 h se descartan cantidades y probabilidades inválidas para colorear; no se muestra verde si falta una de ellas o si el pronóstico está desactualizado. Se conservan avisos preventivos de valores altos. Pendiente CI, pruebas de cambio de modo en Samsung/TV y revisión de controles diarios; no se ha medido mejora de velocidad de descarga.
+
 # FASE C — CAPAS WMS Y LEYENDAS — 2026-12-18 (Ecuador)
 
 CI anterior #50428230399 SUCCESS. Revisión de integración: exigir dos colores podía descartar una precipitación uniforme válida; además un único sondeo fallido retiraba toda la capa. Se rectifica el filtro, se solicitan excepciones XML WMS 1.1.1 en lugar de imágenes, y el sondeo no bloquea MapLibre. REQUESTED se usa si no hay evidencia del sondeo; DATA_RECEIVED no implica renderizado. Se comprueba vigencia del token tras el sondeo. Leyenda de respaldo de 24 h usa precipitación, no humedad; se elimina inferencia de granizo y no se almacena indefinidamente el respaldo no oficial. Pruebas actualizadas. Pendiente CI y comprobación real del proveedor y dispositivos; no afirmar visibilidad ni publicar OTA todavía.
