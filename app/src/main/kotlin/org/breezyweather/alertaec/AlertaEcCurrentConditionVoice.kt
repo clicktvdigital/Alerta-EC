@@ -81,7 +81,7 @@ object AlertaEcCurrentConditionVoice {
             phenomenon != null && phenomenon in notable ->
                 (AlertaEcSoundProfile.forPhenomenon(phenomenon)?.sound) to
                     "Estamos con ${phenomenon.spokenName} ahorita$place. " +
-                    AlertVoicePolicy.conciseSpeech(phenomenon = phenomenon, degrees = degrees, celsius = celsius)
+                    AlertVoicePolicy.conciseSpeech(phenomenon = phenomenon, degrees = degrees, celsius = celsius, nowMillis = nowMillis, timeZone = location.timeZone)
             clearedUp ->
                 R.raw.alertaec_intro_closing to
                     "Ya despejó$place." + (degrees?.let { if (it == 1 || it == -1) " $it grado." else " $it grados." } ?: "")
