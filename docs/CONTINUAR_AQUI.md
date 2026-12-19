@@ -1,4 +1,26 @@
 
+# FASE B — VALIDACIÓN DE RASTER WMS — 2026-12-19
+
+## Hallazgo adicional
+Al revisar el código de INAMHI se encontró que `InamhiWmsTiles.isMeteorologicalRaster` devolvía verdadero con cualquier PNG decodificado que tuviera al menos un píxel opaco. Un raster uniforme (por ejemplo, un fondo sólido o una imagen de excepción convertida a PNG) se consideraba evidencia meteorológica aunque no mostrara variación espacial. Esto no explica por sí solo todas las capas invisibles, pero sí era una validación demasiado débil.
+
+## Corrección aplicada
+- El raster ahora solo se clasifica como evidencia visual meteorológica si está decodificado, contiene píxeles opacos y presenta al menos dos colores opacos distintos.
+- Se reemplazó la prueba que aceptaba explícitamente una imagen uniforme por una prueba que la rechaza.
+- Se añadieron pruebas para raster no decodificado, transparente, uniforme y con variación de color.
+- Esta comprobación es un filtro de visibilidad básico, no una validación científica de la paleta oficial. Para confirmar colores/valores exactos hace falta contrastar el estilo oficial WMS y sus GetFeatureInfo/leyenda.
+
+## Commits
+- Código: `f35d0b151dc5c5b57f4cd4507ab65bd520841642`
+- Pruebas: `0af91d4ea01e37c91449eabec3f09d2e8e8adaee`
+
+## Validación pendiente
+La CI debe ejecutar las pruebas y compilación en el HEAD actual. Después se debe probar cada capa real en el mapa con una ubicación dentro de Ecuador y tiempo WMS válido; la prueba unitaria no sustituye una comprobación de servidor real ni visualización en Samsung/TV.
+
+## Siguiente paso
+Inspeccionar integración de `InamhiMapOverlay`, estados `REQUESTED/DATA_RECEIVED/VISIBLE`, estilo oficial y solicitudes GetMap. No declarar la capa visible solo porque el servidor responda HTTP 200.
+
+
 # FASE A — CORRECCIÓN P0 DE RIESGO METEOROLÓGICO — 2026-12-19
 
 ## Hallazgo y causa raíz
