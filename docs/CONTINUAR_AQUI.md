@@ -1,3 +1,20 @@
+# INAMHI WMS — límites de decodificación y estado de renderizado — 2026-12-19
+
+## Corrección preparada sobre el último HEAD
+- El sondeo GetMap limita la lectura comprimida y ahora inspecciona las dimensiones PNG antes de decodificar el bitmap completo.
+- Solo se acepta el tamaño de tesela solicitado (256 × 256); respuestas con dimensiones inesperadas se clasifican como no decodificadas.
+- El bitmap se libera en un bloque `finally`, incluso si falla la lectura de píxeles.
+- Se añadieron pruebas para dimensiones correctas, vacías, distintas y excesivas.
+- El sondeo sigue siendo diagnóstico de una sola zona. No demuestra que todas las teselas visibles estén cargadas ni que MapLibre haya dibujado la capa.
+- El estado `VISIBLE` no se debe asignar por HTTP 200 ni por una respuesta PNG; falta un evento fiable vinculado a la fuente/capa concreta. Mientras no exista esa evidencia, se mantiene `DATA_RECEIVED` o `REQUESTED`.
+
+## Validación
+- Preparado sobre el HEAD `6d9bcb45dbf816441190c933070d9ec70f1b70fa`.
+- Pipeline integral #62 está en ejecución sobre ese HEAD. No mover `testing` hasta que termine.
+- El commit correctivo queda preparado sin actualizar la rama; se publicará en `testing` únicamente después de la puerta CI vigente.
+
+---
+
 # INAMHI WMS — corrección consolidada de raster uniforme — 2026-12-19
 
 ## Hallazgo confirmado en HEAD de testing

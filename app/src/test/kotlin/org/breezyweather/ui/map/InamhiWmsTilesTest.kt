@@ -6,6 +6,14 @@ import org.junit.jupiter.api.Test
 
 class InamhiWmsTilesTest {
     @Test
+    fun acceptsOnlyExpectedWmsTileDimensions() {
+        assertTrue(InamhiWmsTiles.hasExpectedTileDimensions(256, 256))
+        assertFalse(InamhiWmsTiles.hasExpectedTileDimensions(0, 0))
+        assertFalse(InamhiWmsTiles.hasExpectedTileDimensions(512, 256))
+        assertFalse(InamhiWmsTiles.hasExpectedTileDimensions(100_000, 100_000))
+    }
+
+    @Test
     fun rejectsUndecodedAndTransparentRasters() {
         assertFalse(InamhiWmsTiles.isMeteorologicalRaster(false, 10, 4))
         assertFalse(InamhiWmsTiles.isMeteorologicalRaster(true, 0, 4))

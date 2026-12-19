@@ -30,6 +30,9 @@ internal object InamhiWmsTiles {
         )
     }
 
+    internal fun hasExpectedTileDimensions(width: Int, height: Int): Boolean =
+        width == 256 && height == 256
+
     internal fun isMeteorologicalRaster(
         decoded: Boolean,
         nonTransparentPixels: Int,
@@ -90,18 +93,28 @@ internal object InamhiWmsTiles {
                 return@withContext ProbeResult(code, contentType, 0, false, 0)
             }
             val bytes = connection.inputStream.use(::readBounded)
+            // Inspect dimensions before full decode: a tiny compressed response must not
+            // be allowed to request an unbounded bitmap allocation.
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            if (!hasExpectedTileDimensions(bounds.outWidth, bounds.outHeight)) {
+                return@withContext ProbeResult(code, contentType, bytes.size, false, 0)
+            }
             val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                 ?: return@withContext ProbeResult(code, contentType, bytes.size, false, 0)
-            val pixels = IntArray(bitmap.width * bitmap.height)
-            bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-            val visible = pixels.count { (it ushr 24) != 0 }
-            val colors = pixels.asSequence()
-                .filter { (it ushr 24) != 0 }
-                .distinct()
-                .take(32)
-                .count()
-            bitmap.recycle()
-            ProbeResult(code, contentType, bytes.size, true, visible, colors)
+            try {
+                val pixels = IntArray(bitmap.width * bitmap.height)
+                bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                val visible = pixels.count { (it ushr 24) != 0 }
+                val colors = pixels.asSequence()
+                    .filter { (it ushr 24) != 0 }
+                    .distinct()
+                    .take(32)
+                    .count()
+                ProbeResult(code, contentType, bytes.size, true, visible, colors)
+            } finally {
+                bitmap.recycle()
+            }
         } catch (_: Exception) {
             null
         } finally {
