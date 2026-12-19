@@ -57,7 +57,23 @@ internal class InamhiMapOverlay(private val style: Style) {
             clear(layer)
             return
         }
-        if (active[layer]?.time == time) return
+        val current = active[layer]
+        if (current?.time == time) {
+            // A previous replacement may have become active before cleanup of the
+            // old source failed. Retry stale-entry cleanup instead of returning early.
+            val entries = owned[layer] ?: return
+            var failure: Exception? = null
+            entries.toList().filter { it != current }.forEach { stale ->
+                try {
+                    remove(stale)
+                    entries.remove(stale)
+                } catch (error: Exception) {
+                    failure = error
+                }
+            }
+            failure?.let { throw it }
+            return
+        }
         val prefix = "alerta-ec-${layer.substringAfter(':')}-${++sequence}"
         val entry = Entry("$prefix-source", "$prefix-layer", time)
         val entries = owned.getOrPut(layer) { mutableListOf() }
