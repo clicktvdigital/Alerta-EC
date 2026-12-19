@@ -181,7 +181,7 @@ class RainNowViewHolder(
         val now = System.currentTimeMillis()
         val active = weather.minutelyForecast.firstOrNull {
             it.date.time <= now && now < it.endingDate.time &&
-                it.precipitationIntensity?.inMillimeters?.let { value -> value.isFinite() && value > 0.0 } == true
+                it.precipitationIntensity?.inMillimeters?.let { value -> value.isFinite() && value >= 0.0 } == true
         }
         val next = weather.hourlyForecast.firstOrNull { it.date.time >= now }
         val nextMm = next?.precipitation?.total?.inMillimeters
@@ -194,7 +194,7 @@ class RainNowViewHolder(
             weatherText = weather.current?.weatherText,
             cloudCoverPercent = weather.current?.cloudCover?.inPercent,
             currentRainMmPerHour = active?.precipitationIntensity?.inMillimeters,
-            currentPrecipitationEvidenceAvailable = weather.minutelyForecast.isNotEmpty(),
+            currentPrecipitationEvidenceAvailable = active != null,
             nextHourProbabilityPercent = nextProbability,
             nextHourMm = nextMm,
             nextHourStart = next?.date?.let(format::format),

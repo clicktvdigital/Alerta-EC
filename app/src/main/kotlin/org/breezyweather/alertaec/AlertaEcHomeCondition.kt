@@ -44,9 +44,9 @@ object AlertaEcHomeCondition {
             else -> input.weatherText?.takeIf { it.isNotBlank() } ?: "Condición no disponible"
         }
         val actualDescription = when {
-            rain != null -> "Se registra precipitación actualmente: " +
+            rain != null -> "El modelo estima precipitación en este momento: " +
                 String.format(Locale.forLanguageTag("es-EC"), "%.1f mm/h (%s).", rain, intensityLabel(rain))
-            input.currentPrecipitationEvidenceAvailable -> "No se registra precipitación en la observación minuto a minuto disponible."
+            input.currentPrecipitationEvidenceAvailable -> "El pronóstico minuto a minuto estima ausencia de precipitación ahora; no es una medición local."
             code == WeatherCode.RAIN -> "El proveedor informa lluvia, pero no hay una medición local actual que la confirme. La estación cercana puede tener condiciones distintas a tu sector."
             else -> "No hay una medición actual de precipitación disponible."
         }
@@ -58,6 +58,7 @@ object AlertaEcHomeCondition {
             }
             input.nextHourProbabilityPercent != null ->
                 "Próxima hora: probabilidad ${input.nextHourProbabilityPercent} %; no se confirma lluvia actual."
+            input.nextHourMm == 0.0 -> "Próxima hora: el modelo estima 0 mm; probabilidad no disponible."
             else -> "Próxima hora: sin datos válidos de precipitación."
         }
         val recommendation = recommendation(title, rain, input.nextHourMm, input.nextHourProbabilityPercent)
@@ -71,7 +72,7 @@ object AlertaEcHomeCondition {
             },
             precipitationNow = actualDescription,
             nextHour = next,
-            risk = "Riesgo meteorológico: ${input.risk.level.label}. Índice de precipitación próxima: ${input.risk.score}/100.",
+            risk = if (input.risk.level == AlertaEcRainRisk.Level.UNKNOWN) "Riesgo meteorológico: sin datos suficientes." else "Riesgo meteorológico: ${input.risk.level.label}. Índice de precipitación próxima: ${input.risk.score}/100.",
             recommendation = recommendation,
         )
     }
@@ -112,7 +113,7 @@ object AlertaEcHomeCondition {
         rain != null || nextMm != null && nextMm > 0.0 || probability != null && probability >= 50 ->
             "Podrían presentarse lluvias ligeras. Lleva paraguas si vas a salir."
         title.contains("nuboso", ignoreCase = true) || title.contains("nublado", ignoreCase = true) ->
-            "No se espera lluvia durante la próxima hora. Puedes realizar actividades al aire libre."
+            if (nextMm == 0.0 && probability != null && probability < 20) "El pronóstico indica baja probabilidad de lluvia. Revisa las condiciones antes de salir." else "Consulta el pronóstico antes de salir; no hay evidencia suficiente para descartar lluvia."
         else -> "No hay un riesgo meteorológico confirmado con los datos disponibles."
     }
 

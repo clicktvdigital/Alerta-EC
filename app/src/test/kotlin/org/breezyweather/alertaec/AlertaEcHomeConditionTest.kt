@@ -33,8 +33,21 @@ class AlertaEcHomeConditionTest {
             )
         )
 
-        assertTrue(result.precipitationNow.contains("No se registra precipitación"))
+        assertTrue(result.precipitationNow.contains("estima ausencia de precipitación"))
         assertTrue(result.nextHour.contains("1,2 mm"))
         assertTrue(result.nextHour.contains("80 %"))
+    }
+    @Test
+    fun missingDataDoesNotDisplayZeroRiskOrPromiseDryWeather() {
+        val result = AlertaEcHomeCondition.classify(AlertaEcHomeCondition.Input(weatherCode = WeatherCode.CLOUDY))
+        assertTrue(result.risk.contains("sin datos"))
+        assertTrue(!result.risk.contains("0/100"))
+        assertTrue(result.recommendation.contains("no hay evidencia suficiente"))
+    }
+
+    @Test
+    fun modelRainIsNotDescribedAsGroundMeasurement() {
+        val result = AlertaEcHomeCondition.classify(AlertaEcHomeCondition.Input(currentRainMmPerHour = 1.0))
+        assertTrue(result.precipitationNow.contains("modelo estima"))
     }
 }

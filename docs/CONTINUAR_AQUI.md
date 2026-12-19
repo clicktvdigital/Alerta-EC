@@ -1,3 +1,7 @@
+# Meteorología — evidencia y presentación
+
+CI audio #50443635073 SUCCESS en bef24b83. Se corrige evidencia minuto a minuto: solo intervalo vigente con valor finito no negativo, incluido cero; no confundir pronóstico con medición. Riesgo UNKNOWN oculta índice cero; nubosidad sin pronóstico suficiente no promete ausencia de lluvia. Pruebas de regresión añadidas. Pendiente validar CI y animaciones independientes, pronóstico diario, GPS y demás bloques. No se ha ejecutado revisión independiente de agentes.
+
 # Audio consolidado — corrección CI #50441351406
 
 Causa: prueba línea 63 exigía recurso intro_rain y canal v6 después de migrar a notice_rain/v7. Solución: actualizar contrato de prueba junto al código y comprobar recursos y canales únicos de los 16 fenómenos definidos (OTHER sin tono específico). Ocho nuevos WAV originales PCM 16 kHz mono 1.2 s; granizo, niebla, inundación, volcán y crítico conservan recursos existentes. No cambiar prioridad de emergencia crítica. No borrar canales antiguos sin validar preferencias. Pendiente CI y escucha física. Regla preventiva: revisar referencias de recursos, versión de canales, pruebas y migración en el mismo cambio atómico; no enviar commits intermedios. El resto de bloques sigue pendiente.
