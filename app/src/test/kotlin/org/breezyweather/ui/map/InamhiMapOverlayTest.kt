@@ -20,12 +20,12 @@ class InamhiMapOverlayTest {
         val renderedLayer = mockk<Layer>(relaxed = true)
         val source = mockk<Source>(relaxed = true)
         every { style.getLayer("waterway_line_label") } returns null
-        every { style.getLayer(match { it.startsWith("alerta-ec-") }) } returns renderedLayer
-        every { style.getSource(any()) } returns source
+        every { style.getLayer(match<String> { it.startsWith("alerta-ec-") }) } returns renderedLayer
+        every { style.getSource<Source>(any()) } returns source
         every { style.addSource(any()) } just Runs
         every { style.addLayer(any()) } just Runs
-        every { style.removeLayer(any()) } returnsMany listOf(false, true)
-        every { style.removeSource(any()) } returns true
+        every { style.removeLayer(any<Layer>()) } returnsMany listOf(false, true)
+        every { style.removeSource(any<Source>()) } returns true
 
         val overlay = InamhiMapOverlay(style)
         val firstTime = Instant.parse("2026-12-19T18:00:00Z")
