@@ -22,6 +22,13 @@ import java.lang.ref.WeakReference
 
 /** Short, local speech only while the requesting activity is visible. No service or audio backlog. */
 object AlertVoice {
+    private fun voiceRank(locale: java.util.Locale): Int = when (locale.country.uppercase(java.util.Locale.ROOT)) {
+        "EC" -> 0
+        "419", "MX", "CO", "PE", "US", "AR", "CL", "VE", "BO", "UY", "PY", "CR", "PA", "GT", "DO", "HN", "SV", "NI", "PR", "CU" -> 1
+        "" -> 2
+        else -> 3
+    }
+
     private val handler = Handler(Looper.getMainLooper())
     private var screen = WeakReference<Activity>(null)
     private var ready = false
@@ -127,13 +134,16 @@ object AlertVoice {
                         tts.voices?.filter {
                             it.locale.language.equals("es", ignoreCase = true) &&
                                 TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features
-                        }?.sortedBy { if (it.locale.country.equals("EC", ignoreCase = true)) 0 else 1 }?.firstOrNull()
+                        }?.sortedWith(compareBy<android.speech.tts.Voice> { voiceRank(it.locale) }.thenBy { it.isNetworkConnectionRequired }.thenByDescending { it.quality })?.firstOrNull()
                             ?: tts.voices?.firstOrNull { it.locale.language.equals("es", ignoreCase = true) }
                     } else null
                     var languageReady = voice != null && tts.setVoice(voice) != TextToSpeech.ERROR
                     if (!languageReady && status == TextToSpeech.SUCCESS) {
                         for (loc in listOf(
                             java.util.Locale("es", "EC"),
+                            java.util.Locale("es", "MX"),
+                            java.util.Locale.forLanguageTag("es-419"),
+                            java.util.Locale("es", "US"),
                             java.util.Locale("es", "ES"),
                             java.util.Locale("es"),
                             java.util.Locale.getDefault()
@@ -160,7 +170,7 @@ object AlertVoice {
                             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                             .build()
                     )
-                    tts.setSpeechRate(AlertVoicePolicy.speechRate(1.0f))
+                    tts.setSpeechRate(AlertVoicePolicy.speechRate(0.95f))
                     tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                         override fun onStart(utteranceId: String?) = Unit
                         override fun onDone(utteranceId: String?) { bgHandler.post { if (bgEngine === tts) releaseBackgroundEngine() } }
@@ -276,7 +286,7 @@ object AlertVoice {
                     tts.voices?.filter {
                         it.locale.language == "es" &&
                             TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features
-                    }?.sortedBy { if (it.locale.country == "EC") 0 else 1 }?.firstOrNull()
+                    }?.sortedWith(compareBy<android.speech.tts.Voice> { voiceRank(it.locale) }.thenBy { it.isNetworkConnectionRequired }.thenByDescending { it.quality })?.firstOrNull()
                 } else null
                 if (voice == null) {
                     finish("No hay una voz local en español disponible. Revisa el motor de texto a voz de Android.")
@@ -302,7 +312,7 @@ object AlertVoice {
                     return@post
                 }
                 tts.setAudioAttributes(attributes)
-                tts.setSpeechRate(AlertVoicePolicy.speechRate(1.0f))
+                tts.setSpeechRate(AlertVoicePolicy.speechRate(0.95f))
                 tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) = Unit
                     override fun onDone(utteranceId: String?) { finish("Prueba de voz finalizada.") }
