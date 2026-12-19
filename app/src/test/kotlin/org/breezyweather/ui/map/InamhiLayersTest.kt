@@ -22,7 +22,7 @@ class InamhiLayersTest {
         assertTrue(url.startsWith(InamhiLayers.WMS_URL))
         assertTrue(url.contains("TRANSPARENT=TRUE"))
         assertTrue(url.contains("FORMAT=image/png"))
-        assertTrue(url.contains("EXCEPTIONS=INIMAGE"))
+        assertTrue(url.contains("EXCEPTIONS=application%2Fvnd.ogc.se_xml"))
         assertTrue(url.contains("BBOX={bbox-epsg-3857}"))
         assertTrue(url.contains("TIME=2026-10-18T12%3A00%3A00Z"))
         assertThrows(IllegalArgumentException::class.java) {
