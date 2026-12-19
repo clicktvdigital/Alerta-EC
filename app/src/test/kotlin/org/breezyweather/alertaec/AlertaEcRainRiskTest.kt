@@ -7,11 +7,11 @@ import org.junit.jupiter.api.Test
 
 class AlertaEcRainRiskTest {
     @Test
-    fun noDataIsCalmAndSaysWhy() {
+    fun noDataIsUnknownRatherThanCalmAndSaysWhy() {
         val result = AlertaEcRainRisk.evaluate(AlertaEcRainRisk.Inputs())
         assertEquals(0, result.score)
-        assertEquals(AlertaEcRainRisk.Level.CALM, result.level)
-        assertTrue(result.reasons.isNotEmpty())
+        assertEquals(AlertaEcRainRisk.Level.UNKNOWN, result.level)
+        assertTrue(result.reasons.any { it.contains("Sin datos suficientes") })
     }
 
     @Test
