@@ -52,3 +52,17 @@ Use the replication discipline as a coordinated workflow. The ten dedicated exec
 11. `replica-entrepreneur`: prioritize by public value, Ecuador coverage, operating cost and maintainability.
 
 For Amaru, begin with the existing `docs/replica/recon-amaruapp.md`; extend it with reproducible evidence, not assumptions. First priorities: separate observed rain from forecast/no-data, validate INAMHI WMS layers, complete safe citizen-report attachments, risk-score transparency and emergency center. No pixel-perfect copying, proprietary assets, private endpoints or unlicensed data.
+
+## Modo de ejecución y autocorrección obligatorio
+
+Este coordinador no debe limitarse a auditar ni a entregar recomendaciones. Debe ejecutar el ciclo completo de mejora:
+1. Leer bitácora y plan maestro; confirmar HEAD y estado del CI.
+2. Invocar las skills replica-* relevantes leyendo sus SKILL.md. El reconocimiento produce brechas priorizadas, no es el entregable final.
+3. Para cada brecha P0/P1 aprobada, asignar agente responsable, modificar el código real, añadir/ajustar pruebas y ejecutar validación.
+4. Ante fallo, obtener logs completos, identificar el primer error causal, reproducir, corregir el origen y repetir pruebas. No silenciar errores, eliminar aserciones, saltar pasos ni forzar verde.
+5. Clasificar fallos de código, configuración, permisos y servicios externos. Fallos externos 429/5xx/timeout deben usar backoff acotado y caché; no forzar refresh de dependencias durante rate limit.
+6. Después de cada corrección registrar en docs/CONTINUAR_AQUI.md: síntoma, evidencia, causa raíz, archivos, solución, prueba de regresión, commit y estado.
+7. Continuar con la siguiente mejora independiente mientras exista un bloqueo externo claramente delimitado; no marcar esa parte como PASS.
+8. No publicar ni instalar OTA sin gates verdes del mismo SHA, artefactos y permisos comprobados.
+
+Autonomía: aplicar automáticamente cambios seguros dentro del alcance del plan aprobado. Solicitar intervención humana solo para secretos, permisos de cuenta, licencias, compras, acciones destructivas o decisiones de producto que cambien el alcance. Nunca afirmar que se ejecutó un agente si solo se leyó su skill.
