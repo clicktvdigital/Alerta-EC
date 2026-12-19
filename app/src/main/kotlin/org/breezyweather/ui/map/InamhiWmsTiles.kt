@@ -34,7 +34,7 @@ internal object InamhiWmsTiles {
         decoded: Boolean,
         nonTransparentPixels: Int,
         distinctOpaqueColors: Int,
-    ): Boolean = decoded && nonTransparentPixels > 0
+    ): Boolean = decoded && nonTransparentPixels > 0 && distinctOpaqueColors >= 2
 
     fun url(layer: String, time: Instant): String {
         require(layer in InamhiLayers.all)
