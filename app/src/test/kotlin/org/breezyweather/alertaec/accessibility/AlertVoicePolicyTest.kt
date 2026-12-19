@@ -91,4 +91,15 @@ class AlertVoicePolicyTest {
         AlertVoicePolicy.conciseSpeech(AlertaEcPhenomenon.OTHER, null, null) shouldBe ""
         AlertVoicePolicy.conciseSpeech(AlertaEcPhenomenon.FOG, 1, 1.0).startsWith("1 grado.") shouldBe true
     }
+    @org.junit.jupiter.api.Test
+    fun uvSpeechUsesLocalDaytime() {
+        val zone = java.util.TimeZone.getTimeZone("America/Guayaquil")
+        fun speech(at: String) = AlertVoicePolicy.conciseSpeech(
+            phenomenon = org.breezyweather.alertaec.AlertaEcPhenomenon.OTHER,
+            degrees = 22, celsius = 22.0, uvIndex = 8.0,
+            nowMillis = java.time.Instant.parse(at).toEpochMilli(), timeZone = zone
+        )
+        org.junit.jupiter.api.Assertions.assertTrue(speech("2026-12-18T17:00:00Z").contains("Índice UV"))
+        org.junit.jupiter.api.Assertions.assertFalse(speech("2026-12-19T00:00:00Z").contains("Índice UV"))
+    }
 }
