@@ -296,7 +296,7 @@ object AlertaEcNotifier {
                 celsius = event.feelsLikeCelsius?.takeIf { it.isFinite() } ?: event.temperatureCelsius,
                 uvIndex = event.uvIndex,
                 locationName = locationLabel,
-                rainStartMillis = event.startTimeMillis,
+                rainStartMillis = event.startTimeMillis.takeIf { event.phenomenon in setOf(AlertaEcPhenomenon.RAIN, AlertaEcPhenomenon.HEAVY_RAIN, AlertaEcPhenomenon.THUNDERSTORM) },
                 nowMillis = nowMillis,
                 timeZone = location.timeZone,
             ),
