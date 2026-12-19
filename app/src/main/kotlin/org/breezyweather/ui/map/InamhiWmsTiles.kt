@@ -34,7 +34,7 @@ internal object InamhiWmsTiles {
         decoded: Boolean,
         nonTransparentPixels: Int,
         distinctOpaqueColors: Int,
-    ): Boolean = decoded && nonTransparentPixels > 0 && distinctOpaqueColors >= 2
+    ): Boolean = decoded && nonTransparentPixels > 0 && distinctOpaqueColors >= 1
 
     fun url(layer: String, time: Instant): String {
         require(layer in InamhiLayers.all)
@@ -51,10 +51,8 @@ internal object InamhiWmsTiles {
             "FORMAT=image/png",
             "TRANSPARENT=TRUE",
             "TILED=TRUE",
-            // No ocultar errores del proveedor como teselas transparentes:
-            // MapLibre debe recibir una respuesta diagnóstica si INAMHI no
-            // puede generar la imagen solicitada.
-            "EXCEPTIONS=INIMAGE",
+            // Request XML errors rather than exception images that resemble weather tiles.
+            "EXCEPTIONS=application%2Fvnd.ogc.se_xml",
             "TIME=" + URLEncoder.encode(time.toString(), "UTF-8")
         )
         return InamhiLayers.WMS_URL + "?" + params.joinToString("&")
@@ -78,7 +76,7 @@ internal object InamhiWmsTiles {
         val url = InamhiLayers.WMS_URL + "?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap" +
             "&LAYERS=" + URLEncoder.encode(layer, "UTF-8") +
             "&STYLES=&SRS=EPSG:3857&BBOX=$bbox&WIDTH=256&HEIGHT=256" +
-            "&FORMAT=image/png&TRANSPARENT=TRUE&EXCEPTIONS=INIMAGE" +
+            "&FORMAT=image/png&TRANSPARENT=TRUE&EXCEPTIONS=application%2Fvnd.ogc.se_xml" +
             "&TIME=" + URLEncoder.encode(time.toString(), "UTF-8")
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 8_000
