@@ -12,8 +12,8 @@ class InamhiWmsTilesTest {
     }
 
     @Test
-    fun rejectsUniformRasterBecauseItDoesNotProveMeteorologicalData() {
-        assertFalse(InamhiWmsTiles.isMeteorologicalRaster(true, 256, 1))
+    fun acceptsUniformRasterWithoutConfusingItWithTransparency() {
+        assertTrue(InamhiWmsTiles.isMeteorologicalRaster(true, 256, 1))
     }
 
     @Test
