@@ -1,3 +1,28 @@
+# INAMHI WMS — corrección consolidada de raster uniforme — 2026-12-19
+
+## Hallazgo confirmado en HEAD de testing
+La implementación vigente todavía clasificaba como meteorológica cualquier imagen decodificada con píxeles opacos y al menos un color. La prueba también aceptaba explícitamente un raster uniforme. Esto contradecía la nota histórica de FASE B, por lo que aquella corrección no estaba realmente presente en el HEAD actual.
+
+## Corrección aplicada
+- `InamhiWmsTiles.isMeteorologicalRaster` ahora exige raster decodificado, al menos un píxel opaco y dos o más colores opacos distintos.
+- La prueba ahora rechaza explícitamente el raster uniforme y conserva casos positivos de variación espacial.
+- Esto solo evita aceptar imágenes uniformes como evidencia suficiente. No demuestra que los colores sean los oficiales ni que la capa esté renderizada correctamente en MapLibre.
+
+## Commits en testing
+- Código: `448e9545ec034b852c2bfeeacf2dd3887105b6f0`
+- Prueba: `625025ffead72d3d5e44e10abcf5f35908b94be2`
+
+## Estado de validación
+- El pipeline integral #59 SUCCESS corresponde al commit anterior `7d8194407c5e9ff36b030a7aca58cfb68ca38f5c`, no a estos cambios WMS.
+- A la última consulta no había ejecuciones push/pull_request ni checks asociados al nuevo HEAD. Por tanto, la corrección está escrita y revisada en GitHub, pero todavía no está validada por CI.
+- No publicar OTA hasta que CI ejecute pruebas y compilación sobre el HEAD actual.
+- La verificación real de INAMHI y MapLibre en dispositivo sigue pendiente.
+
+## Siguiente paso
+Auditar el ciclo de vida de las capas WMS: solicitud, respuesta, teselas cargadas y renderizado. Diferenciar claramente `REQUESTED`, `DATA_RECEIVED`, `VISIBLE`, `NO_DATA` y `ERROR`. Una respuesta HTTP 200 o un raster con dos colores no prueba por sí solo que la capa se haya dibujado correctamente.
+ 
+---
+
 # GPS — integración sobre CI verde
 
 Pipeline #50506176416 success en 255d346. Se recupera corrección GPS, se preserva prioridad de candidato postal autorizado aplicándolo después de normalizar, se eliminan duplicados y se añaden pruebas. Pendiente CI y GPS físico; no se ejecutaron agentes independientes. Error API 422 al recuperar árbol: usar SHA completo de 40 caracteres.
