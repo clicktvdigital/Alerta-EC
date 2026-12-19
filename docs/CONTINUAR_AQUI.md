@@ -1,3 +1,7 @@
+# Audio: primera tanda de tonos originales
+
+Cuatro WAV PCM mono 16 kHz, 1.2 s, sintetizados con envolvente suave y frecuencias diferenciadas para lluvia, tormenta, viento y sismo. Se separan de la introducción y se conectan a perfiles existentes. Canales v7: Android puede requerir revisar preferencias de sonido de los nuevos canales. Pendiente escucha, pruebas CI y demás fenómenos. No se eliminan canales v6 en esta intervención.
+
 # FASE E — VOZ Y CONTEXTO LOCAL
 
 Se priorizan voces es-EC y latinoamericanas disponibles en Android, velocidad 0.95. Se omite UV nocturno y UV inferior a 3 en voz; horario local aproximado 06–17, pendiente usar amanecer/ocaso. Se evita anunciar lluvia futura para fenómenos no lluviosos. Consejos de ropa según temperatura. Prueba de regresión día/noche añadida. Pendiente CI y escucha real. Sonidos modernos originales por fenómeno, canales Android versionados, controles y prueba física siguen pendientes; no se han reemplazado archivos WAV.

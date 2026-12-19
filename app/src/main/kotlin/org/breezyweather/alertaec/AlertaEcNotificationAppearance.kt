@@ -16,12 +16,12 @@ internal enum class AlertaEcSoundProfile(
     /** Spanish name shown in Android's notification settings (one channel per phenomenon). */
     val label: String,
 ) {
-    RAIN("rain", R.raw.alertaec_intro_rain, longArrayOf(0, 120, 90, 120, 90, 120), false, "Lluvia"),
-    STORM("storm", R.raw.alertaec_intro_storm, longArrayOf(0, 600, 180, 220, 120, 220), false, "Tormenta y rayos"),
+    RAIN("rain", R.raw.alertaec_notice_rain, longArrayOf(0, 120, 90, 120, 90, 120), false, "Lluvia"),
+    STORM("storm", R.raw.alertaec_notice_storm, longArrayOf(0, 600, 180, 220, 120, 220), false, "Tormenta y rayos"),
     HAIL("hail", R.raw.alertaec_tono_granizo, longArrayOf(0, 60, 40, 60, 40, 60, 40, 60, 40, 60), true, "Granizo"),
-    WIND("wind", R.raw.alertaec_intro_wind, longArrayOf(0, 800, 300, 800), false, "Viento fuerte"),
+    WIND("wind", R.raw.alertaec_notice_wind, longArrayOf(0, 800, 300, 800), false, "Viento fuerte"),
     FOG("fog", R.raw.alertaec_tono_niebla, longArrayOf(0, 300, 300, 300), false, "Niebla y neblina"),
-    SEISMIC("seismic", R.raw.alertaec_intro_seismic, longArrayOf(0, 100, 50, 100, 50, 100, 50, 700), true, "Sismo y tsunami"),
+    SEISMIC("seismic", R.raw.alertaec_notice_seismic, longArrayOf(0, 100, 50, 100, 50, 100, 50, 700), true, "Sismo y tsunami"),
     FLOOD_LANDSLIDE("flood_landslide", R.raw.alertaec_tono_inundacion_deslizamiento_grave, longArrayOf(0, 500, 200, 500), true, "Inundación y deslizamiento"),
     VOLCANIC("volcanic", R.raw.alertaec_tono_actividad_volcanica, longArrayOf(0, 700, 250, 700), true, "Actividad volcánica e incendios"),
     CRITICAL("critical", R.raw.alertaec_tono_emergencia_critica, longArrayOf(0, 500, 200, 500, 200, 500), true, "Alerta crítica"),
@@ -39,7 +39,7 @@ internal enum class AlertaEcSoundProfile(
         // numeric id, which shifts whenever raw resources change, leaving frozen channels on a wrong/missing tone.
         // v6: one channel per phenomenon with a Spanish name and high importance (v5 had a duplicate
         // "no vibration" twin of each channel, with the same name, and rain/storm/wind at default importance).
-        const val CHANNEL_VERSION = "v6"
+        const val CHANNEL_VERSION = "v7"
 
         fun forPhenomenon(phenomenon: AlertaEcPhenomenon): AlertaEcSoundProfile? = when (phenomenon) {
             AlertaEcPhenomenon.RAIN, AlertaEcPhenomenon.HEAVY_RAIN -> RAIN
