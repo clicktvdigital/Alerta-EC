@@ -1,3 +1,18 @@
+# CI y prueba de limpieza WMS — 2026-12-19
+
+## Corrección del fallo de compilación
+- Pipeline #66, run `50547086026`, sobre `5ad1b95408a2101828e1221798591351de61358f`, falló al compilar `InamhiMapOverlayTest.kt`.
+- Causa concreta: MockK no podía inferir tipos genéricos de MapLibre en `getLayer`, `getSource`, `removeLayer` y `removeSource`.
+- Corrección aplicada en `639970dfcabfd95bc6534ad33bf3ec41993c029e`: se especificaron explícitamente los tipos de los matchers y del retorno genérico de `getSource`.
+- Este cambio todavía requiere CI completo sobre su HEAD; no se considera validado hasta que terminen pruebas, compilación Release y automatización Android.
+
+## Protección de ejecuciones CI
+- Los workflows principal y Android Automator usan ahora `cancel-in-progress: false`.
+- Las nuevas validaciones quedan en cola en lugar de cancelar una ejecución que ya está comprobando un commit anterior.
+- Se mantiene una sola rama de trabajo: `testing`. No publicar OTA ni promover a estable hasta validar el HEAD exacto.
+
+---
+
 # Continuidad — corrección de limpieza de capas INAMHI — 2026-12-19
 
 ## Estado confirmado

@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
   workflow_call:
 
-# Keep only the newest validation for this PR/ref; avoid competing Gradle builds.
+# Queue validations for this PR/ref; never cancel a run that is already testing a commit.
 concurrency:
   group: alerta-ec-automator-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
