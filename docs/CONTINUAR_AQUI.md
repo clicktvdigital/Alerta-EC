@@ -1,3 +1,7 @@
+# Temperaturas y cabecera
+
+CI #50457628372 verde, verify y Automator confirmados. Se corrigen etiquetas temporales de máximas/mínimas según hora local (anoche, hoy, esta noche, mañana), se conserva sensación térmica válida aunque coincida con temperatura actual en Ecuador, se descartan valores no finitos y se limpian vistas y consulta previa al cambiar ubicación. Pendiente CI y prueba visual; las etiquetas de máxima/mínima dependen del significado de temperatura de cada periodo en el proveedor. No se ejecutaron agentes independientes.
+
 # CI — reincidencia HTTP 429, run #50454950405
 
 Fallo antes de compilar en buildSrc classpath Kotlin 2.4.0: Plugin Portal redirige a Maven Central, HTTP 429 en cuatro intentos. Mitigación: priorizar mirror Google Maven Central en pluginManagement antes del Portal, conservar Portal para marcadores, habilitar escritura de caché en ramas de confianza y desactivar cancelación de ejecución activa en CI reutilizable. No cambiar versiones ni omitir pruebas. Pendiente validar acceso al mirror y CI completa; no garantiza disponibilidad externa. No incorporar nuevas funcionalidades hasta recuperar verde.

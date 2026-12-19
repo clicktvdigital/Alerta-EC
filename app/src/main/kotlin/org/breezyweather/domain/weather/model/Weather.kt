@@ -161,27 +161,40 @@ fun Weather.getTemperatureRangeSummary(
         temperatures.add(tomorrow?.day?.temperature?.temperature)
     }
 
-    temperatures.getOrElse(0) { null }?.let {
+    // Day/night values describe different periods depending on local time.
+    fun periodLabel(index: Int): String {
+        if (location.countryCode == "EC" && context.resources.configuration.locales[0].language == "es") {
+            return when {
+                currentHour < 6 && index == 0 -> "Mínima de anoche"
+                currentHour >= 18 && index == 1 -> "Máxima prevista mañana"
+                (index == 0) == isDayFirst -> "Máxima prevista hoy"
+                else -> "Mínima prevista esta noche"
+            }
+        }
+        return context.getString(if ((index == 0) == isDayFirst) R.string.daytime_short else R.string.nighttime_short)
+    }
+
+    temperatures.getOrElse(0) { null }?.takeIf { it.toDouble(temperatureUnit).isFinite() }?.let {
         halfDayTemperatureRange.add(
-            context.getString(if (isDayFirst) R.string.daytime_short else R.string.nighttime_short) +
+            periodLabel(0) +
                 context.getString(R.string.colon_separator) +
                 it.formatMeasure(context, temperatureUnit, valueWidth = UnitWidth.NARROW, unitWidth = UnitWidth.NARROW)
         )
         halfDayTemperatureRangeVoice.add(
-            context.getString(if (isDayFirst) R.string.daytime_short else R.string.nighttime_short) +
+            periodLabel(0) +
                 context.getString(R.string.colon_separator) +
                 it.formatMeasure(context, temperatureUnit, valueWidth = UnitWidth.NARROW, unitWidth = UnitWidth.LONG)
         )
     }
 
-    temperatures.getOrElse(1) { null }?.let {
+    temperatures.getOrElse(1) { null }?.takeIf { it.toDouble(temperatureUnit).isFinite() }?.let {
         halfDayTemperatureRange.add(
-            context.getString(if (isDayFirst) R.string.nighttime_short else R.string.daytime_short) +
+            periodLabel(1) +
                 context.getString(R.string.colon_separator) +
                 it.formatMeasure(context, temperatureUnit, valueWidth = UnitWidth.NARROW, unitWidth = UnitWidth.NARROW)
         )
         halfDayTemperatureRangeVoice.add(
-            context.getString(if (isDayFirst) R.string.nighttime_short else R.string.daytime_short) +
+            periodLabel(1) +
                 context.getString(R.string.colon_separator) +
                 it.formatMeasure(context, temperatureUnit, valueWidth = UnitWidth.NARROW, unitWidth = UnitWidth.LONG)
         )

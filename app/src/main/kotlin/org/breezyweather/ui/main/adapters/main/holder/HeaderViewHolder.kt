@@ -85,6 +85,11 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
             refreshTimeText.visibility = View.GONE
         }
 
+        ecuadorSourcesJob?.cancel()
+        mWeatherText.visibility = View.GONE
+        mTemperatureContainer.visibility = View.GONE
+        mTemperatureLabel.visibility = View.GONE
+        mFeelsLike.visibility = View.GONE
         val temperatureUnit = SettingsManager.getInstance(context).getTemperatureUnit(context)
         location.weather?.current?.let { current ->
             val weatherDescription = org.breezyweather.alertaec.AlertaEcWeatherPresentation.currentConditionText(
@@ -99,7 +104,7 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
             } else {
                 mWeatherText.visibility = View.GONE
             }
-            current.temperature?.temperature?.let {
+            current.temperature?.temperature?.takeIf { it.toDouble(temperatureUnit).isFinite() }?.let {
                 mTemperatureContainer.visibility = View.VISIBLE
                 mTemperatureLabel.visibility = View.VISIBLE
                 mTemperatureContainer.contentDescription = it.formatMeasure(
@@ -119,8 +124,8 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
                 mTemperatureContainer.visibility = View.GONE
                 mTemperatureLabel.visibility = View.GONE
             }
-            current.temperature?.feelsLikeTemperature?.let { feelsLike ->
-                if (current.temperature!!.temperature?.toDouble(temperatureUnit)?.roundToInt() !=
+            current.temperature?.feelsLikeTemperature?.takeIf { it.toDouble(temperatureUnit).isFinite() }?.let { feelsLike ->
+                if (location.countryCode == "EC" || current.temperature?.temperature?.toDouble(temperatureUnit)?.takeIf { it.isFinite() }?.roundToInt() !=
                     feelsLike.toDouble(temperatureUnit).roundToInt()
                 ) {
                     mFeelsLike.visibility = View.VISIBLE
@@ -148,18 +153,10 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
             }
         }
 
-        location.weather!!.getTemperatureRangeSummary(context, location, temperatureUnit)?.let {
+        location.weather?.getTemperatureRangeSummary(context, location, temperatureUnit)?.let {
             mTemperatureRange.visibility = View.VISIBLE
-            mTemperatureRange.text = if (context.currentLocale.language == "es") {
-                it.first.replace("Día:", "Máxima prevista hoy:").replace("Noche:", "Mínima prevista esta noche:")
-            } else {
-                it.first
-            }
-            mTemperatureRange.contentDescription = if (context.currentLocale.language == "es") {
-                mTemperatureRange.text.toString()
-            } else {
-                it.second
-            }
+            mTemperatureRange.text = it.first
+            mTemperatureRange.contentDescription = it.second
         } ?: run {
             mTemperatureRange.visibility = View.GONE
         }
