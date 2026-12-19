@@ -35,7 +35,7 @@ class EcuadorTerritoryNormalizationTest {
     }
 
     @Test
-    fun atucuchoCoordinatesResolveToOfficialTerritory() {
+    fun coordinatesAloneDoNotInventAtucuchoTerritory() {
         val result = EcuadorAddressMapper.fromAddressInfo(
             LocationAddressInfo(
                 countryCode = "EC",
@@ -44,17 +44,15 @@ class EcuadorTerritoryNormalizationTest {
                 admin2 = "Distrito Metropolitano de Quito",
             )
         )
-        result.sector shouldBe "Atucucho · Sector Unión y Paz"
-        result.neighborhood shouldBe "Atucucho"
-        result.parish shouldBe "Cochapamba"
-        result.ecclesiasticalParish shouldBe "Padre Damián de Molokai"
-        result.administrativeZone shouldBe "Eugenio Espejo"
+        result.sector shouldBe null
+        result.neighborhood shouldBe null
+        result.parish shouldBe null
         result.canton shouldBe "Quito"
-        result.postalCode shouldBe "170528"
+        result.postalCode shouldBe "170150"
     }
 
     @Test
-    fun sanJoseAndOsmPostalAreReplacedInsideAtucucho() {
+    fun coordinatesDoNotReplaceExplicitSectorOrPostalCode() {
         val result = EcuadorAddressMapper.fromAddressInfo(
             LocationAddressInfo(
                 countryCode = "EC",
@@ -65,17 +63,18 @@ class EcuadorTerritoryNormalizationTest {
                 city = "Quito",
             )
         )
-        result.sector shouldBe "Atucucho · Sector Unión y Paz"
-        result.neighborhood shouldBe "Atucucho"
-        result.postalCode shouldBe "170528"
+        result.sector shouldBe "San José"
+        result.neighborhood shouldBe null
+        result.postalCode shouldBe "170308"
     }
 
     @Test
-    fun officialAtucuchoPostalAlsoSelectsTheCanonicalSector() {
+    fun postalCodeAloneDoesNotInventAtucuchoSector() {
         val result = EcuadorAddressMapper.fromAddressInfo(
             LocationAddressInfo(countryCode = "EC", postalCode = "170528")
         )
-        result.sector shouldBe "Atucucho · Sector Unión y Paz"
+        result.sector shouldBe null
+        result.neighborhood shouldBe null
         result.postalCode shouldBe "170528"
     }
 }
