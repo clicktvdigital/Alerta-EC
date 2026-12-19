@@ -1,3 +1,7 @@
+# GPS — integración sobre CI verde
+
+Pipeline #50506176416 success en 255d346. Se recupera corrección GPS, se preserva prioridad de candidato postal autorizado aplicándolo después de normalizar, se eliminan duplicados y se añaden pruebas. Pendiente CI y GPS físico; no se ejecutaron agentes independientes. Error API 422 al recuperar árbol: usar SHA completo de 40 caracteres.
+
 # CI — HTTP 429 en APK firmado, run #50500037757
 
 Verify success; Automator failure en :app:produceBasicReleaseComposeMapping, dependencia org.jetbrains.kotlin:compose-group-mapping:2.4.20, cuatro intentos HTTP 429. La mitigación anterior solo priorizaba mirror en buildSrc; settings.gradle.kts raíz todavía usaba Maven Central primero. Corrección: Google Maven y mirror de Central antes de Central/Portal en repositorios raíz, conservar repositorios originales y versiones. No desactivar Compose mapping ni firma ni pruebas. Pendiente validar disponibilidad y resolución completa. GPS preparado en árbol 0b90d3b749867c44c61bca70f0a0eb27b548c6e4 sobre 51ff01c7, no publicado; requiere revisión y rebase sobre corrección CI.

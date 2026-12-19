@@ -8,7 +8,6 @@ object EcuadorAddressMapper {
 
     private const val ATUCUCHO_SECTOR = "Atucucho · Sector Unión y Paz"
     private const val ATUCUCHO_POSTAL_CODE = "170528"
-    private const val OSM_ATUCUCHO_POSTAL_CODE = "170308"
 
     private data class QuitoMicroZone(
         val sector: String,
@@ -23,7 +22,6 @@ object EcuadorAddressMapper {
         lat: Double?,
         lon: Double?,
         rawText: String,
-        postalCode: String?,
     ): QuitoMicroZone? {
         if ((lat != null && !lat.isFinite()) || (lon != null && !lon.isFinite())) return null
         val normalizedText = normalizeForMatching(rawText)
@@ -31,13 +29,7 @@ object EcuadorAddressMapper {
         val mentionsAtucucho = listOf(
             "atucucho", "union la paz", "union y paz", "angel araujo", "n56d", "n56-d"
         ).any { it in normalizedText }
-        val normalizedPostal = postalCode?.trim()
-        val hasOfficialAtucuchoPostal = normalizedPostal == ATUCUCHO_POSTAL_CODE
-        val hasMislocatedOsmPostal = inAtucuchoZone && normalizedPostal == OSM_ATUCUCHO_POSTAL_CODE
-        val hasSanJoseFallback = inAtucuchoZone && "san jose" in normalizedText
-        if (inAtucuchoZone || mentionsAtucucho || hasOfficialAtucuchoPostal ||
-            hasMislocatedOsmPostal || hasSanJoseFallback
-        ) {
+        if (inAtucuchoZone && mentionsAtucucho) {
             return QuitoMicroZone(
                 sector = ATUCUCHO_SECTOR,
                 neighborhood = "Atucucho",
@@ -56,13 +48,14 @@ object EcuadorAddressMapper {
             latitude in -0.1320..-0.1080 && longitude in -78.5320..-78.5060
 
     internal fun normalizeAtucuchoZone(address: DetailedLocationAddress): DetailedLocationAddress {
-        if (!isAtucuchoCoordinates(address.latitude, address.longitude)) return address
+        if (!isAtucuchoCoordinates(address.latitude, address.longitude) ||
+            !listOfNotNull(address.neighborhood, address.sector, address.locality).any { "atucucho" in normalizeForMatching(it) }) return address
         return address.copy(
             sector = ATUCUCHO_SECTOR,
             neighborhood = "Atucucho",
             postalCode = ATUCUCHO_POSTAL_CODE,
-            postalCodeConfidence = PostalCodeConfidence.AUTHORIZED_OFFICIAL,
-            postalCodeProvenance = "Catastro Territorial DMQ / Código Postal Ecuador (170528)",
+            postalCodeConfidence = PostalCodeConfidence.REVERSE_GEOCODER,
+            postalCodeProvenance = "Referencia local aproximada (sin consulta oficial)",
         )
     }
 
@@ -81,7 +74,6 @@ object EcuadorAddressMapper {
                 address.latitude,
                 address.longitude,
                 rawCombined,
-                address.postalCode ?: postalCodeCandidate?.code,
             )
         } else {
             null
@@ -145,15 +137,15 @@ object EcuadorAddressMapper {
             province = province,
             postalCode = resolvedPostal,
             postalCodeConfidence = when {
-                microZone != null -> PostalCodeConfidence.AUTHORIZED_OFFICIAL
+                microZone != null -> PostalCodeConfidence.REVERSE_GEOCODER
                 rawPostal != null -> PostalCodeConfidence.REVERSE_GEOCODER
-                resolvedPostal != null -> PostalCodeConfidence.AUTHORIZED_OFFICIAL
+                resolvedPostal != null -> PostalCodeConfidence.REVERSE_GEOCODER
                 else -> PostalCodeConfidence.NONE
             },
             postalCodeProvenance = when {
-                microZone != null -> "Catastro Territorial DMQ / Código Postal Ecuador (170528)"
+                microZone != null -> "Referencia local aproximada (sin consulta oficial)"
                 rawPostal != null -> "Geocoder inverso"
-                resolvedPostal != null -> "Código Postal Ecuador (INEC/Agencia Postal)"
+                resolvedPostal != null -> "Estimación territorial (sin consulta oficial)"
                 else -> null
             },
             country = address.country ?: if (isEcuador) "Ecuador" else null,
@@ -161,7 +153,8 @@ object EcuadorAddressMapper {
             latitude = address.latitude,
             longitude = address.longitude,
         )
-        return normalizeAtucuchoZone(postalCodeCandidate?.let(base::mergePostalCode) ?: base)
+        val normalized = normalizeAtucuchoZone(base)
+        return postalCodeCandidate?.let(normalized::mergePostalCode) ?: normalized
     }
 
     private fun normalizeForMatching(value: String): String =

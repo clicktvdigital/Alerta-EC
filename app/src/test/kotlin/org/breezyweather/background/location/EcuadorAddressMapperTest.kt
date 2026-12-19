@@ -121,4 +121,19 @@ class EcuadorAddressMapperTest {
         ).postalCode shouldBe "123456"
     }
 
+    @Test
+    fun postalCodeAloneDoesNotInventAtucuchoNeighborhood() {
+        val result = EcuadorAddressMapper.fromAddressInfo(
+            LocationAddressInfo(countryCode = "EC", city = "Quito", postalCode = "170528")
+        )
+        result.neighborhood shouldBe null
+        result.sector shouldBe null
+    }
+
+    @Test
+    fun duplicateLocationLabelsIgnoreAccentsAndCase() {
+        org.breezyweather.domain.location.model.AlertaEcLocationLabel.deduplicate(
+            "San José, San Jose · Quito, QUITO"
+        ) shouldBe "San José, Quito"
+    }
 }
