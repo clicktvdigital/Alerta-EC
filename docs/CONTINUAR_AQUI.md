@@ -1,3 +1,7 @@
+# FASE E — VOZ Y CONTEXTO LOCAL
+
+Se priorizan voces es-EC y latinoamericanas disponibles en Android, velocidad 0.95. Se omite UV nocturno y UV inferior a 3 en voz; horario local aproximado 06–17, pendiente usar amanecer/ocaso. Se evita anunciar lluvia futura para fenómenos no lluviosos. Consejos de ropa según temperatura. Prueba de regresión día/noche añadida. Pendiente CI y escucha real. Sonidos modernos originales por fenómeno, canales Android versionados, controles y prueba física siguen pendientes; no se han reemplazado archivos WAV.
+
 # FASE D — SATÉLITE Y PRONÓSTICO HORARIO
 
 CI previo #50434373671 SUCCESS. Se corrige mezcla de imágenes entre productos NOAA al cambiar de modo: se limpia el cuadro anterior, no se reutiliza como si perteneciera al nuevo producto. Sandwich se etiqueta Convección, no lluvia medida. La reproducción espera solo si hay carga activa. En +1/+3/+6 h se descartan cantidades y probabilidades inválidas para colorear; no se muestra verde si falta una de ellas o si el pronóstico está desactualizado. Se conservan avisos preventivos de valores altos. Pendiente CI, pruebas de cambio de modo en Samsung/TV y revisión de controles diarios; no se ha medido mejora de velocidad de descarga.
