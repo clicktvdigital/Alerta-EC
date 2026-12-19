@@ -87,6 +87,10 @@ class AlertVoicePolicyTest {
         AlertVoicePolicy.conciseSpeech(AlertaEcPhenomenon.RAIN, 14, 14.4) shouldBe
             "14 grados. Lleva chompa. Lleva paraguas o impermeable. Si conduces, hazlo con precaución."
         AlertVoicePolicy.conciseSpeech(AlertaEcPhenomenon.EXTREME_HEAT, 30, 30.2) shouldBe
+            "30 grados. Usa ropa ligera y toma agua. Busca un lugar fresco y ventilado."
+        AlertVoicePolicy.conciseSpeech(AlertaEcPhenomenon.EXTREME_HEAT, 30, 30.2,
+            nowMillis = Instant.parse("2026-12-18T17:00:00Z").toEpochMilli(),
+            timeZone = java.util.TimeZone.getTimeZone("America/Guayaquil")) shouldBe
             "30 grados. Usa ropa ligera y toma agua. Busca sombra."
         AlertVoicePolicy.conciseSpeech(AlertaEcPhenomenon.OTHER, null, null) shouldBe ""
         AlertVoicePolicy.conciseSpeech(AlertaEcPhenomenon.FOG, 1, 1.0).startsWith("1 grado.") shouldBe true

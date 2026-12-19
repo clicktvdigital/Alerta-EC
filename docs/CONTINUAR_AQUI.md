@@ -1,3 +1,7 @@
+# Animación y regresión de voz
+
+Run #50449717308: 364 pruebas, una fallida en AlertVoicePolicyTest:89. Causa: expectativa de sombra sin zona horaria después de introducir consejo de ventilación cuando no se conoce la hora. Solución: prueba explícita de hora desconocida y mediodía Ecuador. Prevención: revisar contratos de texto afectados y fijar hora/zona en pruebas contextuales. Animación automática: el pronóstico minuto a minuto no confirma lluvia local; se usa fondo nuboso para precipitación y rayos no confirmados, sin alterar iconos de pronóstico ni alertas. Es una política conservadora temporal, no detección de lluvia real. Prueba de regresión añadida. Pendiente CI, comprobación visual, integración de observaciones fiables y pronóstico diario.
+
 # Voz meteorológica — procedencia y vestimenta nocturna
 
 CI anterior #50445815982 SUCCESS. Se elimina conversión de pronóstico minuto a minuto o texto ambiguo en condición actual hablada; se atribuye la condición al proveedor. Tono directo usa USAGE_NOTIFICATION en lugar de ALARM; falta revisar DND y voz de fondo. A 18–21.9 °C de noche se aconseja chompa ligera; calor nocturno recomienda ventilación, no sombra. Prueba de regresión añadida. Pendiente CI, animaciones y pronóstico diario. No se ejecutaron agentes independientes.
