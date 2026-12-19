@@ -32,11 +32,11 @@ internal object InamhiLegend {
 
     /** Se usa solo si GeoServer tarda o devuelve HTML/XML en vez de GetLegendGraphic JSON. */
     private fun fallback(layer: String): Legend = when (layer) {
-        InamhiLayers.PRECIPITATION_3H -> Legend(
+        InamhiLayers.PRECIPITATION_3H, InamhiLayers.PRECIPITATION_24H -> Legend(
             InamhiLayers.title(layer), "mm",
             listOf(Entry("Llovizna", 0xFFB7E3FF.toInt()), Entry("Lluvia ligera", 0xFF55B9FF.toInt()),
                 Entry("Lluvia moderada", 0xFF1976D2.toInt()), Entry("Lluvia fuerte", 0xFF7B1FA2.toInt()),
-                Entry("Tormenta / granizo", 0xFFE53935.toInt()))
+                Entry("Precipitación intensa", 0xFFE53935.toInt()))
         )
         InamhiLayers.TEMPERATURE_3H, InamhiLayers.TEMPERATURE_1H -> Legend(
             InamhiLayers.title(layer), "°C",
@@ -90,7 +90,7 @@ internal object InamhiLegend {
         }
         val result = legend?.takeIf { it.entries.isNotEmpty() }
             ?: fallback(layer).copy(official = false)
-        synchronized(cache) { cache[layer] = result }
+        if (result.official) synchronized(cache) { cache[layer] = result }
         result
     }
 
