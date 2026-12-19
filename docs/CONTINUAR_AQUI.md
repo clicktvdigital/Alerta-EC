@@ -1,3 +1,7 @@
+# CI — HTTP 429 en APK firmado, run #50500037757
+
+Verify success; Automator failure en :app:produceBasicReleaseComposeMapping, dependencia org.jetbrains.kotlin:compose-group-mapping:2.4.20, cuatro intentos HTTP 429. La mitigación anterior solo priorizaba mirror en buildSrc; settings.gradle.kts raíz todavía usaba Maven Central primero. Corrección: Google Maven y mirror de Central antes de Central/Portal en repositorios raíz, conservar repositorios originales y versiones. No desactivar Compose mapping ni firma ni pruebas. Pendiente validar disponibilidad y resolución completa. GPS preparado en árbol 0b90d3b749867c44c61bca70f0a0eb27b548c6e4 sobre 51ff01c7, no publicado; requiere revisión y rebase sobre corrección CI.
+
 # Temperaturas y cabecera
 
 CI #50457628372 verde, verify y Automator confirmados. Se corrigen etiquetas temporales de máximas/mínimas según hora local (anoche, hoy, esta noche, mañana), se conserva sensación térmica válida aunque coincida con temperatura actual en Ecuador, se descartan valores no finitos y se limpian vistas y consulta previa al cambiar ubicación. Pendiente CI y prueba visual; las etiquetas de máxima/mínima dependen del significado de temperatura de cada periodo en el proveedor. No se ejecutaron agentes independientes.

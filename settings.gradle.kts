@@ -11,8 +11,9 @@ pluginManagement {
         }
     }
     repositories {
-        gradlePluginPortal()
         google()
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+        gradlePluginPortal()
         mavenCentral()
         maven(url = "https://www.jitpack.io")
     }
@@ -21,8 +22,9 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        mavenCentral()
         google()
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+        mavenCentral()
         maven(url = "https://www.jitpack.io")
     }
 }
