@@ -102,4 +102,14 @@ class AlertVoicePolicyTest {
         org.junit.jupiter.api.Assertions.assertTrue(speech("2026-12-18T17:00:00Z").contains("Índice UV"))
         org.junit.jupiter.api.Assertions.assertFalse(speech("2026-12-19T00:00:00Z").contains("Índice UV"))
     }
+    @org.junit.jupiter.api.Test
+    fun mildNightSuggestsLightJacketInsteadOfDaytimeClothing() {
+        val speech = AlertVoicePolicy.conciseSpeech(
+            phenomenon = org.breezyweather.alertaec.AlertaEcPhenomenon.OTHER,
+            degrees = 19, celsius = 19.0,
+            nowMillis = java.time.Instant.parse("2026-12-19T00:00:00Z").toEpochMilli(),
+            timeZone = java.util.TimeZone.getTimeZone("America/Guayaquil"),
+        )
+        org.junit.jupiter.api.Assertions.assertTrue(speech.contains("chompa ligera"))
+    }
 }

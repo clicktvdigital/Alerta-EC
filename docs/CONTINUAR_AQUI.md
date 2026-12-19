@@ -1,3 +1,7 @@
+# Voz meteorológica — procedencia y vestimenta nocturna
+
+CI anterior #50445815982 SUCCESS. Se elimina conversión de pronóstico minuto a minuto o texto ambiguo en condición actual hablada; se atribuye la condición al proveedor. Tono directo usa USAGE_NOTIFICATION en lugar de ALARM; falta revisar DND y voz de fondo. A 18–21.9 °C de noche se aconseja chompa ligera; calor nocturno recomienda ventilación, no sombra. Prueba de regresión añadida. Pendiente CI, animaciones y pronóstico diario. No se ejecutaron agentes independientes.
+
 # Meteorología — evidencia y presentación
 
 CI audio #50443635073 SUCCESS en bef24b83. Se corrige evidencia minuto a minuto: solo intervalo vigente con valor finito no negativo, incluido cero; no confundir pronóstico con medición. Riesgo UNKNOWN oculta índice cero; nubosidad sin pronóstico suficiente no promete ausencia de lluvia. Pruebas de regresión añadidas. Pendiente validar CI y animaciones independientes, pronóstico diario, GPS y demás bloques. No se ha ejecutado revisión independiente de agentes.

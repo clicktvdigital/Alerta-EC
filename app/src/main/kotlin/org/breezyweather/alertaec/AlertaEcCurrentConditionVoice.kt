@@ -47,18 +47,8 @@ object AlertaEcCurrentConditionVoice {
         val settings = SettingsManager.getInstance(context)
         if (!settings.isAlertSoundEnabled || !settings.isAlertVoiceEnabled) return
         val current = location.weather?.current ?: return
-        val rawCode = conditionOf(current.weatherCode)
-        val textLower = current.weatherText.orEmpty().lowercase()
-        val hasRainText = listOf("lluv", "llovizn", "chubasc", "aguacer", "rain", "drizzle", "shower").any { it in textLower }
-        val activeMinutelyRain = location.weather?.minutelyForecast?.firstOrNull {
-            val end = it.date.time + it.minuteInterval * 60_000L
-            nowMillis in it.date.time..end
-        }?.precipitationIntensity?.inMillimeters?.let { it > 0.0 } == true
-        val code = if (rawCode == "NONE" && (hasRainText || activeMinutelyRain)) {
-            AlertaEcPhenomenon.RAIN.name
-        } else {
-            rawCode
-        }
+        // A minutely forecast is not an observed current condition.
+        val code = conditionOf(current.weatherCode)
         // ALERTA_EC_REAL_RAIN_TRIGGER
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val key = "last_${location.formattedId}"
@@ -80,11 +70,11 @@ object AlertaEcCurrentConditionVoice {
         val (tone, text) = when {
             phenomenon != null && phenomenon in notable ->
                 (AlertaEcSoundProfile.forPhenomenon(phenomenon)?.sound) to
-                    "Estamos con ${phenomenon.spokenName} ahorita$place. " +
+                    "El proveedor informa ${phenomenon.spokenName}$place. " +
                     AlertVoicePolicy.conciseSpeech(phenomenon = phenomenon, degrees = degrees, celsius = celsius, nowMillis = nowMillis, timeZone = location.timeZone)
             clearedUp ->
                 R.raw.alertaec_intro_closing to
-                    "Ya despejó$place." + (degrees?.let { if (it == 1 || it == -1) " $it grado." else " $it grados." } ?: "")
+                    "El proveedor indica que está despejando$place." + (degrees?.let { if (it == 1 || it == -1) " $it grado." else " $it grados." } ?: "")
             else -> return
         }
         prefs.edit().putLong(announcedKey, nowMillis).putLong("${key}_at", nowMillis).apply()
@@ -109,7 +99,7 @@ object AlertaEcCurrentConditionVoice {
             val player = MediaPlayer()
             player.setAudioAttributes(
                 AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                     .build()
             )

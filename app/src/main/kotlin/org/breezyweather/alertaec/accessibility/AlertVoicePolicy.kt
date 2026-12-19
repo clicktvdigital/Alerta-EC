@@ -81,12 +81,14 @@ internal object AlertVoicePolicy {
         val parts = mutableListOf<String>()
         locationName?.takeIf { it.isNotBlank() }?.let { parts += "En $it." }
         degrees?.let { parts += if (it == 1 || it == -1) "$it grado." else "$it grados." }
+        val localHour = timeZone?.let { zone -> java.util.Calendar.getInstance(zone).apply { timeInMillis = nowMillis }.get(java.util.Calendar.HOUR_OF_DAY) }
         val temp = celsius?.takeIf { it.isFinite() }
         when {
             temp == null -> Unit
             temp <= 12.0 -> parts += "Abrígate bien, con chompa y ropa por capas."
             temp <= 17.0 -> parts += "Lleva chompa."
             temp >= 28.0 -> parts += "Usa ropa ligera y toma agua."
+            localHour != null && localHour !in 6..17 && temp < 22.0 -> parts += "Lleva una chompa ligera para la noche."
             else -> parts += "Usa ropa cómoda y ligera."
         }
         when (phenomenon) {
@@ -98,12 +100,11 @@ internal object AlertVoicePolicy {
             AlertaEcPhenomenon.FLOOD -> "No cruces calles ni quebradas inundadas."
             AlertaEcPhenomenon.LANDSLIDE -> "Aléjate de taludes y laderas."
             AlertaEcPhenomenon.VOLCANIC_ACTIVITY -> "Usa mascarilla si cae ceniza."
-            AlertaEcPhenomenon.EXTREME_HEAT -> "Busca sombra."
+            AlertaEcPhenomenon.EXTREME_HEAT -> if (localHour != null && localHour in 6..17) "Busca sombra." else "Busca un lugar fresco y ventilado."
             AlertaEcPhenomenon.EARTHQUAKE -> "Agáchate, cúbrete y sujétate."
             AlertaEcPhenomenon.TSUNAMI -> "Sube a zonas altas."
             else -> null
         }?.let(parts::add)
-        val localHour = timeZone?.let { zone -> java.util.Calendar.getInstance(zone).apply { timeInMillis = nowMillis }.get(java.util.Calendar.HOUR_OF_DAY) }
         if (localHour != null && localHour in 6..17) AlertaEcUvGuidance.valid(uvIndex)?.takeIf { it >= 3.0 }?.let { uv ->
             val level = AlertaEcUvGuidance.level(uv)
             val advice = AlertaEcUvGuidance.recommendation(uv)
