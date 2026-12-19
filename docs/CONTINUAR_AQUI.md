@@ -1,3 +1,7 @@
+# FASE C — CAPAS WMS Y LEYENDAS — 2026-12-18 (Ecuador)
+
+CI anterior #50428230399 SUCCESS. Revisión de integración: exigir dos colores podía descartar una precipitación uniforme válida; además un único sondeo fallido retiraba toda la capa. Se rectifica el filtro, se solicitan excepciones XML WMS 1.1.1 en lugar de imágenes, y el sondeo no bloquea MapLibre. REQUESTED se usa si no hay evidencia del sondeo; DATA_RECEIVED no implica renderizado. Se comprueba vigencia del token tras el sondeo. Leyenda de respaldo de 24 h usa precipitación, no humedad; se elimina inferencia de granizo y no se almacena indefinidamente el respaldo no oficial. Pruebas actualizadas. Pendiente CI y comprobación real del proveedor y dispositivos; no afirmar visibilidad ni publicar OTA todavía.
+
 
 # FASE B — VALIDACIÓN DE RASTER WMS — 2026-12-19
 
