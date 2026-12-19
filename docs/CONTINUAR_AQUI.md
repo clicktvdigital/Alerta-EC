@@ -1,3 +1,7 @@
+# CI — reincidencia HTTP 429, run #50454950405
+
+Fallo antes de compilar en buildSrc classpath Kotlin 2.4.0: Plugin Portal redirige a Maven Central, HTTP 429 en cuatro intentos. Mitigación: priorizar mirror Google Maven Central en pluginManagement antes del Portal, conservar Portal para marcadores, habilitar escritura de caché en ramas de confianza y desactivar cancelación de ejecución activa en CI reutilizable. No cambiar versiones ni omitir pruebas. Pendiente validar acceso al mirror y CI completa; no garantiza disponibilidad externa. No incorporar nuevas funcionalidades hasta recuperar verde.
+
 # Preparación de pronósticos — navegación de indicadores
 
 Se prepara cambio de selector horario y diario: sustituir menú de desbordamiento por fila horizontal desplazable con botones de 13sp, mínimo 48dp y foco individual. Mantener selección y gráficos existentes. Pendiente compilar, validar accesibilidad, desplazamiento y DPAD en dispositivos. No afirmar todos los indicadores simultáneamente visibles; quedan accesibles por desplazamiento. No publicar hasta finalizar CI anterior y consolidar resto de mejoras.
