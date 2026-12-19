@@ -151,8 +151,8 @@ class HourlyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                 ).trim().trimEnd('·').trimEnd()
                 append(heading)
                 setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                val amountForColor = forecast.precipitation?.total?.inMillimeters
-                val probabilityForColor = forecast.precipitationProbability?.total?.inPercent
+                val amountForColor = forecast.precipitation?.total?.inMillimeters?.takeIf { it.isFinite() && it >= 0.0 }
+                val probabilityForColor = forecast.precipitationProbability?.total?.inPercent?.takeIf { it.isFinite() && it in 0.0..100.0 }
                 val highlightColor = when {
                     (amountForColor ?: 0.0) >= 10.0 || (probabilityForColor ?: 0.0) >= 80.0 ->
                         android.graphics.Color.rgb(229, 57, 53)
@@ -160,6 +160,8 @@ class HourlyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                         android.graphics.Color.rgb(255, 143, 0)
                     (amountForColor ?: 0.0) > 0.0 || (probabilityForColor ?: 0.0) >= 35.0 ->
                         android.graphics.Color.rgb(251, 192, 45)
+                    amountForColor == null || probabilityForColor == null || highlight.state == HourlyHighlightState.STALE ->
+                        context.getThemeColor(com.google.android.material.R.attr.colorOnSurfaceVariant)
                     else -> android.graphics.Color.rgb(67, 160, 71)
                 }
                 setSpan(
