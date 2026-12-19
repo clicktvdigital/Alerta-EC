@@ -21,7 +21,7 @@ Todo lo implementado en ALERTA EC está escrito desde cero con nombres, colores 
 
 | Función | Prioridad | Estado en ALERTA EC |
 | --- | --- | --- |
-| Índice de riesgo de lluvia 0-100 con 4 niveles y "por qué" | must | **Nuevo**: `AlertaEcRainRisk` + tarjeta "Lluvia ahora" (MetNo, Open-Meteo, EPMAPS, INAMHI, reportes) |
+| Índice de riesgo de lluvia 0-100 con 4 niveles y "por qué" | must | Implementado, pero se corrigió el estado sin datos: ahora es `UNKNOWN` y no se presenta como riesgo bajo. |
 | Gravedad en el reporte comunitario | must | **Nuevo**: Leve / Moderada / Alta / Crítica en el formulario y en Supabase |
 | Guía de privacidad al adjuntar evidencia | must | **Nuevo**: aviso propio (sin rostros, placas ni documentos) |
 | Denunciar reporte + ocultación automática | must | **Nuevo**: tabla `report_flags` + trigger que oculta con 3 denuncias |
@@ -50,7 +50,7 @@ Amaru explica públicamente que el índice de riesgo 0–100 combina tormentas e
 
 | Área | Evidencia existente en ALERTA EC | Diferencia / brecha frente al patrón observado | Próxima acción |
 |---|---|---|---|
-| Índice lluvia 0–100 | `AlertaEcRainRisk.kt` ya calcula un score con probabilidad, acumulación prevista, lluvia EPMAPS, INAMHI y conteo de reportes. | No incorpora explícitamente tormentas en vivo, terreno, ríos/mareas; el conteo de reportes no refleja confianza/confirmación. Los pesos suman potencialmente 110 antes del tope 100. | Auditar entradas reales, unidades, frescura, pesos y calibración; no reescribir sin pruebas. |
+| Índice lluvia 0–100 | `AlertaEcRainRisk.kt` ya calcula un score con probabilidad, acumulación prevista, lluvia EPMAPS, INAMHI y conteo de reportes. | No incorpora explícitamente tormentas en vivo, terreno, ríos/mareas; el conteo de reportes no refleja confianza/confirmación. La suma máxima teórica de contribuciones es 110 y se limita a 100. Se mantiene como pendiente calibrar pesos con datos históricos antes de cambiar ponderaciones. | Auditar entradas reales, unidades, frescura y calibración con datos históricos. |
 | Observación vs pronóstico | `AlertaEcWeatherAdapter.kt` etiqueta los eventos horarios como `FORECAST`; EPMAPS tiene selector y consulta de pluviómetros. | La tarjeta de inicio reportada por el usuario muestra «Lluvia» aun con 0,0 mm medidos y mezcla etiquetas. | Prioridad P0: separar condición/código meteorológico, observación medida y lluvia futura; textos de UI inequívocos. |
 | Mapas/capas | Recursos MapLibre, capas INAMHI y GOES-19 ya están en el repositorio. | Falta verificar experiencia de selección de punto, leyenda permanente, filtros y usabilidad de TV; no se ha probado equivalencia funcional de todas las capas. | Inventario de capas/fuentes, pruebas de interacción y leyendas con unidades/frescura. |
 | Reportes comunitarios | `AlertaEcCommunity.kt` permite publicar reportes, reseñas, denuncias y leer reportes recientes. SQL define RLS, severidad y ocultación tras 3 denuncias. | No se observa en este cliente adjunto multimedia; las reseñas se escriben pero no tienen lectura pública en el cliente; no hay votos/confirmaciones de veracidad. La ocultación por tres flags es un umbral simple vulnerable a abuso coordinado. | Auditar UI, backend y RLS; diseñar confirmación/confianza, límites antiabuso y almacenamiento privado de evidencias antes de implementar. |
