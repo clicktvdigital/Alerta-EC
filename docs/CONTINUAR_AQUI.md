@@ -1,3 +1,7 @@
+# Audio consolidado — corrección CI #50441351406
+
+Causa: prueba línea 63 exigía recurso intro_rain y canal v6 después de migrar a notice_rain/v7. Solución: actualizar contrato de prueba junto al código y comprobar recursos y canales únicos de los 16 fenómenos definidos (OTHER sin tono específico). Ocho nuevos WAV originales PCM 16 kHz mono 1.2 s; granizo, niebla, inundación, volcán y crítico conservan recursos existentes. No cambiar prioridad de emergencia crítica. No borrar canales antiguos sin validar preferencias. Pendiente CI y escucha física. Regla preventiva: revisar referencias de recursos, versión de canales, pruebas y migración en el mismo cambio atómico; no enviar commits intermedios. El resto de bloques sigue pendiente.
+
 # Audio: primera tanda de tonos originales
 
 Cuatro WAV PCM mono 16 kHz, 1.2 s, sintetizados con envolvente suave y frecuencias diferenciadas para lluvia, tormenta, viento y sismo. Se separan de la introducción y se conectan a perfiles existentes. Canales v7: Android puede requerir revisar preferencias de sonido de los nuevos canales. Pendiente escucha, pruebas CI y demás fenómenos. No se eliminan canales v6 en esta intervención.

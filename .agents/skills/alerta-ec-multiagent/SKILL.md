@@ -66,3 +66,7 @@ Este coordinador no debe limitarse a auditar ni a entregar recomendaciones. Debe
 8. No publicar ni instalar OTA sin gates verdes del mismo SHA, artefactos y permisos comprobados.
 
 Autonomía: aplicar automáticamente cambios seguros dentro del alcance del plan aprobado. Solicitar intervención humana solo para secretos, permisos de cuenta, licencias, compras, acciones destructivas o decisiones de producto que cambien el alcance. Nunca afirmar que se ejecutó un agente si solo se leyó su skill.
+
+
+## Consolidación de cambios
+Preparar código, recursos, pruebas y bitácora juntos. Revisar contratos afectados (incluidas versiones de canales y referencias R.raw) antes de publicar un único commit por bloque coherente. No disparar CI por cada archivo. Registrar fallo, causa, solución y prueba de regresión; no declarar agentes ejecutados sin evidencia de invocación.

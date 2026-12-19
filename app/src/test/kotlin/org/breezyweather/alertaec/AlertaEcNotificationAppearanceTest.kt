@@ -60,10 +60,14 @@ class AlertaEcNotificationAppearanceTest {
         AlertaEcNotificationAppearance.eventSoundChannel(AlertaEcPhenomenon.THUNDERSTORM, AlertaEcSeverity.WARNING) shouldBe AlertaEcNotificationAppearance.SOUND_STORM
         AlertaEcNotificationAppearance.eventSoundChannel(AlertaEcPhenomenon.HAIL, AlertaEcSeverity.EMERGENCY) shouldBe AlertaEcNotificationAppearance.SOUND_CRITICAL
         AlertaEcNotificationAppearance.soundResource(AlertaEcNotificationAppearance.SOUND_HAIL) shouldBe R.raw.alertaec_tono_granizo
-        AlertaEcNotificationAppearance.soundResource(AlertaEcSoundProfile.RAIN.silentVibrationChannelId) shouldBe R.raw.alertaec_intro_rain
+        AlertaEcNotificationAppearance.soundResource(AlertaEcSoundProfile.RAIN.silentVibrationChannelId) shouldBe R.raw.alertaec_notice_rain
+        val supported = AlertaEcPhenomenon.entries.filter { it != AlertaEcPhenomenon.OTHER }
+        val profiles = supported.map { requireNotNull(AlertaEcSoundProfile.forPhenomenon(it)) }
+        profiles.map { it.sound }.distinct().size shouldBe supported.size
+        profiles.map { it.channelId }.distinct().size shouldBe supported.size
         val patterns = AlertaEcSoundProfile.entries.map { it.vibration.toList() }
         patterns.distinct().size shouldBe patterns.size
-        AlertaEcSoundProfile.entries.all { it.channelId.endsWith("_v6") } shouldBe true
+        AlertaEcSoundProfile.entries.all { it.channelId.endsWith("_v7") } shouldBe true
         // v6: one channel per phenomenon, no duplicate "no vibration" twin, distinct Spanish names.
         AlertaEcSoundProfile.entries.all { it.silentVibrationChannelId == it.channelId } shouldBe true
         AlertaEcSoundProfile.entries.map { it.label }.distinct().size shouldBe AlertaEcSoundProfile.entries.size

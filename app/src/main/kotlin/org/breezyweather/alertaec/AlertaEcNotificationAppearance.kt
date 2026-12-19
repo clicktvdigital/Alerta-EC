@@ -21,10 +21,18 @@ internal enum class AlertaEcSoundProfile(
     HAIL("hail", R.raw.alertaec_tono_granizo, longArrayOf(0, 60, 40, 60, 40, 60, 40, 60, 40, 60), true, "Granizo"),
     WIND("wind", R.raw.alertaec_notice_wind, longArrayOf(0, 800, 300, 800), false, "Viento fuerte"),
     FOG("fog", R.raw.alertaec_tono_niebla, longArrayOf(0, 300, 300, 300), false, "Niebla y neblina"),
-    SEISMIC("seismic", R.raw.alertaec_notice_seismic, longArrayOf(0, 100, 50, 100, 50, 100, 50, 700), true, "Sismo y tsunami"),
-    FLOOD_LANDSLIDE("flood_landslide", R.raw.alertaec_tono_inundacion_deslizamiento_grave, longArrayOf(0, 500, 200, 500), true, "Inundación y deslizamiento"),
-    VOLCANIC("volcanic", R.raw.alertaec_tono_actividad_volcanica, longArrayOf(0, 700, 250, 700), true, "Actividad volcánica e incendios"),
+    SEISMIC("seismic", R.raw.alertaec_notice_seismic, longArrayOf(0, 100, 50, 100, 50, 100, 50, 700), true, "Sismo"),
+    FLOOD_LANDSLIDE("flood_landslide", R.raw.alertaec_tono_inundacion_deslizamiento_grave, longArrayOf(0, 500, 200, 500), true, "Inundación"),
+    VOLCANIC("volcanic", R.raw.alertaec_tono_actividad_volcanica, longArrayOf(0, 700, 250, 700), true, "Actividad volcánica"),
     CRITICAL("critical", R.raw.alertaec_tono_emergencia_critica, longArrayOf(0, 500, 200, 500, 200, 500), true, "Alerta crítica"),
+    HEAVY_RAIN("heavy_rain", R.raw.alertaec_notice_heavy_rain, longArrayOf(0, 210, 110, 260), false, "Lluvia intensa"),
+    CYCLONE("cyclone", R.raw.alertaec_notice_cyclone, longArrayOf(0, 240, 110, 285), false, "Ciclón tropical"),
+    SNOW("snow", R.raw.alertaec_notice_snow, longArrayOf(0, 270, 110, 310), false, "Nieve"),
+    TSUNAMI("tsunami", R.raw.alertaec_notice_tsunami, longArrayOf(0, 300, 110, 335), false, "Tsunami"),
+    LANDSLIDE("landslide", R.raw.alertaec_notice_landslide, longArrayOf(0, 330, 110, 360), false, "Deslizamiento"),
+    WILDFIRE("wildfire", R.raw.alertaec_notice_wildfire, longArrayOf(0, 360, 110, 385), false, "Incendio"),
+    HEAT("heat", R.raw.alertaec_notice_heat, longArrayOf(0, 390, 110, 410), false, "Calor extremo"),
+    COLD("cold", R.raw.alertaec_notice_cold, longArrayOf(0, 420, 110, 435), false, "Frío extremo"),
     ;
 
     val channelId: String get() = "alertaec_sound_${key}_$CHANNEL_VERSION"
@@ -42,14 +50,22 @@ internal enum class AlertaEcSoundProfile(
         const val CHANNEL_VERSION = "v7"
 
         fun forPhenomenon(phenomenon: AlertaEcPhenomenon): AlertaEcSoundProfile? = when (phenomenon) {
-            AlertaEcPhenomenon.RAIN, AlertaEcPhenomenon.HEAVY_RAIN -> RAIN
-            AlertaEcPhenomenon.THUNDERSTORM, AlertaEcPhenomenon.TROPICAL_CYCLONE -> STORM
-            AlertaEcPhenomenon.HAIL, AlertaEcPhenomenon.SNOW -> HAIL
+            AlertaEcPhenomenon.RAIN -> RAIN
+            AlertaEcPhenomenon.HEAVY_RAIN -> HEAVY_RAIN
+            AlertaEcPhenomenon.THUNDERSTORM -> STORM
+            AlertaEcPhenomenon.TROPICAL_CYCLONE -> CYCLONE
+            AlertaEcPhenomenon.HAIL -> HAIL
+            AlertaEcPhenomenon.SNOW -> SNOW
             AlertaEcPhenomenon.STRONG_WIND -> WIND
             AlertaEcPhenomenon.FOG -> FOG
-            AlertaEcPhenomenon.EARTHQUAKE, AlertaEcPhenomenon.TSUNAMI -> SEISMIC
-            AlertaEcPhenomenon.FLOOD, AlertaEcPhenomenon.LANDSLIDE -> FLOOD_LANDSLIDE
-            AlertaEcPhenomenon.VOLCANIC_ACTIVITY, AlertaEcPhenomenon.WILDFIRE -> VOLCANIC
+            AlertaEcPhenomenon.EARTHQUAKE -> SEISMIC
+            AlertaEcPhenomenon.TSUNAMI -> TSUNAMI
+            AlertaEcPhenomenon.FLOOD -> FLOOD_LANDSLIDE
+            AlertaEcPhenomenon.LANDSLIDE -> LANDSLIDE
+            AlertaEcPhenomenon.VOLCANIC_ACTIVITY -> VOLCANIC
+            AlertaEcPhenomenon.WILDFIRE -> WILDFIRE
+            AlertaEcPhenomenon.EXTREME_HEAT -> HEAT
+            AlertaEcPhenomenon.EXTREME_COLD -> COLD
             else -> null
         }
 
