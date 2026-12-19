@@ -87,6 +87,7 @@ internal object AlertVoicePolicy {
             temp <= 12.0 -> parts += "Abrígate bien, con chompa y ropa por capas."
             temp <= 17.0 -> parts += "Lleva chompa."
             temp >= 28.0 -> parts += "Usa ropa ligera y toma agua."
+            else -> parts += "Usa ropa cómoda y ligera."
         }
         when (phenomenon) {
             AlertaEcPhenomenon.RAIN, AlertaEcPhenomenon.HEAVY_RAIN -> "Lleva paraguas o impermeable."
@@ -102,7 +103,8 @@ internal object AlertVoicePolicy {
             AlertaEcPhenomenon.TSUNAMI -> "Sube a zonas altas."
             else -> null
         }?.let(parts::add)
-        AlertaEcUvGuidance.valid(uvIndex)?.let { uv ->
+        val localHour = timeZone?.let { zone -> java.util.Calendar.getInstance(zone).apply { timeInMillis = nowMillis }.get(java.util.Calendar.HOUR_OF_DAY) }
+        if (localHour != null && localHour in 6..17) AlertaEcUvGuidance.valid(uvIndex)?.takeIf { it >= 3.0 }?.let { uv ->
             val level = AlertaEcUvGuidance.level(uv)
             val advice = AlertaEcUvGuidance.recommendation(uv)
             if (level != null && advice != null) {
