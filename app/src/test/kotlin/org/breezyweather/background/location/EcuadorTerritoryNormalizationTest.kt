@@ -77,4 +77,23 @@ class EcuadorTerritoryNormalizationTest {
         result.neighborhood shouldBe null
         result.postalCode shouldBe "170528"
     }
+
+    @Test
+    fun explicitAtucuchoAddressAndMatchingCoordinatesResolveMicroZone() {
+        val result = EcuadorAddressMapper.fromAddressInfo(
+            LocationAddressInfo(
+                countryCode = "EC",
+                latitude = -0.1145,
+                longitude = -78.5165,
+                neighborhood = "Atucucho",
+                city = "Quito",
+            )
+        )
+        result.sector shouldBe "Atucucho · Sector Unión y Paz"
+        result.neighborhood shouldBe "Atucucho"
+        result.parish shouldBe "Cochapamba"
+        result.administrativeZone shouldBe "Eugenio Espejo"
+        result.canton shouldBe "Quito"
+        result.postalCode shouldBe "170528"
+    }
 }
