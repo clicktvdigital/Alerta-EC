@@ -39,8 +39,20 @@ Los skills del proyecto se conservan en `.agents/skills/`. Cada agente declara l
 10. Ejecutar `.agents/skills/android-release-automator/SKILL.md` y `.github/workflows/android-automator.yml` antes de preparar una Release.
 11. No publicar Release ni instalar APK automáticamente. La validación física de TV y móvil requiere dispositivos identificados y autorización de instalación.
 
-## Integración de hallazgos
-Cada agente entrega un informe con severidad, ruta, símbolo, evidencia, impacto, pasos de reproducción, solución y prueba. Hallazgos sin evidencia quedan como hipótesis, no como bugs confirmados. El integrador mantiene un único backlog y concentra todo el trabajo en `testing`; `alerta-ec` queda estable.
+## Ciclo obligatorio de corrección, no solo auditoría
+Cada perfil especializado debe cerrar su intervención con una propuesta de corrección concreta: causa raíz, archivos y símbolos afectados, cambio recomendado, riesgo y prueba de regresión. No basta con enumerar hallazgos ni producir informes repetidos.
+
+- Android Architect: corrige problemas de arquitectura, concurrencia, ciclo de vida y persistencia.
+- UI/UX: propone y materializa mejoras de accesibilidad, navegación, foco, legibilidad y adaptación de pantalla.
+- Android TV: corrige navegación D-pad, foco, scroll y compatibilidad de TV.
+- Mobile: corrige interacción táctil, widgets, notificaciones y compatibilidad móvil.
+- QA: añade pruebas de regresión, automatización y reproducción de fallos.
+- Weather/Maps: corrige integración de proveedores, tiempos, capas, unidades y estados meteorológicos.
+- Security/Release: corrige validaciones, permisos, manejo de datos, firma y flujo OTA sin tocar secretos.
+- Data/Territorial: corrige cobertura, procedencia, licencias, unidades y representación geográfica.
+- Performance/Reliability: corrige fugas, trabajo repetido, memoria, batería, latencia y recuperación de errores.
+
+Los perfiles deterministas disponibles no son agentes LLM y no editan código por sí solos. El integrador es quien aplica los cambios en el repositorio, pero debe hacerlo usando las correcciones propuestas por cada especialidad, no limitarse a recopilar auditorías. Un hallazgo confirmado debe terminar en una corrección y prueba, o quedar marcado con una causa concreta que impida corregirlo (servicio externo, permisos, dispositivo físico o decisión de producto). No se declara cerrado por el mero hecho de documentarlo.
 
 ## Ejecución autónoma sin proveedores LLM
 Los nueve roles se ejecutan como perfiles de auditoría determinista mediante `scripts/alerta_ec_autonomous.py`, invocado por `fish scripts/alerta-ec-multiagent.fish`. No requieren Claude Code, Codex CLI, API keys ni autenticación de terceros. Cada perfil lee su definición de `.claude/agents/`, carga los skills declarados que estén disponibles y genera un informe individual con evidencias y límites.

@@ -1,3 +1,22 @@
+# Continuidad — corrección de limpieza de capas INAMHI — 2026-12-19
+
+## Estado confirmado
+- Rama de trabajo: `testing`.
+- Pipeline #64, run `50542976283`, commit `0478ad831f625097593fde342b36ae8bf0225a1b`: SUCCESS en verificación, compilación Release, APK firmado, verificación de paquete/certificado y smoke tests ADB/UIAutomator.
+- Artefactos #64: APK firmado, APK de prueba, evidencias Android Automator e informes deterministas; todos asociados al SHA `0478ad8`.
+- Corrección nueva: `InamhiMapOverlay.apply` reintenta retirar fuentes/capas anteriores si una sustitución ya activó la capa nueva pero falló la limpieza de la anterior. Antes, una segunda aplicación de la misma fecha retornaba temprano y podía dejar la capa vieja duplicada.
+- Commit de implementación: `d6f193c6447258ee8e8872d98743beb9222433ab`.
+- Pendiente inmediato: añadir prueba de regresión de fallo transitorio de limpieza, consolidar esta prueba y la actualización del flujo de correcciones multi-especialidad en un único commit, y validar el SHA final con CI + Android Automator.
+- No hay OTA publicada ni promoción a `alerta-ec`.
+
+## Regla operativa de perfiles
+Los nueve perfiles existentes son perfiles deterministas de auditoría, no nueve agentes LLM que modifiquen código en paralelo. Desde este bloque, cada especialidad debe aportar una corrección concreta y una prueba o criterio de aceptación; el integrador materializa los cambios de forma secuencial para evitar conflictos de edición. Los hallazgos solo se cierran con cambio probado o bloqueo externo identificado.
+
+## Pendientes funcionales WMS
+- Confirmar renderizado con eventos de teselas vinculados al `sourceID` de cada raster y un fotograma completo; no declarar `VISIBLE` por HTTP 200, por recibir bytes ni por un fotograma global aislado.
+- Añadir pruebas de sustitución, limpieza, expiración y ciclo de vida de las capas.
+- Validar en dispositivo real que el WMS de INAMHI entrega teselas para los distintos niveles de zoom y regiones; los tests JVM no sustituyen esa comprobación.
+
 # INAMHI WMS — límites de decodificación y estado de renderizado — 2026-12-19
 
 ## Corrección preparada sobre el último HEAD
