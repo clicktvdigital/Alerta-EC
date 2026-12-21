@@ -9,8 +9,47 @@ import org.maplibre.android.style.layers.RasterLayer
 import org.maplibre.android.style.sources.RasterSource
 import org.maplibre.android.style.sources.TileSet
 
+/**
+ * Límite de estilo: permite comprobar el ciclo de vida sin construir objetos
+ * nativos de MapLibre durante las pruebas JVM.
+ */
+internal interface InamhiOverlayStyle {
+    fun add(layerId: String, sourceId: String, weatherLayer: String, time: Instant)
+    fun removeLayerIfPresent(layerId: String): Boolean
+    fun removeSourceIfPresent(sourceId: String): Boolean
+}
+
+private class MapLibreInamhiOverlayStyle(private val style: Style) : InamhiOverlayStyle {
+    override fun add(layerId: String, sourceId: String, weatherLayer: String, time: Instant) {
+        val tiles = TileSet("2.2.0", InamhiWmsTiles.url(weatherLayer, time))
+        style.addSource(RasterSource(sourceId, tiles, 256))
+        // Visible over the base map: rain stronger, temperature/wind lighter so streets still read.
+        val opacity = when (weatherLayer) {
+            InamhiLayers.PRECIPITATION_3H -> 0.65f
+            else -> 0.45f
+        }
+        val overlay = RasterLayer(layerId, sourceId).withProperties(rasterOpacity(opacity))
+        if (style.getLayer("waterway_line_label") != null) {
+            style.addLayerBelow(overlay, "waterway_line_label")
+        } else {
+            style.addLayer(overlay)
+        }
+    }
+
+    override fun removeLayerIfPresent(layerId: String): Boolean {
+        val overlay = style.getLayer(layerId) ?: return true
+        overlay.setProperties(visibility(Property.NONE))
+        return style.removeLayer(layerId)
+    }
+
+    override fun removeSourceIfPresent(sourceId: String): Boolean =
+        style.getSource(sourceId) == null || style.removeSource(sourceId)
+}
+
 /** Instancia exclusiva de un estilo; nunca comparte fechas entre mapas o vistas. */
-internal class InamhiMapOverlay(private val style: Style) {
+internal class InamhiMapOverlay(private val style: InamhiOverlayStyle) {
+    constructor(style: Style) : this(MapLibreInamhiOverlayStyle(style))
+
     private data class Entry(val source: String, val layer: String, val time: Instant)
     private val active = mutableMapOf<String, Entry>()
     private val owned = mutableMapOf<String, MutableList<Entry>>()
@@ -19,10 +58,8 @@ internal class InamhiMapOverlay(private val style: Style) {
     fun forecastTime(layer: String): Instant? = active[layer]?.time
 
     private fun remove(entry: Entry) {
-        val overlay = style.getLayer(entry.layer)
-        overlay?.setProperties(visibility(Property.NONE))
-        if (overlay != null) check(style.removeLayer(entry.layer))
-        if (style.getSource(entry.source) != null) check(style.removeSource(entry.source))
+        check(style.removeLayerIfPresent(entry.layer))
+        check(style.removeSourceIfPresent(entry.source))
     }
 
     fun clear(layer: String) {
@@ -79,19 +116,7 @@ internal class InamhiMapOverlay(private val style: Style) {
         val entries = owned.getOrPut(layer) { mutableListOf() }
         entries.add(entry)
         try {
-            val tiles = TileSet("2.2.0", InamhiWmsTiles.url(layer, time))
-            style.addSource(RasterSource(entry.source, tiles, 256))
-            // Visible over the base map: rain stronger, temperature/wind lighter so streets still read.
-            val opacity = when (layer) {
-                InamhiLayers.PRECIPITATION_3H -> 0.65f
-                else -> 0.45f
-            }
-            val overlay = RasterLayer(entry.layer, entry.source).withProperties(rasterOpacity(opacity))
-            if (style.getLayer("waterway_line_label") != null) {
-                style.addLayerBelow(overlay, "waterway_line_label")
-            } else {
-                style.addLayer(overlay)
-            }
+            style.add(entry.layer, entry.source, layer, time)
         } catch (error: Exception) {
             try {
                 remove(entry)

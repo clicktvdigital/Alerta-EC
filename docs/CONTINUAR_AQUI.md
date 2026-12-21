@@ -1,3 +1,25 @@
+# 2026-12-21 — recuperación de CI: pruebas de ciclo de vida INAMHI
+
+## Última ejecución y causa raíz
+- HEAD de partida: `9acdc865488b98bdb2cd1b5ed020de9097b2ead4` en `testing`. No había PR abierto ni ejecuciones activas.
+- Pipeline #67 y #68: FAILURE. #68 (run `50548814813`) terminó el 19-12-2026 a las 17:45:41 de Ecuador. Último verde histórico: #64, `0478ad831f625097593fde342b36ae8bf0225a1b`.
+- Evidencia en el job `155974359564`: `compileBasicDebugUnitTestKotlin` falló en `InamhiMapOverlayTest.kt` L24 (getSource no genérico) y L43–44 (matchers ambiguos de removeLayer/removeSource). El intento anterior no resolvía las sobrecargas: producción elimina por ID String, no por objetos Layer/Source. Además, la prueba anterior podía construir objetos JNI nativos en una JVM sin Android. Este segundo riesgo es preventivo, no un fallo de ejecución observado.
+- CI #68 ejecutó los nueve perfiles deterministas y todos reportaron PASS estático; no implicó compilación correcta. Graphify/JCodeMunch: no instalados en el runner. Automator fue omitido porque falló CI.
+
+## Corrección consolidada
+- `app/src/main/kotlin/org/breezyweather/ui/map/InamhiMapOverlay.kt`: se separa la interfaz interna de estilo y el adaptador privado de MapLibre. El constructor de producción recibe Style igual que antes. Se conservan URL WMS, teselas de 256 px, opacidad, anclaje, visibilidad y orden de retirada capa/fuente.
+- `app/src/test/kotlin/org/breezyweather/ui/map/InamhiMapOverlayTest.kt`: se reemplazan mocks de JNI/sobrecargas por estilo simulado Kotlin. Cuatro casos verifican retirada fallida de capa, retirada fallida de fuente, creación parcial de una nueva capa y expiración/limpieza aislada por variable. Se comprueban los IDs conservados y los intentos de limpieza; no se elimina la prueba de regresión.
+- Dos revisiones independientes de agentes ChatGPT (QA y arquitectura/mapas), solo lectura, confirmaron el cambio y los casos. No se atribuye ejecución LLM a los nueve perfiles deterministas.
+- Skills consultados: alerta-ec-multiagent, android-release-automator, replica-test, replica-build. Las validaciones Android se delegan a GitHub Actions; sin SDK/Kotlin/Graphify/JCodeMunch locales en esta sesión.
+
+## Puerta de aceptación
+- Un único commit correctivo sobre el HEAD anterior; conservar las dos ramas y no cancelar ejecuciones activas. Este bloque debe recuperar CI antes de integrar nuevas funciones.
+- PENDIENTE: ejecutar las pruebas JVM, compilación Release, firma y Android Automator mediante pipeline integral del nuevo SHA. Confirmar las cuatro pruebas y ninguna regresión.
+- PENDIENTE físico: renderizado WMS por fuente/tesela, zoom, datos reales INAMHI, Samsung y TV. No declarar visible o instalada una capa basándose en la prueba simulada.
+- Siguiente: solo tras CI verde, revisar eventos de renderizado, cancelación/expiración de solicitudes de MapFragment y validación WMS real. No promoción, release, OTA, cambio de versión ni instalación física.
+
+---
+
 # CI y prueba de limpieza WMS — 2026-12-19
 
 ## Corrección del fallo de compilación
