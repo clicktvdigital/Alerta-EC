@@ -830,7 +830,12 @@ class HomeFragment : MainModuleFragment() {
         remoteInner?.let { inner ->
             remoteInner = null
             inner.collapseFromRemote()
-            selectRemote(inner.itemView)
+            if (inner.itemView.isAttachedToWindow) {
+                selectRemote(inner.itemView)
+            } else {
+                remoteSelection?.foreground = null
+                remoteSelection = null
+            }
             return true
         }
         val recycler = binding.recyclerView
@@ -852,17 +857,16 @@ class HomeFragment : MainModuleFragment() {
             // back from Settings, which reopened Settings instead of the menu (TV test 2026-11-20).
             return true
         }
+        val holder = binding.recyclerView.findContainingViewHolder(target) as?
+            org.breezyweather.ui.main.adapters.main.holder.AbstractMainViewHolder
+        if (holder != null && holder.itemView === target && holder.openFromRemote()) {
+            // Enter controls of root cards as well as standalone Compose cards.
+            target.foreground = null
+            remoteInner = holder
+            return true
+        }
         if (target is AbstractComposeView) {
             val tag = target.tag as? String
-            val holder = runCatching { binding.recyclerView.getChildViewHolder(target) }.getOrNull()
-            if (holder is org.breezyweather.ui.main.adapters.main.holder.AbstractMainViewHolder &&
-                holder.openFromRemote()
-            ) {
-                // Hand the D-pad to the block's own buttons (mapa, reseña, reporte, comunidad o apoyo).
-                target.foreground = null
-                remoteInner = holder
-                return true
-            }
             val shown = tag != null && TvCardActions.show(target.context, tag)
             android.util.Log.i("AlertaEcFocus", "ok: card actions tag=$tag shown=$shown")
             return shown

@@ -23,6 +23,7 @@ class InamhiLayerStatusTest {
             InamhiLayerStatus.State(InamhiLayerStatus.Phase.REQUESTED, now.minusSeconds(1)), now)
         assertTrue(text.contains("vencida"))
         assertFalse(text.contains("pronóstico para"))
+        assertFalse(text.contains("capa retirada"))
     }
 
     @Test

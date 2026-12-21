@@ -11,6 +11,7 @@ import org.breezyweather.background.updater.model.Release
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.security.MessageDigest
 import java.net.HttpURLConnection
 import java.net.URL
@@ -59,12 +60,18 @@ class AppUpdateInstaller @Inject constructor() {
         }
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
         val target = File(dir, "Alerta-EC-update.apk")
-        val partial = File(dir, "Alerta-EC-update.apk.part")
-
-        require(asset.bytes <= 0L || StatFs(context.cacheDir.path).availableBytes > asset.bytes + 5L * 1024L * 1024L) {
+        val partial = File(dir, OtaDownloadResumePolicy.partialFileName(asset.sha256))
+        // Older clients used one shared partial file; never reuse it for a different manifest.
+        File(dir, "Alerta-EC-update.apk.part").delete()
+        val existingBytes = OtaDownloadResumePolicy.resumeOffset(
+            if (partial.exists()) partial.length() else 0L, asset.bytes,
+        )
+        if (existingBytes == 0L && partial.exists()) {
+            check(partial.delete()) { "No se pudo descartar la descarga parcial inválida" }
+        }
+        require(StatFs(context.cacheDir.path).availableBytes - 5L * 1024L * 1024L > asset.bytes - existingBytes) {
             "No hay espacio suficiente para descargar la actualización"
         }
-        val existingBytes = partial.takeIf { it.exists() }?.length() ?: 0L
         val connection = (URL(asset.downloadLink).openConnection() as HttpURLConnection).apply {
             // GitHub Release assets redirige al CDN oficial. El APK solo se acepta tras
             // comprobar SHA-256, applicationId, versionCode y certificado fijado.
@@ -73,19 +80,28 @@ class AppUpdateInstaller @Inject constructor() {
             readTimeout = 30_000
             if (existingBytes > 0L) setRequestProperty("Range", "bytes=$existingBytes-")
         }
-        var completed = false
+        var discardPartial = false
         try {
             connection.connect()
             val code = connection.responseCode
-            if (code !in 200..299) {
+            if (code == 416 && existingBytes > 0L) {
+                discardPartial = true
+                throw IOException("El servidor rechazó la descarga parcial; reintentar desde cero")
+            }
+            if (code != HttpURLConnection.HTTP_OK && code != HttpURLConnection.HTTP_PARTIAL) {
                 error("No se pudo descargar la actualización (HTTP $code)")
             }
-            val append = existingBytes > 0L && code == HttpURLConnection.HTTP_PARTIAL
-            if (!append) {
-                partial.delete()
+            val append = code == HttpURLConnection.HTTP_PARTIAL
+            if (append && !OtaDownloadResumePolicy.matchesRange(
+                    connection.getHeaderField("Content-Range"), existingBytes, asset.bytes,
+                )) {
+                discardPartial = true
+                if (existingBytes > 0L) {
+                    throw IOException("Rango de descarga inválido; reintentar desde cero")
+                }
+                error("El servidor devolvió un rango no solicitado")
             }
             val initial = if (append) existingBytes else 0L
-            val total = connection.contentLengthLong + initial
             connection.inputStream.use { raw -> BufferedInputStream(raw).use { input ->
                 FileOutputStream(partial, append).use { output ->
                     val buffer = ByteArray(8 * 1024)
@@ -93,13 +109,22 @@ class AppUpdateInstaller @Inject constructor() {
                     while (true) {
                         val read = input.read(buffer)
                         if (read == -1) break
+                        if (read.toLong() > asset.bytes - copied) {
+                            discardPartial = true
+                            error("La descarga supera el tamaño del manifiesto")
+                        }
                         output.write(buffer, 0, read)
                         copied += read
-                        if (total > 0) onProgress((copied * 100 / total).toInt())
+                        onProgress((copied.toDouble() / asset.bytes * 100).toInt().coerceIn(0, 100))
                     }
                 }
             } }
-            require(asset.bytes <= 0L || partial.length() == asset.bytes) {
+            if (partial.length() < asset.bytes) {
+                throw IOException("Descarga incompleta; se reanudará")
+            }
+            // No conservar un archivo completo si falla cualquier validación posterior.
+            discardPartial = true
+            require(partial.length() == asset.bytes) {
                 "El tamaño de la APK no coincide con el manifiesto"
             }
             require(sha256(partial) == asset.sha256) {
@@ -108,10 +133,9 @@ class AppUpdateInstaller @Inject constructor() {
             validateApk(context, partial, release)
             if (target.exists()) target.delete()
             check(partial.renameTo(target)) { "No se pudo conservar la descarga verificada" }
-            completed = true
         } finally {
             connection.disconnect()
-            if (completed && partial.exists()) partial.delete()
+            if (discardPartial && partial.exists()) partial.delete()
         }
         return target
     }

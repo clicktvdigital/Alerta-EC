@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -313,8 +314,11 @@ class MapFragment : MainModuleFragment() {
     private val inamhiAnimator = object : Runnable {
         override fun run() {
             if (!inamhiPlaying || !isResumed) return
-            inamhiStep++
-            loadInamhiOverlay()
+            // Do not skip animation frames while the previous request is still loading.
+            if (!inamhiRequests.loading) {
+                inamhiStep++
+                loadInamhiOverlay()
+            }
             gpsHandler.postDelayed(this, INAMHI_FRAME_MS)
         }
     }
@@ -325,7 +329,7 @@ class MapFragment : MainModuleFragment() {
     private var layersPanel: View? = null
     private var layersButton: View? = null
 
-    private fun setInamhiPlaying(play: Boolean) {
+    private fun setInamhiPlaying(play: Boolean, reloadOnStop: Boolean = true) {
         inamhiPlaying = play
         gpsHandler.removeCallbacks(inamhiAnimator)
         inamhiPlayButton?.text = if (play) "⏸ Pausar pronóstico INAMHI" else "▶ Animar pronóstico INAMHI"
@@ -333,15 +337,10 @@ class MapFragment : MainModuleFragment() {
             gpsHandler.postDelayed(inamhiAnimator, INAMHI_FRAME_MS)
         } else if (inamhiStep != 0) {
             inamhiStep = 0
-            loadInamhiOverlay()
+            invalidateInamhiRequest()
+            lastInamhiAttemptAt = -300_000L
+            if (reloadOnStop) loadInamhiOverlay()
         }
-    }
-
-    /** Next forecast time for [layer]; while animating, walks the upcoming times one step per frame. */
-    private fun pickInamhiTime(layer: String, times: List<Instant>, now: Instant): Instant? {
-        if (inamhiStep == 0) return InamhiWmsTimes.selectUpcoming(times, now, InamhiWmsTimes.horizonHoursFor(layer))
-        val upcoming = times.filter { !it.isBefore(now) && !it.isAfter(now.plusSeconds(48 * 3600L)) }.sorted()
-        return upcoming.getOrNull(inamhiStep % upcoming.size.coerceAtLeast(1))
     }
 
     private fun openSatellite(mode: Int) {
@@ -626,6 +625,9 @@ class MapFragment : MainModuleFragment() {
         }
         val token = inamhiRequests.begin() ?: return
         val requestedView = view
+        val requestedStep = inamhiStep
+        fun requestCurrent() = inamhiRequests.isCurrent(token) && view === requestedView &&
+            inamhiOverlay === overlay && isResumed
         expireInamhiLayers()
         lastInamhiAttemptAt = android.os.SystemClock.elapsedRealtime()
         InamhiLayers.all.filter(selection::enabled).forEach { layer ->
@@ -638,21 +640,24 @@ class MapFragment : MainModuleFragment() {
             try {
                 val nowMs = android.os.SystemClock.elapsedRealtime()
                 val catalog = inamhiCatalog?.takeIf { nowMs - it.first < 10 * 60 * 1000L }?.second
-                    ?: InamhiWmsTimes.catalogAsync().also { inamhiCatalog = nowMs to it }
+                    ?: InamhiWmsTimes.catalogAsync()
                 ensureActive()
-                if (!inamhiRequests.isCurrent(token) || view !== requestedView ||
-                    inamhiOverlay !== overlay || !isResumed) return@launch
+                if (!requestCurrent()) return@launch
+                // A cancelled generation must not overwrite the catalog of a newer request.
+                if (inamhiCatalog?.second !== catalog) inamhiCatalog = nowMs to catalog
                 // Comprobar también cambios externos ocurridos mientras se consultaba la red.
                 if (InamhiMapPreferences.read(requireContext()) != selection) {
                     syncInamhiPreferences()
                     return@launch
                 }
-                val now = Instant.now()
                 InamhiLayers.all.forEach { layer ->
                     if (selection.enabled(layer)) {
                         try {
+                            ensureActive()
+                            if (!requestCurrent()) return@launch
                             check(layer !in catalog.errors) { "Invalid WMS time dimension: $layer" }
-                            val time = pickInamhiTime(layer, catalog.times[layer].orEmpty(), now)
+                            val times = catalog.times[layer].orEmpty()
+                            val time = InamhiWmsTimes.selectFrame(layer, times, Instant.now(), requestedStep)
                             val center = currentMap?.cameraPosition?.target
                             val probe = if (time != null && center != null) {
                                 InamhiWmsTiles.probe(layer, time, center.latitude, center.longitude)
@@ -661,29 +666,46 @@ class MapFragment : MainModuleFragment() {
                             }
                             // A probe covers only one area, not every visible tile.
                             // Never remove the layer because the diagnostic request failed.
-                            if (!inamhiRequests.isCurrent(token) || view !== requestedView) return@launch
+                            ensureActive()
+                            if (!requestCurrent()) return@launch
+                            if (InamhiMapPreferences.read(requireContext()) != selection) {
+                                syncInamhiPreferences()
+                                return@launch
+                            }
                             if (time != null && probe != null && !probe.hasMeteorologicalPixels) {
                                 android.util.Log.w("AlertaEcINAMHI",
                                     "GetMap sin evidencia visual: $layer HTTP ${probe.httpCode}")
                             }
-                            overlay.apply(layer, time)
-                            inamhiStates[layer] = InamhiLayerStatus.State(
-                                if (time == null) InamhiLayerStatus.Phase.NO_DATA
-                                else if (probe?.hasMeteorologicalPixels == true) InamhiLayerStatus.Phase.DATA_RECEIVED
-                                else InamhiLayerStatus.Phase.REQUESTED,
-                                time
+                            val resolved = InamhiWmsTimes.resolveAfterProbe(
+                                layer, times, time, Instant.now(), requestedStep,
+                                probe?.hasMeteorologicalPixels == true,
                             )
+                            overlay.apply(layer, resolved.forecastTime)
+                            inamhiStates[layer] = resolved
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
                         } catch (error: Exception) {
+                            ensureActive()
+                            if (!requestCurrent()) return@launch
+                            if (InamhiMapPreferences.read(requireContext()) != selection) {
+                                syncInamhiPreferences()
+                                return@launch
+                            }
                             retainInamhiError(layer)
                             android.util.Log.w("AlertaEcINAMHI", "Error de estilo: $layer", error)
                         }
                     }
                 }
-                renderInamhiStatus()
+                if (requestCurrent()) renderInamhiStatus()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                if (inamhiRequests.isCurrent(token) && view === requestedView) {
+                ensureActive()
+                if (requestCurrent()) {
+                    if (InamhiMapPreferences.read(requireContext()) != selection) {
+                        syncInamhiPreferences()
+                        return@launch
+                    }
                     InamhiLayers.all.filter(selection::enabled).forEach { layer ->
                         retainInamhiError(layer)
                     }
@@ -692,7 +714,8 @@ class MapFragment : MainModuleFragment() {
                 android.util.Log.w("AlertaEcINAMHI", "Consulta WMS no disponible", error)
             } finally {
                 if (inamhiRequests.isCurrent(token)) inamhiJob = null
-                if (inamhiRequests.finish(token) && view === requestedView && isResumed) {
+                if (inamhiRequests.finish(token) && view === requestedView &&
+                    inamhiOverlay === overlay && isResumed && isActive) {
                     loadInamhiOverlay()
                 }
             }
@@ -1384,7 +1407,8 @@ class MapFragment : MainModuleFragment() {
             renderInamhiStatus()
         }
         satellitePlayer?.pause()
-        setInamhiPlaying(false)
+        // Fragment is still RESUMED until super.onPause(); never launch a fresh probe here.
+        setInamhiPlaying(false, reloadOnStop = false)
         mapView?.onPause()
         super.onPause()
     }

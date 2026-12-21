@@ -52,6 +52,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
@@ -61,10 +63,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import breezyweather.domain.location.model.Location
+import breezyweather.domain.weather.model.Alert
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.domain.weather.model.getFormattedDates
+import org.breezyweather.ui.main.adapters.main.HomeAlertPolicy
 import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
 import org.breezyweather.ui.theme.compose.themeRipple
@@ -82,6 +86,21 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
     var onTogglePosition: () -> Unit = {}
     var isAtBottom: Boolean = false
 
+    private val moveFocusRequester = FocusRequester()
+
+    override fun openFromRemote(): Boolean {
+        val composeView = itemView.findViewById<ComposeView>(R.id.container_main_first_card_alert_list)
+        composeView.isFocusableInTouchMode = true
+        return runCatching {
+            moveFocusRequester.requestFocus() ||
+                (composeView.requestFocus() && moveFocusRequester.requestFocus())
+        }.getOrDefault(false)
+    }
+
+    override fun collapseFromRemote() {
+        itemView.findViewById<ComposeView>(R.id.container_main_first_card_alert_list).clearFocus()
+    }
+
     @SuppressLint("DefaultLocale")
     override fun onBindView(
         activity: BreezyActivity,
@@ -92,8 +111,11 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
     ) {
         super.onBindView(activity, location, provider, listAnimationEnabled, itemAnimationEnabled)
 
-        // Don’t show if alertList only contains alerts in the past
-        if (location.weather?.alertList?.any { it.endDate == null || it.endDate!!.time > Date().time } == true) {
+        val now = Date()
+        val alerts = location.weather?.alertList.orEmpty()
+        val visibleAlerts = HomeAlertPolicy.visible(alerts, now)
+        val activeAlerts = HomeAlertPolicy.active(alerts, now)
+        if (visibleAlerts.isNotEmpty()) {
             itemView.visibility = View.VISIBLE
             itemView.setOnClickListener {
                 IntentHelper.startAlertActivity(activity, location.formattedId)
@@ -102,10 +124,11 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                 BreezyWeatherTheme(!ThemeManager.isLightTheme(activity, location)) {
                     Column {
                         AlertsHeader()
-                        if (location.weather!!.currentAlertList.isEmpty()) {
+                        if (activeAlerts.isNotEmpty()) {
+                            AlertList(location, alerts = activeAlerts)
+                        }
+                        if (visibleAlerts.any { it !in activeAlerts }) {
                             UpcomingAlerts(location.formattedId)
-                        } else {
-                            AlertList(location)
                         }
                     }
                 }
@@ -136,11 +159,9 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
             TextButton(
                 onClick = { onTogglePosition() },
                 interactionSource = moveSource,
-                modifier = if (moveFocused) {
-                    Modifier.border(2.dp, neon, RoundedCornerShape(50))
-                } else {
-                    Modifier
-                }
+                modifier = Modifier.focusRequester(moveFocusRequester).then(
+                    if (moveFocused) Modifier.border(2.dp, neon, RoundedCornerShape(50)) else Modifier
+                )
             ) {
                 Icon(
                     painterResource(if (isAtBottom) R.drawable.ic_arrow_upward_alt else R.drawable.ic_arrow_downward_alt),
@@ -210,11 +231,12 @@ class AlertViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
     fun AlertList(
         location: Location,
         modifier: Modifier = Modifier,
+        alerts: List<Alert> = location.weather?.currentAlertList.orEmpty(),
     ) {
         val activity = LocalActivity.current
         val context = LocalContext.current
         Column {
-            location.weather!!.currentAlertList.forEach { currentAlert ->
+            alerts.forEach { currentAlert ->
                 ListItem(
                     modifier = modifier
                         .clickable(

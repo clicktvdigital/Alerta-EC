@@ -249,6 +249,33 @@ internal object InamhiWmsTimes {
         return times.filter { !it.isBefore(now) && !it.isAfter(limit) }.minOrNull()
     }
 
+    /** One animation index is captured per request, not reread between layers. */
+    internal fun selectFrame(layer: String, times: List<Instant>, now: Instant, step: Int): Instant? {
+        require(step >= 0)
+        if (step == 0) return selectUpcoming(times, now, horizonHoursFor(layer))
+        val limit = now.plusSeconds(48 * 3600L)
+        val upcoming = times.filter { !it.isBefore(now) && !it.isAfter(limit) }.distinct().sorted()
+        return if (upcoming.isEmpty()) null else upcoming[step % upcoming.size]
+    }
+
+    /** A probe is evidence only of the specific forecast it requested. */
+    internal fun resolveAfterProbe(
+        layer: String,
+        times: List<Instant>,
+        requestedTime: Instant?,
+        now: Instant,
+        step: Int,
+        receivedData: Boolean,
+    ): InamhiLayerStatus.State {
+        val time = if (requestedTime?.isBefore(now) == true) selectFrame(layer, times, now, step) else requestedTime
+        val phase = when {
+            time == null -> InamhiLayerStatus.Phase.NO_DATA
+            time == requestedTime && receivedData -> InamhiLayerStatus.Phase.DATA_RECEIVED
+            else -> InamhiLayerStatus.Phase.REQUESTED
+        }
+        return InamhiLayerStatus.State(phase, time)
+    }
+
     internal fun horizonHoursFor(layerName: String): Long = when (layerName) {
         InamhiLayers.PRECIPITATION_24H -> 24L
         InamhiLayers.PRECIPITATION_3H,

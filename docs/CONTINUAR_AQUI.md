@@ -1,3 +1,23 @@
+# 2026-12-21 — bloque integrado: mapas, OTA y alertas del Home
+
+## Base verde confirmada
+- Rama `testing` en `6fe4eed9b1220858f49f416abd7ec00523ae926b`. Pipeline #69 (run `50734961695`), SUCCESS el 21-12-2026 a las 00:44:04 de Ecuador. Verify y Android Automator SUCCESS: JVM, Kotlin Release, APK Debug, APK producción firmado, package/certificado y smoke ADB/UIAutomator en emulador. versionName 0.1.39, versionCode 141; no se publicaron cuatro APK ni se instaló en hardware físico.
+- Artefactos #69: auditoría, APK de prueba, APK firmado, Android Automator e intro. Este verde pertenece exclusivamente al SHA anterior, no a los cambios de este bloque.
+- Nueve perfiles deterministas #69 PASS estático (rutas/skills leídos): arquitectura 710/5, UI 619/3, TV 317/4, móvil 844/5, QA 87/5, mapas 2047/4, seguridad 26/7, datos 136/3, rendimiento 139/5. Graphify/JCodeMunch indisponibles en runner y entorno actual; no se simula ejecución. Cuatro agentes ChatGPT independientes de solo lectura revisaron arquitectura/mapas, QA, TV/móvil y OTA/seguridad; el integrador escribió cambios.
+
+## Correcciones aplicadas
+- WMS (MapFragment, InamhiWmsTimes, InamhiWmsTiles, InamhiLayerStatus): una CancellationException del sondeo quedaba atrapada por catch interno y podía alterar una generación posterior. Se propaga cancelación, verifica actividad/token/vista/estilo/preferencias antes y después del sondeo y evita iniciar red durante onPause. Se comprueba actividad durante lectura delimitada; el timeout de E/S sigue vigente. Un tiempo puede vencer durante el sondeo: se recalcula fecha vigente, sin trasladar evidencia del raster de una fecha anterior. La animación no avanza mientras hay consulta y captura un índice por generación. El estado vencido no afirma retirada si no hay prueba. No se marca VISIBLE por HTTP.
+- OTA (AppUpdateInstaller, OtaDownloadResumePolicy): el parcial compartido y completo podía provocar HTTP 416 repetido o mezcla de bytes de diferentes APK. Se usa nombre por SHA, se rechazan parciales completos/excedidos, se comprueba rango/total antes de append, se recupera 416 reintentando desde cero, se limita tamaño y se purga el parcial completo si falla la validación. Se conserva SHA, pin de certificado, applicationId, versionCode y ABI. No cambiar canal, versión, firma, secretos ni publicar OTA.
+- Home (MainAdapter, HomeAlertPolicy, AlertViewHolder, HomeFragment): el adaptador excluía alertas futuras mientras el holder contemplaba su presentación. La política compartida muestra avisos no vencidos y distingue activos/próximos, incluso cuando conviven; X registra las claves de alertas visibles por ubicación. Android TV: OK sobre raíz de tarjeta permite entrar en botones Compose Mover/Cerrar, conservando click táctil y detalle por controles internos. BACK no selecciona un holder eliminado. La prueba física D-pad es necesaria; no se declara aprobada con análisis estático.
+
+## Pruebas y siguiente puerta
+- 10 nuevos casos JVM: selección de fotograma, fecha vencida durante sondeo, evidencia de la fecha correcta, cancelación entre lecturas, parciales separados por SHA, longitudes inválidas y Content-Range, alertas futuras/actuales/vencidas, claves y límites de fechas. Se amplía un caso de estado expirado. Pruebas y compilación del nuevo SHA pendientes de pipeline integral; no hay SDK/Kotlin locales.
+- Skills consultados: alerta-ec-multiagent, android-release-automator, replica-test, replica-build. Sin ADB físico autorizado en el runner.
+- Próximo: confirmar CI/Automator del nuevo SHA. En caso de fallo leer logs y corregir solo la causa, sin cancelar ejecuciones ni crear ramas. Después validar D-pad Mover/X y retorno, descarga cortada/416/cambio de versión, WMS real y fecha/leyenda en Samsung y TV. Revisar posteriormente selección de WorkInfo activo OTA, metadatos de leyenda que quedan obsoletos y eventos de renderizado por sourceID.
+- No promover, instalar ni publicar OTA hasta cumplir puertas. Mantener `alerta-ec` intacta.
+
+---
+
 # 2026-12-21 — recuperación de CI: pruebas de ciclo de vida INAMHI
 
 ## Última ejecución y causa raíz

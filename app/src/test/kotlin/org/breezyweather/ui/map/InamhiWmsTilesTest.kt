@@ -1,10 +1,23 @@
 package org.breezyweather.ui.map
 
+import java.io.ByteArrayInputStream
+import kotlinx.coroutines.CancellationException
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class InamhiWmsTilesTest {
+    @Test
+    fun checksCancellationBetweenReads() {
+        var checks = 0
+        assertThrows(CancellationException::class.java) {
+            InamhiWmsTiles.readBounded(ByteArrayInputStream(ByteArray(16_384))) {
+                if (++checks == 2) throw CancellationException("WMS request invalidated")
+            }
+        }
+    }
+
     @Test
     fun acceptsOnlyExpectedWmsTileDimensions() {
         assertTrue(InamhiWmsTiles.hasExpectedTileDimensions(256, 256))

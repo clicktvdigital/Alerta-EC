@@ -11,7 +11,9 @@ import kotlin.math.PI
 import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.tan
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 internal object InamhiWmsTiles {
@@ -87,12 +89,15 @@ internal object InamhiWmsTiles {
             setRequestProperty("User-Agent", "AlertaEC/0.1 (Android; WMS probe)")
         }
         try {
+            ensureActive()
             val code = connection.responseCode
+            ensureActive()
             val contentType = connection.contentType
             if (code !in 200..299 || contentType?.startsWith("image/", ignoreCase = true) != true) {
                 return@withContext ProbeResult(code, contentType, 0, false, 0)
             }
-            val bytes = connection.inputStream.use(::readBounded)
+            val bytes = connection.inputStream.use { input -> readBounded(input) { ensureActive() } }
+            ensureActive()
             // Inspect dimensions before full decode: a tiny compressed response must not
             // be allowed to request an unbounded bitmap allocation.
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -115,6 +120,8 @@ internal object InamhiWmsTiles {
             } finally {
                 bitmap.recycle()
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             null
         } finally {
@@ -129,10 +136,11 @@ internal object InamhiWmsTiles {
         return x to y
     }
 
-    private fun readBounded(input: java.io.InputStream): ByteArray {
+    internal fun readBounded(input: java.io.InputStream, checkActive: () -> Unit): ByteArray {
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(8192)
         while (true) {
+            checkActive()
             val count = input.read(buffer)
             if (count < 0) return output.toByteArray()
             require(output.size() + count <= 2 * 1024 * 1024) { "WMS image too large" }

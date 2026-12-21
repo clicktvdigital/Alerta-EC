@@ -215,7 +215,7 @@ class MainAdapter(
     }
 
     private fun alertKeys(location: Location): List<String> =
-        location.weather?.currentAlertList.orEmpty().map { "${location.formattedId}|${it.alertId}" }
+        HomeAlertPolicy.keys(location.formattedId, location.weather?.alertList.orEmpty(), Date())
 
     private fun hasUndismissedAlerts(context: android.content.Context, location: Location): Boolean {
         val keys = alertKeys(location)

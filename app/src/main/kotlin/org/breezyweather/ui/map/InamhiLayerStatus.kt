@@ -22,7 +22,7 @@ internal object InamhiLayerStatus {
         val time = state.forecastTime
         val detail = when {
             state.phase == Phase.EXPIRED || time != null && time.isBefore(now) ->
-                "fecha de pronóstico vencida; capa retirada"
+                "fecha de pronóstico vencida; no usar como pronóstico vigente"
             time != null && state.phase in setOf(Phase.LOADING, Phase.ERROR) ->
                 (if (state.phase == Phase.LOADING) "consultando fechas WMS" else "error al actualizar") +
                     "; se conserva pronóstico para ${formatter.format(time)} (UTC−5); " +

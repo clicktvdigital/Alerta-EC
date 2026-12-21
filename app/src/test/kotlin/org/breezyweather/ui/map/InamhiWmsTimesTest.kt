@@ -119,6 +119,39 @@ class InamhiWmsTimesTest {
     }
 
     @Test
+    fun selectsStableAnimationIndexWithoutCountingDuplicatesOrExpiredDates() {
+        val next = now.plusSeconds(3600)
+        val times = listOf(now.minusSeconds(1), next, now, next, now.plusSeconds(49 * 3600L))
+        val layer = InamhiLayers.PRECIPITATION_3H
+        assertEquals(now, InamhiWmsTimes.selectFrame(layer, times, now, 0))
+        assertEquals(next, InamhiWmsTimes.selectFrame(layer, times, now, 1))
+        assertEquals(now, InamhiWmsTimes.selectFrame(layer, times, now, 2))
+        assertNull(InamhiWmsTimes.selectFrame(layer, emptyList(), now, 1))
+    }
+
+    @Test
+    fun slowProbeCannotApplyExpiredDateOrTransferEvidenceToAnotherDate() {
+        val layer = InamhiLayers.PRECIPITATION_3H
+        val next = now.plusSeconds(3600)
+        val resolved = InamhiWmsTimes.resolveAfterProbe(layer, listOf(now, next), now, now.plusSeconds(1), 0, true)
+        assertEquals(next, resolved.forecastTime)
+        assertEquals(InamhiLayerStatus.Phase.REQUESTED, resolved.phase)
+        val unavailable = InamhiWmsTimes.resolveAfterProbe(layer, listOf(now), now, now.plusSeconds(1), 0, true)
+        assertNull(unavailable.forecastTime)
+        assertEquals(InamhiLayerStatus.Phase.NO_DATA, unavailable.phase)
+    }
+
+    @Test
+    fun evidenceForCurrentDateNeverClaimsRendering() {
+        val layer = InamhiLayers.PRECIPITATION_3H
+        val same = InamhiWmsTimes.resolveAfterProbe(layer, listOf(now), now, now, 0, true)
+        assertEquals(now, same.forecastTime)
+        assertEquals(InamhiLayerStatus.Phase.DATA_RECEIVED, same.phase)
+        val unconfirmed = InamhiWmsTimes.resolveAfterProbe(layer, listOf(now), now, now, 0, false)
+        assertEquals(InamhiLayerStatus.Phase.REQUESTED, unconfirmed.phase)
+    }
+
+    @Test
     fun emptyDimensionHasNoInventedCurrentTime() {
         assertEquals(emptyList<Instant>(), InamhiWmsTimes.parseDimension("  "))
     }
