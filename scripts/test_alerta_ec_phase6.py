@@ -43,6 +43,7 @@ holder_base = read("app/src/main/kotlin/org/breezyweather/ui/main/adapters/main/
 map_holder = read("app/src/main/kotlin/org/breezyweather/ui/main/adapters/main/holder/InamhiMapViewHolder.kt")
 feedback_entry = read("app/src/main/kotlin/org/breezyweather/ui/support/AlertaEcFeedbackEntry.kt")
 feedback_dialog = read("app/src/main/kotlin/org/breezyweather/ui/support/AlertaEcFeedbackDialog.kt")
+attachment_policy = read("app/src/main/kotlin/org/breezyweather/ui/support/ReportAttachmentPolicy.kt")
 about_screen = read("app/src/main/kotlin/org/breezyweather/ui/about/AboutScreen.kt")
 emergency_screen = read("app/src/main/kotlin/org/breezyweather/ui/emergency/EmergencyCenterScreen.kt")
 home_fragment = read("app/src/main/kotlin/org/breezyweather/ui/main/fragments/HomeFragment.kt")
@@ -89,7 +90,15 @@ checks: list[tuple[str, bool, str]] = [
     ("Bloques Compose exponen entrada de foco interna", "openFromRemote" in holder_base and "FOCUS_AFTER_DESCENDANTS" in map_holder, "el bloque Compose consume OK sin llegar a sus controles"),
     ("Home entrega OK a todos los bloques Compose", "holder.openFromRemote()" in home_fragment and "remoteInner" in home_fragment, "solo DonationsViewHolder puede entrar en sus botones"),
     ("Subbloques Compose forman un grupo de foco", ".focusGroup()" in feedback_entry, "faltan límites de navegación D-pad para los subbotones"),
-    ("Adjuntos validan tipo y tamaño", "MAX_ATTACHMENT_BYTES" in feedback_dialog and "acceptAttachment" in feedback_dialog, "el formulario acepta adjuntos sin límite local"),
+    ("Adjuntos validan tipo y tamaño",
+     all(mime in feedback_dialog for mime in ('mime.startsWith("image/")', 'mime.startsWith("video/")', 'mime.startsWith("audio/")'))
+     and "acceptAttachment" in feedback_dialog
+     and "ReportAttachmentPolicy.hasValidSize(size)" in feedback_dialog
+     and "ReportAttachmentPolicy.hasValidSize(descriptor.statSize)" in feedback_dialog
+     and "selectedUri?.let { !isWithinAttachmentLimit(it) }" in feedback_dialog
+     and "MAX_ATTACHMENT_BYTES = 50L * 1024L * 1024L" in attachment_policy
+     and "bytes in 1L..MAX_ATTACHMENT_BYTES" in attachment_policy,
+     "el formulario acepta adjuntos sin límite local"),
     ("Moderación no se oculta automáticamente", "visibility is not changed automatically" in feedback_entry and "quedó registrada para revisión" in feedback_entry and "hide it until" not in feedback_entry, "el texto promete ocultamiento automático"),
     ("Acerca de expone filas D-pad", ".focusable()" in about_screen and "Explicit D-pad target" in about_screen, "las filas dependen del foco implícito"),
     ("Emergencias usa sistema neón", emergency_screen.count("NeonButton(") >= 4 and "OutlinedButton" not in emergency_screen, "persisten botones visualmente distintos"),

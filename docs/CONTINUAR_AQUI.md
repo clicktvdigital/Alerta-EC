@@ -1,3 +1,20 @@
+# 2026-12-21 — calidad de pluviómetros y adjuntos en móvil/TV
+
+## Base verificada
+- HEAD de testing: `a99f29a00fad400c04660338582b5dbb707b1540`. Pipeline #71 (run 50747509183) SUCCESS; ambos jobs completos. Nueve perfiles, JVM, Release Kotlin, APK de prueba, APK firmado, verificación de paquete/certificado y smoke ADB/UIAutomator en emulador aprobados para la base. No había PR abierto ni ejecuciones push/pull_request/workflow_dispatch/schedule activas asociadas al HEAD consultado.
+- Copia cloud de trabajo limpia, obtenida solo de testing. Se leyeron AGENTS, continuidad, coordinación y skills alerta-ec-multiagent, android-release-automator, replica-test y replica-build. Graphify/JCodeMunch no instalados.
+
+## Síntoma, causa, solución y regresión
+- EPMAPS: la expresión regular que extraía el primer prefijo numérico de valor podía aceptar texto defectuoso como 0bad y no descartaba negativos; nearby y lastTwoHours reutilizaban caché con timestamp futuro. QuitoRainReadingPolicy exige una respuesta JSON con exactamente un valor numérico finito no negativo, incluido cero real; verifica timestamp positivo, no futuro y edad inferior a 10 min. Las tres rutas de caché comparten la política y ambas conexiones se cierran en finally. Una consulta que termina tarde no pisa una lectura más reciente válida. La hora registrada sigue siendo hora de consulta, no prueba de frescura de la telemetría. Tres pruebas JVM de aceptación/rechazo y frontera de caducidad; no cambia pesos del índice ni se afirma ausencia de lluvia bajo dato faltante.
+- Adjuntos: statSize negativo/desconocido o cero se aceptaba antes; Android TV sin selector o cámara podía lanzar ActivityNotFoundException al tocar un botón. ReportAttachmentPolicy exige tamaño conocido, positivo y <= 50 MiB, también antes de compartir; el formulario muestra mensaje y conserva el reporte de texto si falta la aplicación o permiso. Si falla iniciar cámara se limpia el temporal pendiente. Un proveedor que no informa tamaño queda rechazado deliberadamente, no se copia el archivo ni se afirma que el tamaño declarado por un proveedor malicioso sea fiable. Una prueba JVM de los límites. La publicación comunitaria continúa sin adjuntos; quedan privacidad/EXIF en envío externo, permisos URI y rotación/cámara física por probar.
+- Regresión local del guard estático Fase 6: al extraer MAX_ATTACHMENT_BYTES a su política, el guard buscaba el nombre solo dentro del diálogo y dio 46/47. Actualizado para verificar el límite exacto, MIME, la delegación en selección/captura y la comprobación antes de compartir; no se elimina ni rebaja el control. Repetición: 47/47 PASS.
+
+## Evidencia y siguiente puerta
+- Motor determinista ejecutado localmente sobre el árbol modificado: 9/9 PASS estático (no agentes LLM), validate_alerta_ec, test_phase6 y git diff --check PASS; 5 pruebas Python del manifiesto PASS. No se dispone de SDK Android/Kotlin local: las cuatro nuevas pruebas JVM, compilación y Automator deben ejecutarse por el pipeline integral del nuevo SHA. No atribuir el verde anterior al nuevo bloque.
+- Próximo: verificar CI + Automator de este commit antes de integrar otra tanda. Pendientes: eventos INAMHI por fuente (sin afirmar VISIBLE), calidad temporal del proveedor real, D-pad/cámara/adjuntos físicos, moderación y centro de emergencias. Samsung/TV y OTA siguen pendientes. No publicar, instalar, crear ramas, ni modificar estable/package/firma/secretos/versionCode.
+
+---
+
 # 2026-12-21 — continuidad: OTA vigente, leyenda WMS y privacidad comunitaria
 
 ## Base verde

@@ -46,7 +46,6 @@ object QuitoRainGauges {
     private const val BASE = "https://paramh2o.aguaquito.gob.ec"
     private const val FORM = "$BASE/telemetria/multiestacion_precipitacion/"
     private const val MAX_DISTANCE_KM = 5.0
-    private const val CACHE_MS = 10 * 60 * 1000L
     /** Measurement window shown to the user («en 2 h»). */
     const val WINDOW_HOURS = 2
     private const val WINDOW_MS = WINDOW_HOURS * 60 * 60 * 1000L
@@ -148,13 +147,10 @@ object QuitoRainGauges {
                 .map { (station, distance) ->
                     val now = System.currentTimeMillis()
                     val cached = synchronized(cache) { cache[station.id] }
-                    val result = if (cached != null && now - cached.first < CACHE_MS) {
+                    val result = if (cached != null && QuitoRainReadingPolicy.isUsable(cached.first, cached.second, now)) {
                         cached
                     } else {
-                        runCatching { fetch(station.id, now) }.getOrNull()?.let { value ->
-                            synchronized(cache) { cache[station.id] = now to value }
-                            now to value
-                        }
+                        fetchAndCache(station.id, now)
                     }
                     NearbyStation(
                         station = station,
@@ -167,26 +163,44 @@ object QuitoRainGauges {
         }
 
     /** Rain accumulation over the last 2 hours at the nearest station within 5 km; null outside Quito or on error. */
-    fun cachedNear(latitude: Double, longitude: Double, nowMillis: Long = System.currentTimeMillis()): Reading? { val (st, d) = nearest(latitude, longitude) ?: return null; val e = synchronized(cache) { cache[st.id] } ?: return null; if (nowMillis - e.first >= CACHE_MS || !e.second.isFinite() || e.second < 0.0) return null; return Reading(st, d, e.second, e.first) }
+    fun cachedNear(latitude: Double, longitude: Double, nowMillis: Long = System.currentTimeMillis()): Reading? {
+        val (station, distance) = nearest(latitude, longitude) ?: return null
+        val entry = synchronized(cache) { cache[station.id] } ?: return null
+        if (!QuitoRainReadingPolicy.isUsable(entry.first, entry.second, nowMillis)) return null
+        return Reading(station, distance, entry.second, entry.first)
+    }
 
     suspend fun lastTwoHours(latitude: Double, longitude: Double): Reading? = withContext(Dispatchers.IO) {
         val (station, distance) = nearest(latitude, longitude) ?: return@withContext null
         val now = System.currentTimeMillis()
-        synchronized(cache) { cache[station.id] }?.takeIf { now - it.first < CACHE_MS }?.let {
-            return@withContext Reading(station, distance, it.second, it.first)
+        val entry = synchronized(cache) { cache[station.id] }
+            ?.takeIf { QuitoRainReadingPolicy.isUsable(it.first, it.second, now) }
+            ?: fetchAndCache(station.id, now) ?: return@withContext null
+        Reading(station, distance, entry.second, entry.first)
+    }
+
+    private fun fetchAndCache(stationId: Int, now: Long): Pair<Long, Double>? {
+        val mm = runCatching { fetch(stationId, now) }.getOrNull() ?: return null
+        // Keep the request's timestamp (not the unknown telemetry measurement time).
+        if (!QuitoRainReadingPolicy.isUsable(now, mm, System.currentTimeMillis())) return null
+        return (now to mm).also { entry ->
+            synchronized(cache) {
+                val existing = cache[stationId]
+                if (existing == null || !QuitoRainReadingPolicy.isUsable(existing.first, existing.second, System.currentTimeMillis()) ||
+                    existing.first <= now) cache[stationId] = entry
+            }
         }
-        val mm = runCatching { fetch(station.id, now) }.getOrNull() ?: return@withContext null
-        synchronized(cache) { cache[station.id] = now to mm }
-        Reading(station, distance, mm, now)
     }
 
     private fun fetch(stationId: Int, now: Long): Double? {
         val cookies = CookieManager(null, CookiePolicy.ACCEPT_ALL)
         // 1) Page with the CSRF token (Django) and its cookie.
         val page = open(FORM, cookies)
-        val html = page.inputStream.bufferedReader().use { it.readText() }
-        storeCookies(page, cookies)
-        page.disconnect()
+        val html = try {
+            page.inputStream.bufferedReader().use { it.readText() }.also { storeCookies(page, cookies) }
+        } finally {
+            page.disconnect()
+        }
         val token = Regex("name=\"csrfmiddlewaretoken\" value=\"([^\"]+)\"").find(html)?.groupValues?.get(1)
             ?: return null
         // 2) Last 2 hours, Ecuador local time. The form only accepts minutes in steps of 5, and the telemetry
@@ -215,11 +229,13 @@ object QuitoRainGauges {
             setRequestProperty("Referer", FORM)
             setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
         }
-        post.outputStream.use { it.write(fields.toByteArray()) }
-        val body = post.inputStream.bufferedReader().use { it.readText() }
-        post.disconnect()
-        // {"estacion": ["P03 - Rumihurco Machángara"], "valor": ["0.00"]}
-        return Regex("\"valor\"\\s*:\\s*\\[\\s*\"?(-?[0-9.]+)").find(body)?.groupValues?.get(1)?.toDoubleOrNull()
+        val body = try {
+            post.outputStream.use { it.write(fields.toByteArray()) }
+            post.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            post.disconnect()
+        }
+        return QuitoRainReadingPolicy.parseAccumulation(body)
     }
 
     private fun open(url: String, cookies: CookieManager): HttpURLConnection =

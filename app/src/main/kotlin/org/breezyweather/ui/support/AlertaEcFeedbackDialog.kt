@@ -1,12 +1,12 @@
 package org.breezyweather.ui.support
 
 import android.app.Dialog
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.provider.OpenableColumns
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.text.InputType
@@ -38,7 +38,6 @@ class AlertaEcFeedbackDialog : DialogFragment() {
     companion object {
         private const val TEMP_REPORT_PREFIX = "alerta_ec_report_"
         private const val TEMP_REPORT_MAX_AGE_MS = 48L * 60L * 60L * 1000L
-        private const val MAX_ATTACHMENT_BYTES = 50L * 1024L * 1024L
 
         fun create(isReport: Boolean) = AlertaEcFeedbackDialog().apply {
             arguments = Bundle().apply { putBoolean("isReport", isReport) }
@@ -68,7 +67,7 @@ class AlertaEcFeedbackDialog : DialogFragment() {
                 showAttached("Fotografía tomada")
             } else {
                 mediaFilePending?.delete()
-                showMessage("La fotografía supera el límite de 50 MB")
+                showMessage("No se pudo verificar una fotografía válida de hasta 50 MB")
             }
         } else {
             mediaFilePending?.delete()
@@ -86,7 +85,7 @@ class AlertaEcFeedbackDialog : DialogFragment() {
                 showAttached("Video grabado")
             } else {
                 mediaFilePending?.delete()
-                showMessage("El video supera el límite de 50 MB")
+                showMessage("No se pudo verificar un video válido de hasta 50 MB")
             }
         } else {
             mediaFilePending?.delete()
@@ -111,7 +110,7 @@ class AlertaEcFeedbackDialog : DialogFragment() {
     private fun acceptAttachment(uri: Uri): Boolean {
         if (!isAdded) return false
         val context = requireContext()
-        val mime = context.contentResolver.getType(uri)?.lowercase()
+        val mime = runCatching { context.contentResolver.getType(uri)?.lowercase() }.getOrNull()
         val allowed = mime != null && (
             mime.startsWith("image/") || mime.startsWith("video/") || mime.startsWith("audio/")
         )
@@ -122,8 +121,8 @@ class AlertaEcFeedbackDialog : DialogFragment() {
         val size = runCatching {
             context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize }
         }.getOrNull()
-        if (size != null && size > MAX_ATTACHMENT_BYTES) {
-            showMessage("El archivo supera el límite de 50 MB")
+        if (!ReportAttachmentPolicy.hasValidSize(size)) {
+            showMessage("Selecciona un archivo no vacío cuyo tamaño se pueda verificar (máximo 50 MB)")
             return false
         }
         selectedUri = uri
@@ -133,9 +132,27 @@ class AlertaEcFeedbackDialog : DialogFragment() {
 
     private fun isWithinAttachmentLimit(uri: Uri): Boolean = runCatching {
         requireContext().contentResolver.openFileDescriptor(uri, "r")?.use { descriptor ->
-            descriptor.statSize <= 0L || descriptor.statSize <= MAX_ATTACHMENT_BYTES
+            ReportAttachmentPolicy.hasValidSize(descriptor.statSize)
         } ?: false
     }.getOrDefault(false)
+    private fun launchAttachmentAction(message: String, action: () -> Unit) {
+        try {
+            action()
+        } catch (_: ActivityNotFoundException) {
+            clearPendingCapture()
+            showMessage(message)
+        } catch (_: SecurityException) {
+            clearPendingCapture()
+            showMessage("No se dispone de permiso para abrir esta función")
+        }
+    }
+
+    private fun clearPendingCapture() {
+        mediaFilePending?.delete()
+        mediaFilePending = null
+        mediaUriPending = null
+    }
+
     private fun tempUri(extension: String): Uri? = runCatching {
         val ctx = requireContext()
         val dir = ctx.externalCacheDir ?: error("Almacenamiento temporal no disponible")
@@ -227,15 +244,33 @@ class AlertaEcFeedbackDialog : DialogFragment() {
         }
         attachedLabel = if (isReport) description("Sin archivos adjuntos") else null
         if (isReport) {
-            button("🖼️ Adjuntar fotografía") { pickMedia.launch(arrayOf("image/*")) }
-            button("🎞️ Adjuntar video") { pickMedia.launch(arrayOf("video/*")) }
-            button("🎵 Adjuntar audio") { pickMedia.launch(arrayOf("audio/*")) }
+            button("🖼️ Adjuntar fotografía") {
+                launchAttachmentAction("No hay selector de archivos disponible en este dispositivo") {
+                    pickMedia.launch(arrayOf("image/*"))
+                }
+            }
+            button("🎞️ Adjuntar video") {
+                launchAttachmentAction("No hay selector de archivos disponible en este dispositivo") {
+                    pickMedia.launch(arrayOf("video/*"))
+                }
+            }
+            button("🎵 Adjuntar audio") {
+                launchAttachmentAction("No hay selector de archivos disponible en este dispositivo") {
+                    pickMedia.launch(arrayOf("audio/*"))
+                }
+            }
             button("📷 Tomar fotografía") {
-                tempUri("jpg")?.let { mediaUriPending=it; takePhoto.launch(it) }
+                tempUri("jpg")?.let { uri ->
+                    mediaUriPending = uri
+                    launchAttachmentAction("No hay cámara disponible en este dispositivo") { takePhoto.launch(uri) }
+                }
                     ?: showMessage("No se pudo preparar la cámara")
             }
             button("🎥 Grabar video") {
-                tempUri("mp4")?.let { mediaUriPending=it; takeVideo.launch(it) }
+                tempUri("mp4")?.let { uri ->
+                    mediaUriPending = uri
+                    launchAttachmentAction("No hay videocámara disponible en este dispositivo") { takeVideo.launch(uri) }
+                }
                     ?: showMessage("No se pudo preparar la videocámara")
             }
             button("Quitar archivo") {
@@ -324,6 +359,10 @@ class AlertaEcFeedbackDialog : DialogFragment() {
                     }
                     val subject = "Reporte ALERTA EC - ${categories[spinner?.selectedItemPosition ?: 0]}"
                     val text = "Reporte voluntario ALERTA EC\n$subject\nDescripción: $body\n$gps\nHora del teléfono: ${Date()}\nEnvío pendiente de confirmación por el usuario."
+                    if (selectedUri?.let { !isWithinAttachmentLimit(it) } == true) {
+                        showMessage("El archivo ya no está disponible o su tamaño no es válido. Quítalo o selecciona otro.")
+                        return@setOnClickListener
+                    }
                     val intent = Intent(Intent.ACTION_SEND).apply {
                         type = if (selectedUri == null) "text/plain" else attachedMime ?: "application/octet-stream"
                         putExtra(Intent.EXTRA_SUBJECT, subject)
