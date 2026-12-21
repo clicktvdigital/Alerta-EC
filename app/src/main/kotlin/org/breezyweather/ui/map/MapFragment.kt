@@ -24,17 +24,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import java.util.WeakHashMap
 
 @dagger.hilt.android.AndroidEntryPoint
 class MapFragment : MainModuleFragment() {
-
-    private val legendTimeFormatter = DateTimeFormatter.ofPattern(
-        "dd/MM HH:mm", Locale.forLanguageTag("es-EC")
-    ).withZone(ZoneId.of("America/Guayaquil"))
 
     private val neonFocusRings = WeakHashMap<View, android.graphics.drawable.Drawable>()
 
@@ -813,81 +806,126 @@ class MapFragment : MainModuleFragment() {
     // Colour legend of the active INAMHI layer, at the left edge.
     private var legendPanel: android.widget.LinearLayout? = null
     private var legendLayer: String? = null
+    private val legendRequests = InamhiRequestState()
+    private var legendJob: Job? = null
+    private var legendSourceLabel: android.widget.TextView? = null
+    private var legendOtherLabel: android.widget.TextView? = null
+    private var legendOfficial: Boolean? = null
+    private var legendLastAttemptAt = -300_000L
+
+    private fun cancelLegendRequest() {
+        legendRequests.invalidate()
+        legendJob?.cancel()
+        legendJob = null
+    }
+
+    private fun resetLegend(panel: android.widget.LinearLayout?, newLayer: String?) {
+        cancelLegendRequest()
+        legendLayer = newLayer
+        legendOfficial = null
+        legendSourceLabel = null
+        legendOtherLabel = null
+        legendLastAttemptAt = -300_000L
+        panel?.removeAllViews()
+        panel?.visibility = View.GONE
+    }
+
+    private fun updateLegendMetadata() {
+        val capa = legendLayer ?: return
+        val official = legendOfficial ?: return
+        legendSourceLabel?.text = InamhiLegendPresentation.source(
+            official, inamhiStates[capa]?.forecastTime, Instant.now(),
+        )
+        val other = InamhiLegendPresentation.otherLayers(InamhiLayers.all.filter(inamhiSelection::enabled))
+        legendOtherLabel?.apply {
+            text = other.orEmpty()
+            visibility = if (other == null) View.GONE else View.VISIBLE
+        }
+    }
 
     private fun actualizarLeyenda() {
         val panel = legendPanel ?: return
-        val activas = InamhiLayers.all.filter(inamhiSelection::enabled)
-        val capa = activas.firstOrNull()
-        if (capa == null) {
-            panel.visibility = View.GONE
-            legendLayer = null
-            return
-        }
-        if (capa == legendLayer && panel.childCount > 0) return
-        legendLayer = capa
-        viewLifecycleOwner.lifecycleScope.launch {
-            val leyenda = InamhiLegend.load(capa) ?: return@launch
-            if (legendPanel !== panel || legendLayer != capa) return@launch
-            val contexto = panel.context
-            val d = resources.displayMetrics.density
-            panel.removeAllViews()
-            panel.addView(android.widget.TextView(contexto).apply {
-                text = leyenda.title +
-                    (if (leyenda.unit.isNotEmpty()) " (${leyenda.unit})" else "") +
-                    (if (leyenda.official) "" else " · orientativa")
-                textSize = 11f
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(android.graphics.Color.WHITE)
-                setPadding(0, 0, 0, (4 * d).toInt())
-            })
-            panel.addView(android.widget.TextView(contexto).apply {
-                val forecastTime = inamhiStates[capa]?.forecastTime
-                text = buildString {
-                    append("Fuente: INAMHI · ")
-                    append(if (leyenda.official) "leyenda del proveedor" else "rango orientativo")
-                    forecastTime?.let { append(" · fecha WMS: ").append(legendTimeFormatter.format(it)) }
-                }
-                textSize = 9f
-                setTextColor(android.graphics.Color.rgb(190, 202, 218))
-                setPadding(0, 0, 0, (4 * d).toInt())
-            })
-            // Horizontal and compact: it stays above the bottom controls and D-pad area.
-            val entries = android.widget.LinearLayout(contexto).apply {
-                orientation = android.widget.LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
-            }
-            leyenda.entries.asReversed().forEach { entrada ->
-                entries.addView(android.widget.LinearLayout(contexto).apply {
+        val capa = InamhiLayers.all.firstOrNull(inamhiSelection::enabled)
+        if (capa != legendLayer) resetLegend(panel, capa)
+        if (capa == null) return
+        // Dates and secondary layers change independently of the color scale.
+        updateLegendMetadata()
+        if (!isResumed || legendRequests.loading || legendOfficial == true) return
+        val nowMs = android.os.SystemClock.elapsedRealtime()
+        if (nowMs - legendLastAttemptAt < 300_000L) return
+        val token = legendRequests.begin() ?: return
+        legendLastAttemptAt = nowMs
+        legendJob = viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val leyenda = InamhiLegend.load(capa) ?: return@launch
+                ensureActive()
+                if (!legendRequests.isCurrent(token) || legendPanel !== panel ||
+                    legendLayer != capa || !isResumed) return@launch
+                val contexto = panel.context
+                val d = resources.displayMetrics.density
+                panel.removeAllViews()
+                legendOfficial = leyenda.official
+                panel.addView(android.widget.TextView(contexto).apply {
+                    text = leyenda.title +
+                        (if (leyenda.unit.isNotEmpty()) " (${leyenda.unit})" else "") +
+                        (if (leyenda.official) "" else " · orientativa")
+                    textSize = 11f
+                    setTypeface(null, android.graphics.Typeface.BOLD)
+                    setTextColor(android.graphics.Color.WHITE)
+                    setPadding(0, 0, 0, (4 * d).toInt())
+                })
+                legendSourceLabel = android.widget.TextView(contexto).apply {
+                    textSize = 9f
+                    setTextColor(android.graphics.Color.rgb(190, 202, 218))
+                    setPadding(0, 0, 0, (4 * d).toInt())
+                }.also { panel.addView(it) }
+                // Horizontal and compact: it stays above the bottom controls and D-pad area.
+                val entries = android.widget.LinearLayout(contexto).apply {
                     orientation = android.widget.LinearLayout.HORIZONTAL
                     gravity = android.view.Gravity.CENTER_VERTICAL
-                    addView(View(contexto).apply {
-                        setBackgroundColor(entrada.color)
-                    }, android.widget.LinearLayout.LayoutParams((14 * d).toInt(), (10 * d).toInt()))
-                    addView(android.widget.TextView(contexto).apply {
-                        text = if (entrada.value.firstOrNull()?.isDigit() == true) "≥ ${entrada.value}" else entrada.value
-                        textSize = 10f
-                        setTextColor(android.graphics.Color.rgb(225, 232, 242))
-                        setPadding((6 * d).toInt(), 0, 0, 0)
-                    })
-                }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { rightMargin = (8 * d).toInt() })
-            }
-            panel.addView(android.widget.HorizontalScrollView(contexto).apply {
-                isHorizontalScrollBarEnabled = false
-                addView(entries)
-            }, android.widget.LinearLayout.LayoutParams(
-                (resources.displayMetrics.widthPixels - 24 * d).toInt().coerceAtLeast(1), -2
-            ))
-            if (activas.size > 1) {
-                panel.addView(android.widget.TextView(contexto).apply {
-                    text = "También: " + activas.drop(1).joinToString { InamhiLayers.title(it) }
+                }
+                leyenda.entries.asReversed().forEach { entrada ->
+                    entries.addView(android.widget.LinearLayout(contexto).apply {
+                        orientation = android.widget.LinearLayout.HORIZONTAL
+                        gravity = android.view.Gravity.CENTER_VERTICAL
+                        addView(View(contexto).apply {
+                            setBackgroundColor(entrada.color)
+                        }, android.widget.LinearLayout.LayoutParams((14 * d).toInt(), (10 * d).toInt()))
+                        addView(android.widget.TextView(contexto).apply {
+                            text = entrada.value
+                            textSize = 10f
+                            setTextColor(android.graphics.Color.rgb(225, 232, 242))
+                            setPadding((6 * d).toInt(), 0, 0, 0)
+                        })
+                    }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { rightMargin = (8 * d).toInt() })
+                }
+                panel.addView(android.widget.HorizontalScrollView(contexto).apply {
+                    isHorizontalScrollBarEnabled = false
+                    addView(entries)
+                }, android.widget.LinearLayout.LayoutParams(
+                    (resources.displayMetrics.widthPixels - 24 * d).toInt().coerceAtLeast(1), -2
+                ))
+                legendOtherLabel = android.widget.TextView(contexto).apply {
                     textSize = 9f
                     maxWidth = (120 * d).toInt()
                     setTextColor(android.graphics.Color.rgb(180, 190, 205))
                     setPadding(0, (4 * d).toInt(), 0, 0)
-                })
+                }.also { panel.addView(it) }
+                updateLegendMetadata()
+                panel.visibility = View.VISIBLE
+                positionLegendPanel()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (legendRequests.isCurrent(token)) {
+                    legendOfficial = null
+                    panel.visibility = View.GONE
+                    android.util.Log.w("AlertaEcINAMHI", "No se pudo cargar la leyenda", error)
+                }
+            } finally {
+                if (legendRequests.isCurrent(token)) legendJob = null
+                legendRequests.finish(token)
             }
-            panel.visibility = View.VISIBLE
-            positionLegendPanel()
         }
     }
 
@@ -1406,6 +1444,10 @@ class MapFragment : MainModuleFragment() {
             lastInamhiAttemptAt = -300_000L
             renderInamhiStatus()
         }
+        if (legendRequests.loading) {
+            cancelLegendRequest()
+            legendLastAttemptAt = -300_000L
+        }
         satellitePlayer?.pause()
         // Fragment is still RESUMED until super.onPause(); never launch a fresh probe here.
         setInamhiPlaying(false, reloadOnStop = false)
@@ -1458,8 +1500,8 @@ class MapFragment : MainModuleFragment() {
         inamhiStep = 0
         inamhiPlayButton = null
         rootLayout = null
+        resetLegend(legendPanel, null)
         legendPanel = null
-        legendLayer = null
         zonaPolygon = null
         zonaMarker = null
         satellitePanel = null

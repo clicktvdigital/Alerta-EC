@@ -20,8 +20,8 @@ import org.json.JSONObject
  *   A `service_role` JWT or an `sb_secret_` key is refused at runtime: the feature stays off.
  * - Row Level Security on the server decides what anonymous users may insert and read
  *   (see docs/supabase/alerta_ec_comunidad.sql).
- * - Privacy: no account, no device id, no name; coordinates are only sent when the user ticks the GPS box,
- *   and then rounded to 0.01° (about 1 km).
+ * - Privacy: no account, no device id, no name. Report coordinates are rounded to 0.01°
+ *   when the user opts in; nearby queries require an explicit choice. National queries send no coordinates.
  */
 object AlertaEcCommunity {
     const val PROJECT_URL = "https://bnnpdwrduktchmgbwlha.supabase.co"
@@ -117,10 +117,7 @@ object AlertaEcCommunity {
             val filters = buildString {
                 append("select=id,severity,category,description,latitude,longitude,created_at")
                 append("&created_at=gte.").append(URLEncoder.encode(since, "UTF-8"))
-                if (latitude != null && longitude != null && latitude.isFinite() && longitude.isFinite()) {
-                    append(String.format(Locale.US, "&latitude=gte.%.2f&latitude=lte.%.2f", latitude - 0.5, latitude + 0.5))
-                    append(String.format(Locale.US, "&longitude=gte.%.2f&longitude=lte.%.2f", longitude - 0.5, longitude + 0.5))
-                }
+                append(CommunityReportLocationPolicy.filters(latitude, longitude))
                 append("&order=created_at.desc&limit=30")
             }
             request("GET", "community_reports?$filters", null).let { response ->

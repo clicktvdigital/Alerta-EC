@@ -29,6 +29,21 @@ class InamhiRequestStateTest {
     }
 
     @Test
+    fun returningToSameLegendLayerNeverAcceptsItsOldRequest() {
+        val state = InamhiRequestState()
+        val firstRain = requireNotNull(state.begin())
+        state.invalidate()
+        val temperature = requireNotNull(state.begin())
+        state.invalidate()
+        val currentRain = requireNotNull(state.begin())
+        assertFalse(state.isCurrent(firstRain))
+        assertFalse(state.isCurrent(temperature))
+        assertFalse(state.finish(firstRain))
+        assertTrue(state.isCurrent(currentRain))
+        assertFalse(state.finish(currentRain))
+    }
+
+    @Test
     fun destroyedViewDropsPendingRefreshAndRejectsRepeatedCompletion() {
         val state = InamhiRequestState()
         val old = requireNotNull(state.begin())

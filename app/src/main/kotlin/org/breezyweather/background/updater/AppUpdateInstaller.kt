@@ -59,8 +59,8 @@ class AppUpdateInstaller @Inject constructor() {
             "El manifiesto no contiene el certificado de producción fijado"
         }
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
-        val target = File(dir, "Alerta-EC-update.apk")
         val partial = File(dir, OtaDownloadResumePolicy.partialFileName(asset.sha256))
+        val target = File(dir, partial.name.removeSuffix(".part"))
         // Older clients used one shared partial file; never reuse it for a different manifest.
         File(dir, "Alerta-EC-update.apk.part").delete()
         val existingBytes = OtaDownloadResumePolicy.resumeOffset(

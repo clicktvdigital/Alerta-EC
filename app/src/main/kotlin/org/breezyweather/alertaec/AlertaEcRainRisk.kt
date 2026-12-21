@@ -38,6 +38,9 @@ object AlertaEcRainRisk {
         else -> Level.CALM
     }
 
+    fun countRainReports(categories: Iterable<String>): Int =
+        categories.count { it == "Lluvia intensa" || it == "Inundación" }
+
     fun evaluate(inputs: Inputs): Result {
         val es = Locale.forLanguageTag("es-EC")
         val reasons = mutableListOf<String>()
@@ -54,11 +57,12 @@ object AlertaEcRainRisk {
         }
         inputs.forecastMm3h?.takeIf { it.isFinite() && it >= 0.0 }?.let {
             score += min(it / 20.0, 1.0) * 30.0
-            if (it > 0.0) reasons += String.format(es, "Pronóstico: %.1f mm en 3 h", it)
+            reasons += String.format(es, "Pronóstico: %.1f mm en 3 h", it)
         }
         inputs.rainingWithinMinutes?.takeIf { it in 0..60 }?.let {
             score += if (it <= 5) 10.0 else 5.0
-            reasons += if (it <= 5) "Lluvia ahora o en minutos (minuto a minuto)" else "Lluvia en ~$it min"
+            reasons += if (it <= 5) "Pronóstico minuto a minuto: precipitación estimada ahora o en minutos"
+            else "Pronóstico minuto a minuto: lluvia en ~$it min"
         }
         inputs.measuredLastTwoHoursMm?.takeIf { it.isFinite() && it >= 0.0 }?.let {
             score += min(it / 10.0, 1.0) * 20.0

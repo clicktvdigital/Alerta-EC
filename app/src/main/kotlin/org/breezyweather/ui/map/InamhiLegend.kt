@@ -3,13 +3,15 @@ package org.breezyweather.ui.map
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
- * Colour scale of an INAMHI WRF layer, read from the GeoServer itself (WMS GetLegendGraphic, JSON), so the
- * legend always matches the colours drawn on the map.
+ * Colour scale advertised by GeoServer (WMS GetLegendGraphic JSON).
+ * A legend is not evidence that a specific map tile was actually rendered.
  */
 internal object InamhiLegend {
     data class Entry(val value: String, val color: Int)
@@ -57,20 +59,35 @@ internal object InamhiLegend {
         synchronized(cache) { cache[layer] }?.let { return@withContext it }
         val url = InamhiLayers.WMS_URL + "?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetLegendGraphic" +
             "&FORMAT=application/json&LAYER=" + URLEncoder.encode(layer, "UTF-8")
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 10_000
-            readTimeout = 15_000
-            setRequestProperty("User-Agent", "AlertaEC/0.1 (Android; leyenda INAMHI)")
-        }
+        var connection: HttpURLConnection? = null
         val legend = try {
-            if (connection.responseCode !in 200..299 || !isJsonContentType(connection.contentType)) {
+            ensureActive()
+            val request = (URL(url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 10_000
+                readTimeout = 15_000
+                setRequestProperty("User-Agent", "AlertaEC/0.1 (Android; leyenda INAMHI)")
+            }
+            connection = request
+            if (request.responseCode !in 200..299 || !isJsonContentType(request.contentType)) {
                 null
             } else {
-                val body = connection.inputStream.bufferedReader().use { it.readText() }
+                val body = request.inputStream.bufferedReader().use { input ->
+                    val text = StringBuilder()
+                    val buffer = CharArray(4096)
+                    while (true) {
+                        ensureActive()
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        require(text.length + count <= 256 * 1024) { "WMS legend too large" }
+                        text.append(buffer, 0, count)
+                    }
+                    text.toString()
+                }
                 val first = JSONObject(body).getJSONArray("Legend").getJSONObject(0)
                 val raster = first.getJSONArray("rules").getJSONObject(0)
                     .getJSONArray("symbolizers").getJSONObject(0).getJSONObject("Raster")
                 val array = raster.getJSONObject("colormap").getJSONArray("entries")
+                require(array.length() <= 256) { "WMS legend has too many entries" }
                 val entries = (0 until array.length()).mapNotNull { i ->
                     val item = array.getJSONObject(i)
                     val color = runCatching {
@@ -83,11 +100,14 @@ internal object InamhiLegend {
                 }
                 Legend(InamhiLayers.title(layer), unit(layer), entries)
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             null
         } finally {
-            connection.disconnect()
+            connection?.disconnect()
         }
+        ensureActive()
         val result = legend?.takeIf { it.entries.isNotEmpty() }
             ?: fallback(layer).copy(official = false)
         if (result.official) synchronized(cache) { cache[layer] = result }

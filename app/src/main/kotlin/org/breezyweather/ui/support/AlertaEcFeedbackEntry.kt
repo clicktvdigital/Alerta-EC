@@ -19,6 +19,7 @@ import androidx.fragment.app.FragmentActivity
 import org.breezyweather.ui.map.MapActivity
 import org.breezyweather.ui.common.widgets.NeonButton
 import org.breezyweather.alertaec.community.AlertaEcCommunity
+import org.breezyweather.alertaec.community.CommunityReportLocationPolicy
 import kotlinx.coroutines.launch
 import androidx.lifecycle.lifecycleScope
 
@@ -95,21 +96,37 @@ private fun showCommunityReports(context: Context) {
         Toast.makeText(context, AlertaEcCommunity.NOT_CONFIGURED, Toast.LENGTH_LONG).show()
         return
     }
+    android.app.AlertDialog.Builder(context)
+        .setTitle("¿Qué reportes quieres consultar?")
+        .setItems(arrayOf("Todo Ecuador (sin compartir ubicación)", "Cerca de mi zona (compartir área aproximada)")) { _, index ->
+            loadCommunityReports(context, host, index == 1)
+        }
+        .setNegativeButton("Cancelar", null)
+        .show()
+}
+
+private fun loadCommunityReports(context: Context, host: FragmentActivity, useNearby: Boolean) {
+    val position = if (useNearby) org.breezyweather.background.location.ActiveLocationController.getLatest(context) else null
+    val zone = CommunityReportLocationPolicy.zoneForQuery(
+        useNearby, position?.latitude, position?.longitude, position?.timestamp, System.currentTimeMillis(),
+    )
+    if (useNearby && zone == null) {
+        Toast.makeText(context, "Sin ubicación reciente. Consultando todo Ecuador sin compartir ubicación.", Toast.LENGTH_LONG).show()
+    }
     val title = "👥 Reportes de la comunidad (últimas 12 h)"
     val loading = android.app.AlertDialog.Builder(context)
         .setTitle(title)
         .setMessage("Consultando…")
         .setNegativeButton("Cerrar", null)
         .show()
-    val position = org.breezyweather.background.location.ActiveLocationController.getLatest(context)
     host.lifecycleScope.launch {
-        val result = AlertaEcCommunity.recentReports(position?.latitude, position?.longitude)
+        val result = AlertaEcCommunity.recentReports(zone?.latitude, zone?.longitude)
         if (!loading.isShowing) return@launch
         val reports = (result as? AlertaEcCommunity.Result.Ok)?.value
         if (reports.isNullOrEmpty()) {
             loading.setMessage(
                 (result as? AlertaEcCommunity.Result.Error)?.message
-                    ?: ("No hay reportes recientes " + if (position != null) "cerca de tu zona." else "en Ecuador.")
+                    ?: ("No hay reportes recientes " + if (zone != null) "cerca de tu zona." else "en Ecuador.")
             )
             return@launch
         }

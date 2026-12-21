@@ -1,3 +1,23 @@
+# 2026-12-21 — continuidad: OTA vigente, leyenda WMS y privacidad comunitaria
+
+## Base verde
+- `testing`: `4c95c1a9500ceadf2a00c4e728802b235a725630`. Pipeline #70, run `50744114901`, SUCCESS el 21-12-2026 01:53:38 Ecuador. Verify y Android Automator aprobados (JVM, compilación Release/Debug, APK firmado, paquete/certificado y emulador); artefactos de auditoría, prueba, firma y Automator disponibles. No equivale a prueba física ni a cuatro APK de publicación.
+- Cuatro agentes independientes de solo lectura revisaron OTA, mapas, comunidad/TV y QA meteorológica. Se conserva el motor de nueve perfiles deterministas en CI, no se presenta como agentes LLM. Graphify/JCodeMunch no disponibles localmente. Skills de coordinación, Automator, replica-test y replica-build aplicados al alcance. El integrador consolida un único commit.
+
+## Cambios y pruebas
+- OTA: WorkManager no garantiza que `firstOrNull()` sea el trabajo actual. Home y Acerca de comparten selección: descarga activa (incluye BLOCKED) > APK válida de mayor versión > error histórico (notificado solo si observado activo). Cada APK final queda vinculada al SHA del manifiesto; se registra SHA/tamaño en outputData. Se rechazan registros heredados sin identidad, archivo ausente/de tamaño diferente o versión ya instalada. La integridad criptográfica sigue validándose durante descarga; UI verifica identidad privada y tamaño, no vuelve a calcular SHA en cada emisión. Home combina avisos con descargas y cierra progreso obsoleto; Acerca de no restaura una ruta antigua. No se modifica pin de certificado, package, firma ni versionCode.
+- Leyenda INAMHI: se cancela solicitud al cambiar capa, se oculta la paleta antigua inmediatamente y se comprueba token/estilo de vista. Los metadatos de fecha y capas adicionales se actualizan sin reconstruir colores; no mostrar fecha vencida ni inventar símbolo de umbral. Fallback orientativo reintenta con intervalo de 5 min; lectura acotada y cancelable. Eventos TileOperation por sourceID existen en MapLibre 13.6.1 pero no prueban por sí solos composición visible; no marcar VISIBLE.
+- Comunidad: consulta general sin filtros de coordenadas; el usuario debe escoger explícitamente consulta cercana y solo se envía un área redondeada con ubicación reciente y válida. El cálculo automático usa una muestra nacional limitada y filtra localmente, por lo que puede omitir reportes cercanos fuera de los 30 últimos; ausencia de coincidencias no prueba ausencia de peligro. Cuenta únicamente lluvia intensa e inundación.
+- Riesgo: 0 mm de pronóstico es evidencia y tiene explicación; minuto a minuto no es medición. Se reinicia el estado de datos de Ecuador al cambiar ubicación, evita mezclar zonas, descarta medición negativa/no finita en la tarjeta, y señala hora de consulta (no de medición).
+- 11 nuevos tests JVM sobre identidad/selección OTA, consentimiento y filtros de coordenadas, datos de lluvia y categorías, metadatos de leyenda y token viejo al volver a una capa. CI del próximo SHA pendiente. Los flujos de UI y red deben verificarse en Samsung y Android TV reales.
+
+## Siguiente puerta
+- Esperar CI + Automator del SHA de este bloque sin cancelar runs. Solo corregir causas confirmadas si falla. No publicar release ni OTA ni instalar en hardware.
+- Pendientes siguientes: validación física OTA y D-pad, eventos de tesela por fuente como diagnóstico (no VISIBLE sin prueba), calidad/antigüedad de pluviómetros en parser/caché, adjuntos en TV (picker/cámara no disponibles, tamaños desconocidos), moderación y centro de emergencias del plan maestro.
+- Conservar exclusivamente `testing` y `alerta-ec`; no crear ramas ni cambiar secretos.
+
+---
+
 # 2026-12-21 — bloque integrado: mapas, OTA y alertas del Home
 
 ## Base verde confirmada

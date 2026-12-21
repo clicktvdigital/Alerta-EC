@@ -32,6 +32,7 @@ import androidx.work.WorkInfo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.breezyweather.background.updater.AppUpdateDownloadWorker
+import org.breezyweather.background.updater.OtaWorkSelection
 import org.breezyweather.common.extensions.workManager
 import javax.inject.Inject
 
@@ -50,7 +51,7 @@ class AboutViewModel @Inject constructor(
     internal fun downloadState(context: Context): Flow<WorkInfo?> {
         return context.workManager
             .getWorkInfosForUniqueWorkFlow(AppUpdateDownloadWorker.UNIQUE_NAME)
-            .map { it.firstOrNull() }
+            .map { OtaWorkSelection.select(context, it) }
     }
 
     internal fun cancelDownload(context: Context) {

@@ -45,13 +45,17 @@ class AppUpdateDownloadWorker @AssistedInject constructor(
             val apk = installer.download(applicationContext, release) { progress ->
                 setProgressAsync(workDataOf(KEY_PROGRESS to progress))
             }
-            AppUpdateNotifier(applicationContext).promptReadyToInstall(release)
+            // A notification failure must not invalidate an APK that already passed verification.
+            runCatching { AppUpdateNotifier(applicationContext).promptReadyToInstall(release) }
+                .onFailure { android.util.Log.w("AlertaEcOTA", "No se pudo mostrar el aviso", it) }
             Result.success(
                 workDataOf(
                     KEY_APK_PATH to apk.absolutePath,
                     KEY_VERSION to release.version,
                     KEY_INFO to release.info,
                     KEY_VERSION_CODE to (release.versionCode ?: 0),
+                    KEY_SHA256 to asset.sha256,
+                    KEY_BYTES to asset.bytes,
                 )
             )
         } catch (error: java.io.IOException) {
@@ -68,11 +72,11 @@ class AppUpdateDownloadWorker @AssistedInject constructor(
         private const val KEY_PROFILE = "profile"
         private const val KEY_FILE_NAME = "file_name"
         private const val KEY_URL = "url"
-        private const val KEY_SHA256 = "sha256"
-        private const val KEY_BYTES = "bytes"
-        private const val KEY_VERSION = "version"
-        private const val KEY_INFO = "info"
-        private const val KEY_VERSION_CODE = "version_code"
+        internal const val KEY_SHA256 = "sha256"
+        internal const val KEY_BYTES = "bytes"
+        internal const val KEY_VERSION = "version"
+        internal const val KEY_INFO = "info"
+        internal const val KEY_VERSION_CODE = "version_code"
         private const val KEY_MIN_VERSION_CODE = "min_version_code"
         private const val KEY_CERTIFICATE = "certificate"
         const val UNIQUE_NAME = "alertaec-ota-download"

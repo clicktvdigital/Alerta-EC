@@ -12,6 +12,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
@@ -34,6 +37,7 @@ import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
 import org.breezyweather.ui.common.widgets.NeonButton
 import org.breezyweather.alertaec.community.AlertaEcCommunity
+import org.breezyweather.alertaec.community.CommunityReportLocationPolicy
 import org.breezyweather.alertaec.AlertaEcRainRisk
 import org.breezyweather.alertaec.AlertaEcHomeCondition
 import androidx.compose.runtime.setValue
@@ -164,8 +168,9 @@ class RainNowViewHolder(
             it.precipitation?.total?.inMillimeters?.takeIf { mm -> mm.isFinite() && mm >= 0.0 }
         }.takeIf { it.isNotEmpty() }?.sum()
         val firstWet = weather.minutelyForecast
-            .filter { it.date >= now && it.date < Date(now.time + 60 * 60 * 1000L) }
-            .firstOrNull { (it.precipitationIntensity?.inMillimeters ?: 0.0) > 0.0 }
+            .filter { it.endingDate > now && it.date < Date(now.time + 60 * 60 * 1000L) }
+            .filter { it.precipitationIntensity?.inMillimeters?.let { mm -> mm.isFinite() && mm > 0.0 } == true }
+            .minByOrNull { it.date }
         return AlertaEcRainRisk.Inputs(
             probabilityPercent = probability,
             forecastMm3h = amount,
@@ -212,43 +217,62 @@ class RainNowViewHolder(
     @Composable
     private fun RainNowCard(context: Context, location: Location, forecastLine: String) {
         val baseInputs = androidx.compose.runtime.remember(location) { forecastInputs(location) }
-        val ecuador by produceState(initialValue = EcuadorData(), location.latitude, location.longitude) {
-            if (!InamhiPointForecast.covers(location.latitude, location.longitude)) return@produceState
-            val es = Locale.forLanguageTag("es-EC")
-            val gauges = runCatching { QuitoRainGauges.nearby(location.latitude, location.longitude, limit = 3) }
-                .getOrDefault(emptyList())
-            val nearestFresh = gauges.firstOrNull { it.precipitationMm != null && it.connected }
-            val inamhi = runCatching { InamhiPointForecast.at(location.latitude, location.longitude) }.getOrNull()
-            // Community reports of rain / flooding nearby in the last 3 h (only when Supabase is configured).
-            val reports = if (AlertaEcCommunity.isConfigured) {
-                (AlertaEcCommunity.recentReports(location.latitude, location.longitude, hours = 3)
-                    as? AlertaEcCommunity.Result.Ok)?.value
-                    ?.count { it.category != "Error de aplicación" } ?: 0
-            } else {
-                0
+        // Reset remembered producer state immediately when changing location, including out of coverage.
+        val ecuador by key(location.formattedId, location.latitude, location.longitude) {
+            produceState(initialValue = EcuadorData()) {
+                if (!InamhiPointForecast.covers(location.latitude, location.longitude)) return@produceState
+                val es = Locale.forLanguageTag("es-EC")
+                val gauges = try {
+                    QuitoRainGauges.nearby(location.latitude, location.longitude, limit = 3)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    emptyList()
+                }
+                val nearestFresh = gauges.firstOrNull {
+                    it.connected && it.precipitationMm?.let { mm -> mm.isFinite() && mm >= 0.0 } == true
+                }
+                val inamhi = try {
+                    InamhiPointForecast.at(location.latitude, location.longitude)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+                // National sample is filtered locally; no automatic community query transmits our coordinates.
+                val reports = if (AlertaEcCommunity.isConfigured) {
+                    val sample = (AlertaEcCommunity.recentReports(null, null, hours = 3)
+                        as? AlertaEcCommunity.Result.Ok)?.value.orEmpty()
+                    AlertaEcRainRisk.countRainReports(sample.filter {
+                        CommunityReportLocationPolicy.isNearby(location.latitude, location.longitude, it.latitude, it.longitude)
+                    }.map { it.category })
+                } else 0
+                ensureActive()
+                value = EcuadorData(
+                    lines = listOfNotNull(
+                        if (gauges.isEmpty()) {
+                            "Estaciones cercanas: no hay mediciones disponibles para este punto."
+                        } else {
+                            "Estaciones cercanas (la estación no representa automáticamente tu domicilio):\n" +
+                                gauges.joinToString("\n") { gauge ->
+                                    val distance = String.format(es, "%.1f km", gauge.distanceKm)
+                                    val validMm = gauge.precipitationMm?.takeIf { it.isFinite() && it >= 0.0 }
+                                    val value = validMm?.let { String.format(es, "%.1f mm / 2 h", it) } ?: "sin dato"
+                                    val time = gauge.retrievedAtMillis?.let {
+                                        SimpleDateFormat("HH:mm", es).apply { timeZone = location.timeZone }.format(Date(it))
+                                    } ?: "sin hora"
+                                    val status = if (gauge.connected && validMm != null) "conectada" else "sin medición"
+                                    "• EPMAPS ${gauge.station.code} ${gauge.station.name}: $value · $distance · consulta $time · $status · pluviómetro"
+                                }
+                        },
+                        inamhi?.precipitation3hMm?.let { String.format(es, "INAMHI WRF: %.1f mm en 3 h", it) },
+                        if (reports > 0) "Reportes cercanos de lluvia/inundación: $reports (muestra nacional limitada)" else null,
+                    ),
+                    measuredMm = nearestFresh?.precipitationMm,
+                    inamhiMm = inamhi?.precipitation3hMm,
+                    reports = reports,
+                )
             }
-            value = EcuadorData(
-                lines = listOfNotNull(
-                    if (gauges.isEmpty()) {
-                        "Estaciones cercanas: no hay mediciones disponibles para este punto."
-                    } else {
-                        "Estaciones cercanas (la estación no representa automáticamente tu domicilio):\n" +
-                            gauges.joinToString("\n") { gauge ->
-                                val distance = String.format(es, "%.1f km", gauge.distanceKm)
-                                val value = gauge.precipitationMm?.let { String.format(es, "%.1f mm / 2 h", it) } ?: "sin dato"
-                                val time = gauge.retrievedAtMillis?.let {
-                                    SimpleDateFormat("HH:mm", es).apply { timeZone = location.timeZone }.format(Date(it))
-                                } ?: "sin hora"
-                                val status = if (gauge.connected && gauge.precipitationMm != null) "conectada" else "sin medición"
-                                "• EPMAPS ${gauge.station.code} ${gauge.station.name}: $value · $distance · $time · $status · pluviómetro"
-                            }
-                    },
-                    inamhi?.precipitation3hMm?.let { String.format(es, "INAMHI WRF: %.1f mm en 3 h", it) },
-                ),
-                measuredMm = nearestFresh?.precipitationMm,
-                inamhiMm = inamhi?.precipitation3hMm,
-                reports = reports,
-            )
         }
         val ecuadorLines = ecuador.lines
         val risk = AlertaEcRainRisk.evaluate(

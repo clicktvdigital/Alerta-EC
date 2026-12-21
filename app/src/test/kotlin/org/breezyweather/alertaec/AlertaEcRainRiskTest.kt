@@ -15,6 +15,23 @@ class AlertaEcRainRiskTest {
     }
 
     @Test
+    fun zeroForecastIsValidEvidenceAndHasAnExplanation() {
+        val result = AlertaEcRainRisk.evaluate(AlertaEcRainRisk.Inputs(forecastMm3h = 0.0))
+        assertEquals(AlertaEcRainRisk.Level.CALM, result.level)
+        assertEquals(0, result.score)
+        assertTrue(result.reasons.any { it.contains("Pronóstico:") && it.contains("mm en 3 h") })
+        assertFalse(result.reasons.any { it.contains("Sin datos suficientes") })
+    }
+
+    @Test
+    fun reportsCountOnlyRainAndFlooding() {
+        assertEquals(2, AlertaEcRainRisk.countRainReports(
+            listOf("Lluvia intensa", "Inundación", "Rayos", "Deslizamiento", "Otro fenómeno", "Error de aplicación")
+        ))
+        assertEquals(0, AlertaEcRainRisk.countRainReports(listOf("Otro fenómeno", "Rayos")))
+    }
+
+    @Test
     fun allSourcesAtMaximumIsDangerCappedAt100() {
         val result = AlertaEcRainRisk.evaluate(
             AlertaEcRainRisk.Inputs(

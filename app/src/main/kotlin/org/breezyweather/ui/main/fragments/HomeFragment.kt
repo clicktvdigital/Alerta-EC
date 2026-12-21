@@ -44,6 +44,8 @@ import androidx.recyclerview.widget.RecyclerView
 import breezyweather.domain.location.model.Location
 import kotlinx.coroutines.launch
 import org.breezyweather.background.updater.AppUpdateDownloadWorker
+import org.breezyweather.background.updater.OtaWorkSelection
+import kotlinx.coroutines.flow.combine
 import org.breezyweather.background.updater.AppUpdateInstaller
 import org.breezyweather.background.updater.model.Release
 import org.breezyweather.common.extensions.workManager
@@ -173,6 +175,7 @@ class HomeFragment : MainModuleFragment() {
         super.onDestroyView()
         appUpdateDialog?.dismiss()
         appUpdateDialog = null
+        lastUpdatePrompt = null
         adapter = null
         binding.recyclerView.clearOnScrollListeners()
         scrollListener = null
@@ -414,47 +417,40 @@ class HomeFragment : MainModuleFragment() {
             }
         }
 
-        // Las actualizaciones se presentan en Home: el usuario decide cuándo descargar.
+        // One observer arbitrates release notices and downloads: historical WorkInfo cannot cover active progress.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.pendingAppUpdate.collect { release ->
-                    if (release != null) showAppUpdateAvailable(release)
-                }
-            }
-        }
-
-        // Si la descarga terminó mientras ALERTA EC estaba en segundo plano, al volver a Home
-        // se ofrece instalar la APK ya verificada sin volver a descargarla.
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                requireContext().workManager
-                    .getWorkInfosForUniqueWorkFlow(AppUpdateDownloadWorker.UNIQUE_NAME)
-                    .collect { workInfos ->
-                        val work = workInfos.firstOrNull() ?: return@collect
-                        when (work.state) {
-                            WorkInfo.State.RUNNING, WorkInfo.State.ENQUEUED -> {
-                                val progress = work.progress.getInt(AppUpdateDownloadWorker.KEY_PROGRESS, -1)
-                                showAppUpdateDownloading(progress)
-                            }
-                            WorkInfo.State.SUCCEEDED -> {
-                                val apkPath = work.outputData.getString(AppUpdateDownloadWorker.KEY_APK_PATH)
-                                val version = work.outputData.getString("version").orEmpty()
-                                val versionCode = work.outputData.getInt("version_code", 0)
-                                if (!apkPath.isNullOrBlank() && version.isNotBlank() &&
-                                    versionCode > org.breezyweather.BuildConfig.VERSION_CODE
-                                ) {
-                                    showAppUpdateReadyToInstall(version, apkPath)
-                                }
-                            }
-                            WorkInfo.State.FAILED -> {
-                                val error = work.outputData.getString("error")
-                                if (!error.isNullOrBlank()) {
-                                    android.widget.Toast.makeText(requireContext(), error, android.widget.Toast.LENGTH_LONG).show()
-                                }
-                            }
-                            else -> Unit
+                val host = requireContext()
+                var observedActiveId: java.util.UUID? = null
+                val workFlow = host.workManager.getWorkInfosForUniqueWorkFlow(AppUpdateDownloadWorker.UNIQUE_NAME)
+                combine(viewModel.pendingAppUpdate, workFlow) { release, workInfos ->
+                    release to OtaWorkSelection.select(host, workInfos)
+                }.collect { (release, work) ->
+                    val ready = OtaWorkSelection.ready(host, work)
+                    if (OtaWorkSelection.isActive(work) && work != null) {
+                        observedActiveId = work.id
+                        if (release != null) viewModel.dismissPendingAppUpdate()
+                        showAppUpdateDownloading(work.progress.getInt(AppUpdateDownloadWorker.KEY_PROGRESS, -1))
+                    } else if (ready != null && ((release?.versionCode ?: 0) < ready.versionCode ||
+                            (release?.versionCode == ready.versionCode && release?.getDownloadAsset()?.sha256 == ready.sha256))) {
+                        observedActiveId = null
+                        showAppUpdateReadyToInstall(ready)
+                    } else {
+                        if (lastUpdatePrompt?.startsWith("downloading") == true ||
+                            lastUpdatePrompt?.startsWith("ready:") == true) {
+                            appUpdateDialog?.dismiss()
+                            lastUpdatePrompt = null
                         }
+                        if (work?.state == WorkInfo.State.FAILED && observedActiveId == work.id) {
+                            val error = work.outputData.getString(AppUpdateDownloadWorker.KEY_ERROR)
+                            if (!error.isNullOrBlank()) {
+                                android.widget.Toast.makeText(host, error, android.widget.Toast.LENGTH_LONG).show()
+                            }
+                        }
+                        observedActiveId = null
+                        if (release != null) showAppUpdateAvailable(release)
                     }
+                }
             }
         }
 
@@ -493,7 +489,6 @@ class HomeFragment : MainModuleFragment() {
                 try {
                     AppUpdateDownloadWorker.enqueue(requireContext(), release)
                     lastUpdatePrompt = "downloading:${release.version}"
-                    viewModel.dismissPendingAppUpdate()
                     showAppUpdateDownloading(-1)
                 } catch (error: Exception) {
                     android.widget.Toast.makeText(
@@ -534,9 +529,10 @@ class HomeFragment : MainModuleFragment() {
         appUpdateDialog?.show()
     }
 
-    private fun showAppUpdateReadyToInstall(version: String, apkPath: String) {
+    private fun showAppUpdateReadyToInstall(ready: OtaWorkSelection.Ready) {
         if (!isAdded || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
-        val key = "ready:$version"
+        val version = ready.version
+        val key = "ready:${ready.versionCode}:${ready.sha256}"
         if (lastUpdatePrompt == key && appUpdateDialog?.isShowing == true) return
         appUpdateDialog?.dismiss()
         lastUpdatePrompt = key
@@ -544,8 +540,8 @@ class HomeFragment : MainModuleFragment() {
             .setTitle("Actualización lista para instalar")
             .setMessage("ALERTA EC se descargó y verificó correctamente.\n\nVersión actual: ${org.breezyweather.BuildConfig.VERSION_NAME}\nNueva versión: $version\n\nAndroid solicitará confirmar la instalación.")
             .setPositiveButton("Instalar actualización") { _, _ ->
-                val apk = java.io.File(apkPath)
-                if (!apk.isFile || apk.length() == 0L) {
+                val apk = ready.file
+                if (!OtaWorkSelection.stillValid(requireContext(), ready)) {
                     lastUpdatePrompt = null
                     android.widget.Toast.makeText(requireContext(), "La APK descargada ya no está disponible. Busca actualizaciones nuevamente.", android.widget.Toast.LENGTH_LONG).show()
                 } else if (!appUpdateInstaller.canInstallPackages(requireContext())) {

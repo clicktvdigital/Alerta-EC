@@ -62,11 +62,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.work.WorkInfo
 import kotlinx.coroutines.launch
-import java.io.File
 import org.breezyweather.BreezyWeather
 import org.breezyweather.BuildConfig
 import org.breezyweather.R
 import org.breezyweather.background.updater.interactor.GetApplicationRelease
+import org.breezyweather.background.updater.OtaWorkSelection
+import org.breezyweather.background.updater.AppUpdateDownloadWorker
 import org.breezyweather.background.updater.model.Release
 import org.breezyweather.common.extensions.currentLocale
 import org.breezyweather.common.extensions.plus
@@ -105,7 +106,7 @@ internal fun AboutScreen(
     val scope = rememberCoroutineScope()
     val isCheckingUpdates = remember { mutableStateOf(false) }
     val pendingUpdate = remember { mutableStateOf<GetApplicationRelease.Result.NewUpdate?>(null) }
-    val downloadedApk = rememberSaveable { mutableStateOf<String?>(null) }
+    val observedActiveWork = remember { mutableStateOf<java.util.UUID?>(null) }
 
     val context = LocalContext.current
     val activity = LocalActivity.current
@@ -113,36 +114,35 @@ internal fun AboutScreen(
     val downloadWorkInfo = produceState<WorkInfo?>(initialValue = null) {
         aboutViewModel.downloadState(context).collect { value = it }
     }.value
-    val downloadInProgress = downloadWorkInfo?.state == WorkInfo.State.ENQUEUED ||
-        downloadWorkInfo?.state == WorkInfo.State.RUNNING
+    val downloadInProgress = OtaWorkSelection.isActive(downloadWorkInfo)
+    val readyDownload = OtaWorkSelection.ready(context, downloadWorkInfo)
+    val downloadedApk = readyDownload?.takeIf { ready ->
+        val candidate = pendingUpdate.value?.release
+        candidate?.versionCode == ready.versionCode &&
+            (candidate?.getDownloadAsset()?.sha256?.let { it == ready.sha256 } ?: true)
+    }
 
-    LaunchedEffect(downloadWorkInfo?.state) {
-        when (downloadWorkInfo?.state) {
-            WorkInfo.State.SUCCEEDED -> {
-                val output = downloadWorkInfo?.outputData
-                downloadedApk.value = output?.getString("apk_path")
-                val downloadedVersion = output?.getString("version").orEmpty()
-                if (downloadedVersion.isNotBlank() && downloadedApk.value != null) {
-                    val notes = output?.getString("info").orEmpty()
-                    val versionCode = output?.getInt("version_code", 0)?.takeIf { it > 0 }
-                    pendingUpdate.value = GetApplicationRelease.Result.NewUpdate(
-                        Release(
-                            downloadedVersion,
-                            notes,
-                            "",
-                            emptyList(),
-                            versionCode
-                        )
-                    )
-                }
+    LaunchedEffect(downloadWorkInfo?.id, downloadWorkInfo?.state) {
+        if (downloadInProgress) {
+            observedActiveWork.value = downloadWorkInfo?.id
+        } else if (readyDownload != null) {
+            observedActiveWork.value = null
+            val candidate = pendingUpdate.value?.release
+            if ((candidate?.versionCode ?: 0) < readyDownload.versionCode ||
+                (candidate?.versionCode == readyDownload.versionCode &&
+                    (candidate?.getDownloadAsset()?.sha256?.let { it == readyDownload.sha256 } ?: true))) {
+                pendingUpdate.value = GetApplicationRelease.Result.NewUpdate(
+                    Release(readyDownload.version, readyDownload.info, "", emptyList(), readyDownload.versionCode)
+                )
             }
-            WorkInfo.State.FAILED -> {
+        } else {
+            if (downloadWorkInfo?.state == WorkInfo.State.FAILED && observedActiveWork.value == downloadWorkInfo.id) {
                 SnackbarHelper.showSnackbar(
-                    downloadWorkInfo?.outputData?.getString("error")
+                    downloadWorkInfo.outputData.getString(AppUpdateDownloadWorker.KEY_ERROR)
                         ?: "No se pudo verificar la actualización"
                 )
             }
-            else -> Unit
+            observedActiveWork.value = null
         }
     }
 
@@ -478,12 +478,13 @@ internal fun AboutScreen(
                             Spacer(modifier = Modifier.height(8.dp))
                             Text("Tamaño de descarga: ${bytes / 1024 / 1024} MB")
                         }
-                        downloadWorkInfo?.progress?.getInt("progress", -1)?.takeIf { it >= 0 }?.let { progress ->
+                        downloadWorkInfo?.progress?.getInt(AppUpdateDownloadWorker.KEY_PROGRESS, -1)
+                            ?.takeIf { downloadInProgress && it >= 0 }?.let { progress ->
                             Spacer(modifier = Modifier.height(12.dp))
                             CircularProgressIndicator()
                             Text("Descargando: $progress%")
                         }
-                        downloadedApk.value?.let {
+                        downloadedApk?.let {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text("APK verificada: SHA-256, firma, package, versionCode y ABI")
                         }
@@ -495,23 +496,28 @@ internal fun AboutScreen(
                         onClick = {
                             scope.launch {
                                 try {
-                                    if (downloadedApk.value != null) {
-                                        val path = downloadedApk.value!!
-                                        val apk = File(path)
-                                        if (!aboutViewModel.canInstallUpdates(context)) {
+                                    if (downloadedApk != null) {
+                                        val apk = downloadedApk.file
+                                        if (!OtaWorkSelection.stillValid(context, downloadedApk)) {
+                                            pendingUpdate.value = null
+                                            SnackbarHelper.showSnackbar("La APK ya no está disponible. Busca actualizaciones nuevamente.")
+                                        } else if (!aboutViewModel.canInstallUpdates(context)) {
                                             context.startActivity(aboutViewModel.unknownSourcesSettingsIntent(context))
                                         } else {
                                             context.startActivity(aboutViewModel.installIntent(context, apk))
                                         }
-                                    } else {
+                                    } else if (update.release.getDownloadAsset() != null) {
                                         aboutViewModel.enqueueDownload(context, update.release)
+                                    } else {
+                                        pendingUpdate.value = null
+                                        SnackbarHelper.showSnackbar("Busca actualizaciones nuevamente para descargar la APK.")
                                     }
                                 } catch (error: Exception) {
                                     SnackbarHelper.showSnackbar(error.message ?: "No se pudo preparar la actualización")
                                 }
                             }
                         }
-                    ) { Text(when { downloadInProgress -> "Descargando actualización..."; downloadedApk.value == null -> "Descargar y actualizar"; else -> "Instalar actualización" }) }
+                    ) { Text(when { downloadInProgress -> "Descargando actualización..."; downloadedApk == null -> "Descargar y actualizar"; else -> "Instalar actualización" }) }
                 },
                 dismissButton = {
                     TextButton(
@@ -519,7 +525,6 @@ internal fun AboutScreen(
                             if (downloadInProgress) {
                                 aboutViewModel.cancelDownload(context)
                             } else {
-                                downloadedApk.value = null
                                 pendingUpdate.value = null
                             }
                         }
