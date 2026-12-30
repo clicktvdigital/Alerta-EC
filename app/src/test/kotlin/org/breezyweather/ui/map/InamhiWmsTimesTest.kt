@@ -130,6 +130,19 @@ class InamhiWmsTimesTest {
     }
 
     @Test
+    fun animationDoesNotSelectFramesOutsideTheLayerHorizon() {
+        val layer = InamhiLayers.HUMIDITY_1H
+        val withinHorizon = now.plusSeconds(2 * 3600L)
+        val outsideHorizon = now.plusSeconds(3 * 3600L)
+        val times = listOf(now, now.plusSeconds(3600L), outsideHorizon)
+
+        assertEquals(now, InamhiWmsTimes.selectFrame(layer, times, now, 2))
+        assertTrue(
+            InamhiWmsTimes.selectFrame(layer, times, now, 1)!! <= withinHorizon
+        )
+    }
+
+    @Test
     fun slowProbeCannotApplyExpiredDateOrTransferEvidenceToAnotherDate() {
         val layer = InamhiLayers.PRECIPITATION_3H
         val next = now.plusSeconds(3600)

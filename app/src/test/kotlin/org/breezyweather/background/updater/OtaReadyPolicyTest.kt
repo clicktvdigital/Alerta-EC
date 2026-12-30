@@ -24,6 +24,19 @@ class OtaReadyPolicyTest {
         assertNull(OtaReadyPolicy.verifiedFile(cache, legacy.path, sha, 3, 142, 141))
     }
 
+    @Test
+    fun rejectsMalformedManifestIdentityBeforeUsingAReadyFile() {
+        val sha = "a".repeat(64)
+        val updates = File(cache, "updates").apply { mkdirs() }
+        val file = File(updates, OtaDownloadResumePolicy.partialFileName(sha).removeSuffix(".part"))
+            .apply { writeBytes(byteArrayOf(1, 2, 3)) }
+
+        assertNull(OtaReadyPolicy.verifiedFile(cache, file.path, "a".repeat(63), 3, 142, 141))
+        assertNull(OtaReadyPolicy.verifiedFile(cache, file.path, "g".repeat(64), 3, 142, 141))
+        assertNull(OtaReadyPolicy.verifiedFile(cache, file.path, sha, 0, 142, 141))
+        assertNull(OtaReadyPolicy.verifiedFile(cache, file.path, sha, 3, 141, 141))
+    }
+
     private data class Work(val name: String, val active: Boolean = false, val version: Int? = null, val failed: Boolean = false)
 
     private fun select(vararg works: Work) =

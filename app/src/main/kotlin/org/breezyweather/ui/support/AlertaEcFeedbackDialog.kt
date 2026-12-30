@@ -138,12 +138,11 @@ class AlertaEcFeedbackDialog : DialogFragment() {
     private fun launchAttachmentAction(message: String, action: () -> Unit) {
         try {
             action()
-        } catch (_: ActivityNotFoundException) {
+        } catch (error: Throwable) {
+            val fallback = ReportAttachmentPolicy.attachmentActionFailureMessage(error, message)
+                ?: throw error
             clearPendingCapture()
-            showMessage(message)
-        } catch (_: SecurityException) {
-            clearPendingCapture()
-            showMessage("No se dispone de permiso para abrir esta función")
+            showMessage(fallback)
         }
     }
 

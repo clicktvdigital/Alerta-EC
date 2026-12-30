@@ -32,6 +32,10 @@ PROFILES = [
      "Para TV Box Android 720p y equipos con poca memoria (armeabi-v7a)."),
 ]
 
+# El contrato OTA no permite publicar un manifiesto sin mínimo explícito. 135 es
+# la primera versión instalada de producción que este canal debe poder actualizar.
+MIN_SUPPORTED_VERSION_CODE = 135
+
 def clean_version(value: object) -> str:
     text = "" if value is None else str(value).strip()
     text = text.removeprefix("v")
@@ -190,7 +194,7 @@ def main() -> None:
         "version_code": version_code,
         "commit": commit,
         "release_notes": notes,
-        "min_version_code": None,
+        "min_version_code": MIN_SUPPORTED_VERSION_CODE,
         "certificate_sha256": "06badd26afa4dfe2653209d6d4e9431ef4cffbd535c9d55297aa24f8df7a125e",
         "perfiles": [],
     }

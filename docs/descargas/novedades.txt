@@ -1,3 +1,6 @@
+Estados meteorológicos separados: lluvia observada, pronóstico preventivo y ausencia de mediciones; el pronóstico no se presenta como lluvia actual.
+OTA endurecida: progreso inválido no se muestra como porcentaje y el manifiesto exige mínimo de compatibilidad, ABI, certificado, tamaño y SHA-256 verificables.
+Animación INAMHI limitada al horizonte válido y adjuntos de reportes rechazados si su tamaño es desconocido, vacío o excede 50 MiB.
 Control remoto probado en Android TV: ABAJO entra desde la barra superior y recorre todas las opciones de Configuración y Acerca de.
 Control remoto completo en Configuración y Acerca de, con foco neón en Smart TV y TV Box.
 Un solo sonido por fenómeno, tono propio para la niebla y voz cuando va a llover pronto.

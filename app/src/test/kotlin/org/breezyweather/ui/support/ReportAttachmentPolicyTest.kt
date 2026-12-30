@@ -14,4 +14,28 @@ class ReportAttachmentPolicyTest {
         assertFalse(ReportAttachmentPolicy.hasValidSize(-1L))
         assertFalse(ReportAttachmentPolicy.hasValidSize(null))
     }
+
+    @Test
+    fun launcherStateFailureUsesRecoverableFallback() {
+        assertEquals(
+            "La función no está disponible ahora. Vuelve a intentarlo.",
+            ReportAttachmentPolicy.attachmentActionFailureMessage(
+                IllegalStateException("fragment is not resumed"),
+                "No hay selector de archivos disponible en este dispositivo"
+            )
+        )
+        assertEquals(
+            "No se dispone de permiso para abrir esta función",
+            ReportAttachmentPolicy.attachmentActionFailureMessage(
+                SecurityException("permission denied"),
+                "No hay cámara disponible en este dispositivo"
+            )
+        )
+        assertNull(
+            ReportAttachmentPolicy.attachmentActionFailureMessage(
+                IllegalArgumentException("unexpected"),
+                "No hay selector de archivos disponible en este dispositivo"
+            )
+        )
+    }
 }

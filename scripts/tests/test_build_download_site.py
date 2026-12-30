@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from build_download_site import clean_commit, clean_version, validate_build_metadata
+from build_download_site import MIN_SUPPORTED_VERSION_CODE, clean_commit, clean_version, validate_build_metadata
 
 
 class BuildDownloadSiteMetadataTests(unittest.TestCase):
@@ -31,6 +31,9 @@ class BuildDownloadSiteMetadataTests(unittest.TestCase):
         for value in ("", None, "0", "-1", "140.0", "abc"):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 validate_build_metadata("0.1.38", "a" * 40, value)
+
+    def test_declares_a_positive_minimum_version_code_for_ota(self):
+        self.assertEqual(MIN_SUPPORTED_VERSION_CODE, 135)
 
 
 if __name__ == "__main__":

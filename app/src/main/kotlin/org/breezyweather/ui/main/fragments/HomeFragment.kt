@@ -45,6 +45,7 @@ import breezyweather.domain.location.model.Location
 import kotlinx.coroutines.launch
 import org.breezyweather.background.updater.AppUpdateDownloadWorker
 import org.breezyweather.background.updater.OtaWorkSelection
+import org.breezyweather.background.updater.OtaProgressPolicy
 import kotlinx.coroutines.flow.combine
 import org.breezyweather.background.updater.AppUpdateInstaller
 import org.breezyweather.background.updater.model.Release
@@ -430,7 +431,8 @@ class HomeFragment : MainModuleFragment() {
                     if (OtaWorkSelection.isActive(work) && work != null) {
                         observedActiveId = work.id
                         if (release != null) viewModel.dismissPendingAppUpdate()
-                        showAppUpdateDownloading(work.progress.getInt(AppUpdateDownloadWorker.KEY_PROGRESS, -1))
+                        val rawProgress = work.progress.getInt(AppUpdateDownloadWorker.KEY_PROGRESS, -1)
+                        showAppUpdateDownloading(OtaProgressPolicy.displayPercentage(rawProgress) ?: -1)
                     } else if (ready != null && ((release?.versionCode ?: 0) < ready.versionCode ||
                             (release?.versionCode == ready.versionCode && release?.getDownloadAsset()?.sha256 == ready.sha256))) {
                         observedActiveId = null
