@@ -2345,3 +2345,37 @@ Esto mantiene independiente el CI principal del Automator, pero cada uno cancela
 - Estado: creación y publicación en la rama testing completadas. Pendiente únicamente verificar lectura de skills por el runtime/agentes en el próximo ciclo de trabajo; no confundir esa prueba con la creación de archivos, que ya está completada.
 - Método técnico que evita repetir el error: para crear varias rutas nuevas, crear cada blob, crear un tree basado en el tree actual, crear commit con el head como padre y actualizar la rama usando expected_sha. No usar create_file para nuevas rutas cuando el conector devuelva el error sha wasn't supplied.
 - El skill coordinador debe invocar estas especialidades y entregar la cadena completa: reconocimiento → arquitectura/diseño → backend → comparación → pruebas → build → deploy → marca/lanzamiento → priorización.
+
+## CONTINUIDAD ACTUAL — 2026-12-30 — OTA v0.1.40
+
+### Estado confirmado
+
+- Raíz verificada: `/data/data/com.termux/files/home/Alerta-EC`; permisos de edición disponibles.
+- Rama de trabajo: `testing`; HEAD local y remoto: `a521225ec`.
+- Se conservaron los cambios locales no versionados de `instaladores/`; no se eliminaron ni modificaron.
+- `versionName`/`versionCode`: `0.1.40` / `142`; `applicationId`: `com.clicktvdigital.alertaec`; ABIs: `armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`.
+- Se incorporaron desde `alerta-ec` cuatro correcciones OTA de seguridad/publicación en `testing`: token acotado, verificación de CI, preparación de SDK y prerelease OTA gated.
+
+### Cambios validados
+
+- La meteorología distingue lluvia observada, estimación/pronóstico preventivo y ausencia de medición.
+- La animación WMS de INAMHI respeta el horizonte específico de cada capa.
+- El progreso OTA inválido no se muestra como avance válido; el manifiesto verifica identidad, versión, certificado, ABI, hashes y tamaños.
+- Los adjuntos de reportes manejan fallos recuperables de lanzamiento.
+- El Automator obtiene la versión desde Gradle, sin valores hardcodeados.
+
+### Evidencia
+
+- Commit `c1f5623fd`: CI `52756856619` PASS; Android Release Automator job `163293903861` PASS, con APK firmado, identidad, certificado, smoke ADB/UIAutomator y artefactos.
+- El pipeline del HEAD `a521225ec` es `52761057165` y estaba en ejecución al cierre de esta actualización.
+- Pruebas locales: Python 10/10; `validate_alerta_ec.py` OK; fase estática 47/47; `git diff --check` OK.
+- `./gradlew` local está bloqueado por ausencia de Android SDK; la compilación Android se delega a GitHub Actions.
+- ADB físico: `192.168.100.166:5555` y `192.168.100.11:5555` no están disponibles. Estado `BLOCKED`; no se instalaron APK ni se cambiaron dispositivos.
+
+### Puerta pendiente exacta
+
+1. Esperar el resultado final de `52761057165` y conservar sus artefactos si pasa.
+2. Conectar los dos dispositivos autorizados y ejecutar pruebas físicas separadas de móvil y TV/TV Box: foco, animaciones, sonidos, notificaciones, ubicación, mapas, tarjetas de riesgo y OTA.
+3. Solo con esas evidencias PASS, promover `testing` a `alerta-ec`, crear el tag `v0.1.40`, validar firma/ABI/SHA/manifiesto, publicar GitHub Release y comprobar Pages/`version.json`, detección e instalación desde un dispositivo.
+
+No se ha publicado todavía la OTA estable `v0.1.40`.
