@@ -58,12 +58,11 @@ class AppUpdateChecker @Inject constructor(
                 )
             )
 
-            when (result) {
-                is GetApplicationRelease.Result.NewUpdate -> AppUpdateNotifier(context).promptUpdate(result.release)
-                else -> {}
+            AppUpdateNotificationPolicy.preserveResult(result) {
+                if (result is GetApplicationRelease.Result.NewUpdate) {
+                    AppUpdateNotifier(context).promptUpdate(result.release)
+                }
             }
-
-            result
         }
     }
 }

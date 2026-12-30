@@ -1,3 +1,5 @@
+El aviso de actualización ya no bloquea la OTA si Android rechaza la notificación: el banner y el diálogo de instalación siguen apareciendo dentro de ALERTA EC.
+
 Acerca de consulta automáticamente la OTA al entrar: muestra descargar/instalar cuando hay una versión nueva y conserva las mejoras de la versión actual cuando ya estás actualizado.
 
 Estados meteorológicos separados: lluvia observada, pronóstico preventivo y ausencia de mediciones; el pronóstico no se presenta como lluvia actual.

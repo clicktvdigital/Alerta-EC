@@ -4,6 +4,7 @@ import breezyweather.domain.weather.reference.WeatherCode
 import io.kotest.matchers.shouldBe
 import org.breezyweather.background.updater.interactor.GetApplicationRelease
 import org.breezyweather.background.updater.model.Release
+import org.breezyweather.background.updater.AppUpdateNotificationPolicy
 import org.junit.jupiter.api.Test
 
 class AlertaEcAudibleGateTest {
@@ -54,5 +55,14 @@ class AlertaEcAudibleGateTest {
 
         result.release.version shouldBe "0.1.40"
         result.release.info shouldBe "• Mejoras de actualización OTA"
+    }
+
+    @Test
+    fun notificationFailureDoesNotDiscardNewUpdateResult() {
+        val result = AppUpdateNotificationPolicy.preserveResult("new-update") {
+            error("notification permission denied")
+        }
+
+        result shouldBe "new-update"
     }
 }
