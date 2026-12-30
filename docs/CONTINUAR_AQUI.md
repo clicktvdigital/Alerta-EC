@@ -2376,6 +2376,13 @@ Esto mantiene independiente el CI principal del Automator, pero cada uno cancela
 
 1. Esperar el resultado final de `52761057165` y conservar sus artefactos si pasa.
 2. Conectar los dos dispositivos autorizados y ejecutar pruebas físicas separadas de móvil y TV/TV Box: foco, animaciones, sonidos, notificaciones, ubicación, mapas, tarjetas de riesgo y OTA.
-3. Solo con esas evidencias PASS, promover `testing` a `alerta-ec`, crear el tag `v0.1.40`, validar firma/ABI/SHA/manifiesto, publicar GitHub Release y comprobar Pages/`version.json`, detección e instalación desde un dispositivo.
+3. Tras autorización explícita de excepción, se promovió `testing` a `alerta-ec`, se creó el tag `v0.1.40` y se publicó la Release estable.
 
-No se ha publicado todavía la OTA estable `v0.1.40`.
+### OTA publicada con excepción autorizada
+
+- Release estable: `v0.1.40`, run `52767717132`, publicada el 2026-12-30.
+- `build-release`: PASS; verificó APK universal, firma, certificado, paquete, `versionName`, `versionCode`, splits ABI y hashes.
+- Assets publicados: APK universal, teléfono `arm64-v8a`, teléfono `armeabi-v7a`, TV FHD `armeabi-v7a`, TV Box `armeabi-v7a`, `SHA256SUMS.txt` y checksum universal.
+- GitHub Pages: run manual `52771800925` PASS; `version.json` público reporta versión `0.1.40`, código `142`, mínimo `135`, commit `c3ad3c11c` y certificado de producción.
+- Verificación externa: `/celular/`, `/celular-v7/`, `/tv/` y `/tvbox/` respondieron HTTP 200; los cuatro APK descargados coincidieron con los bytes y SHA-256 declarados en `version.json`.
+- La detección OTA queda publicada en Pages y la Release permite instalación manual. No se verificó instalación en un dispositivo físico porque ambos equipos seguían ausentes; esa validación permanece `PENDIENTE`, no `PASS`.
