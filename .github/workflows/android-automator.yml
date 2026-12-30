@@ -66,10 +66,12 @@ jobs:
         env:
           EXPECTED_CERT_SHA256: 06badd26afa4dfe2653209d6d4e9431ef4cffbd535c9d55297aa24f8df7a125e
           EXPECTED_PACKAGE: com.clicktvdigital.alertaec
-          EXPECTED_VERSION: "0.1.39"
-          EXPECTED_VERSION_CODE: "141"
         run: |
           set -eu
+          gradle_file=app/build.gradle.kts
+          EXPECTED_VERSION="$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)"/\1/p' "$gradle_file" | head -n 1)"
+          EXPECTED_VERSION_CODE="$(sed -n 's/^[[:space:]]*versionCode = \([0-9][0-9]*\)/\1/p' "$gradle_file" | head -n 1)"
+          test -n "$EXPECTED_VERSION" && test -n "$EXPECTED_VERSION_CODE"
           apk="app/build/outputs/apk/basic/release/app-basic-universal-release.apk"
           test -s "$apk"
           bt="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -type f -name apksigner -perm -u+x | sort -V | tail -n 1)"
