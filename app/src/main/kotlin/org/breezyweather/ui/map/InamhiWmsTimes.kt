@@ -253,7 +253,7 @@ internal object InamhiWmsTimes {
     internal fun selectFrame(layer: String, times: List<Instant>, now: Instant, step: Int): Instant? {
         require(step >= 0)
         if (step == 0) return selectUpcoming(times, now, horizonHoursFor(layer))
-        val limit = now.plusSeconds(48 * 3600L)
+        val limit = now.plusSeconds(horizonHoursFor(layer) * 3600L)
         val upcoming = times.filter { !it.isBefore(now) && !it.isAfter(limit) }.distinct().sorted()
         return if (upcoming.isEmpty()) null else upcoming[step % upcoming.size]
     }
