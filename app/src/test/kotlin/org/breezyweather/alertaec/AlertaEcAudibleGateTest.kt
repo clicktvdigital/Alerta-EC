@@ -3,6 +3,7 @@ package org.breezyweather.alertaec
 import breezyweather.domain.weather.reference.WeatherCode
 import io.kotest.matchers.shouldBe
 import org.breezyweather.background.updater.interactor.GetApplicationRelease
+import org.breezyweather.background.updater.model.Release
 import org.junit.jupiter.api.Test
 
 class AlertaEcAudibleGateTest {
@@ -37,5 +38,21 @@ class AlertaEcAudibleGateTest {
         GetApplicationRelease.isNewer("0.1.24-r5", 126, "v0.1.25", null) shouldBe true
         GetApplicationRelease.isNewer("0.1.24", 126, "v0.1.24", null) shouldBe false
         GetApplicationRelease.isNewer("0.1.9", 109, "0.1.10", null) shouldBe true
+    }
+
+    @Test
+    fun noNewUpdateKeepsCurrentReleaseNotesForAboutScreen() {
+        val release = Release(
+            version = "0.1.40",
+            info = "• Mejoras de actualización OTA",
+            releaseLink = "https://clicktvdigital.github.io/Alerta-EC/",
+            assets = emptyList(),
+            versionCode = 142,
+        )
+
+        val result = GetApplicationRelease.Result.NoNewUpdate(release)
+
+        result.release.version shouldBe "0.1.40"
+        result.release.info shouldBe "• Mejoras de actualización OTA"
     }
 }

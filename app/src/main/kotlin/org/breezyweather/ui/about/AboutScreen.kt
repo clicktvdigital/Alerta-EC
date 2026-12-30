@@ -106,6 +106,7 @@ internal fun AboutScreen(
     val scope = rememberCoroutineScope()
     val isCheckingUpdates = remember { mutableStateOf(false) }
     val pendingUpdate = remember { mutableStateOf<GetApplicationRelease.Result.NewUpdate?>(null) }
+    val currentReleaseNotes = remember { mutableStateOf<Release?>(null) }
     val observedActiveWork = remember { mutableStateOf<java.util.UUID?>(null) }
 
     val context = LocalContext.current
@@ -286,6 +287,7 @@ internal fun AboutScreen(
                                                     }
 
                                                     is GetApplicationRelease.Result.NoNewUpdate -> {
+                                                        currentReleaseNotes.value = result.release.takeIf { it.info.isNotBlank() }
                                                         SnackbarHelper.showSnackbar(
                                                             context.getString(R.string.about_no_new_updates) +
                                                                 " (${BuildConfig.VERSION_NAME}, código ${BuildConfig.VERSION_CODE})"
@@ -531,6 +533,37 @@ internal fun AboutScreen(
                     ) { Text(if (downloadInProgress) "Cancelar descarga" else "Más tarde") }
                 }
             )
+        }
+
+        currentReleaseNotes.value?.let { release ->
+            AlertDialog(
+                onDismissRequest = { currentReleaseNotes.value = null },
+                title = { Text("Novedades de ALERTA EC ${release.version}") },
+                text = { Text(release.info.take(4_000)) },
+                confirmButton = {
+                    TextButton(onClick = { currentReleaseNotes.value = null }) {
+                        Text("Cerrar")
+                    }
+                },
+            )
+        }
+    }
+
+    LaunchedEffect(isUpdateCheckerEnabled) {
+        if (!isUpdateCheckerEnabled || !BreezyWeather.instance.isGitHubUpdateCheckerEnabled) return@LaunchedEffect
+        isCheckingUpdates.value = true
+        try {
+            when (val result = withIOContext { aboutViewModel.checkForUpdate(context, forceCheck = true) }) {
+                is GetApplicationRelease.Result.NewUpdate -> pendingUpdate.value = result
+                is GetApplicationRelease.Result.NoNewUpdate -> {
+                    currentReleaseNotes.value = result.release.takeIf { it.info.isNotBlank() }
+                }
+                else -> Unit
+            }
+        } catch (error: Exception) {
+            android.util.Log.w("AlertaEcUpdater", "No se pudo cargar novedades", error)
+        } finally {
+            isCheckingUpdates.value = false
         }
     }
 }

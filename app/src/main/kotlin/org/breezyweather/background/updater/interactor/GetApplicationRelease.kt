@@ -45,7 +45,15 @@ class GetApplicationRelease @Inject constructor(
 
         // Limit checks to once every day at most
         if (!arguments.forceCheck && now < lastChecked + 1.days.inWholeMilliseconds) {
-            return Result.NoNewUpdate
+            return Result.NoNewUpdate(
+                Release(
+                    version = arguments.versionName,
+                    info = "",
+                    releaseLink = "",
+                    assets = emptyList(),
+                    versionCode = arguments.versionCode,
+                )
+            )
         }
 
         val release = service.latest(arguments.org, arguments.repository)
@@ -61,7 +69,7 @@ class GetApplicationRelease @Inject constructor(
         )
         return when {
             isNewVersion -> Result.NewUpdate(release)
-            else -> Result.NoNewUpdate
+            else -> Result.NoNewUpdate(release)
         }
     }
 
@@ -99,7 +107,7 @@ class GetApplicationRelease @Inject constructor(
 
     sealed interface Result {
         data class NewUpdate(val release: Release) : Result
-        data object NoNewUpdate : Result
+        data class NoNewUpdate(val release: Release) : Result
         data object OsTooOld : Result
         data object UnsupportedFeature : Result
     }

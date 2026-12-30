@@ -1,3 +1,5 @@
+Acerca de consulta automáticamente la OTA al entrar: muestra descargar/instalar cuando hay una versión nueva y conserva las mejoras de la versión actual cuando ya estás actualizado.
+
 Estados meteorológicos separados: lluvia observada, pronóstico preventivo y ausencia de mediciones; el pronóstico no se presenta como lluvia actual.
 OTA endurecida: progreso inválido no se muestra como porcentaje y el manifiesto exige mínimo de compatibilidad, ABI, certificado, tamaño y SHA-256 verificables.
 Animación INAMHI limitada al horizonte válido y adjuntos de reportes rechazados si su tamaño es desconocido, vacío o excede 50 MiB.
