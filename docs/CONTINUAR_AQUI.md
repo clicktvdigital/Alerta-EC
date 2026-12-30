@@ -2386,3 +2386,27 @@ Esto mantiene independiente el CI principal del Automator, pero cada uno cancela
 - GitHub Pages: run manual `52771800925` PASS; `version.json` público reporta versión `0.1.40`, código `142`, mínimo `135`, commit `c3ad3c11c` y certificado de producción.
 - Verificación externa: `/celular/`, `/celular-v7/`, `/tv/` y `/tvbox/` respondieron HTTP 200; los cuatro APK descargados coincidieron con los bytes y SHA-256 declarados en `version.json`.
 - La detección OTA queda publicada en Pages y la Release permite instalación manual. No se verificó instalación en un dispositivo físico porque ambos equipos seguían ausentes; esa validación permanece `PENDIENTE`, no `PASS`.
+
+## CONTINUIDAD ACTUAL — 2026-12-30 — OTA v0.1.42
+
+### Corrección publicada
+
+- Se corrigió la causa de que la aplicación mostrara «no hay actualizaciones» aunque existiera una versión nueva: si Android rechazaba la notificación, `AppUpdateNotifier.promptUpdate()` lanzaba una excepción antes de devolver `NewUpdate`; ahora el resultado OTA se conserva y Home/Acerca de pueden mostrar el banner o diálogo de instalación.
+- `AboutScreen` consulta automáticamente al entrar, muestra las novedades de la versión actual cuando ya está actualizado y conserva el flujo para Release y testing.
+- Versión publicada: `versionName 0.1.42`, `versionCode 144`; `applicationId` y certificado de producción se mantuvieron sin cambios.
+- Commit: `19a9aa33e`; tag: `v0.1.42`; rama estable `alerta-ec` promocionada desde `testing`.
+
+### Evidencia verificable
+
+- CI `52791547685`: verify SUCCESS; compilación Kotlin/Release y prueba nueva de resiliencia OTA compiladas correctamente.
+- Android Automator en CI `163412794665`: SUCCESS; APK firmado, package, versión, certificado y smoke test ADB/UIAutomator PASS.
+- Release estable `52795327107`: `android-automator`, `build-release` y `publish-release` SUCCESS.
+- GitHub Release pública: `v0.1.42`, no draft, no prerelease, publicada el 2026-12-30; incluye APK universal, teléfono ARM64/ARMv7, TV FHD ARMv7, TV Box ARMv7 y `SHA256SUMS.txt`.
+- GitHub Pages `52799417826`: SUCCESS. `version.json` público reporta `0.1.42`, código `144`, commit `19a9aa33e`, certificado de producción y los cuatro SHA-256/tamaños. `/celular/`, `/celular-v7/`, `/tv/` y `/tvbox/` respondieron HTTP 200.
+- La versión visible instalada `0.1.38`/código `140` supera `min_version_code 135`, por lo que debe detectar la OTA al abrir Home o Acerca de con red disponible.
+
+### Pruebas pendientes reales
+
+- Los dispositivos físicos autorizados `192.168.100.166:5555` y `192.168.100.11:5555` siguen ausentes; no se declara PASS de instalación física en Samsung, Android TV o TV Box. La validación de emulador/Automator sí es PASS.
+- El APK ya está publicado para instalación manual en la Release y Pages. Si una instalación concreta no muestra el diálogo, revisar primero conectividad a Pages, permisos de notificación y canal del dispositivo; la notificación ya no bloquea el resultado OTA.
+- Se conservó el cambio local no versionado `instaladores/`; no se eliminó ni revirtió.
